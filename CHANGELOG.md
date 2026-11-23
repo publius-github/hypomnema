@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.142.0 - 2026-11-23
+
+On the phone, a priority task shows its star before the title on every row, as an overdue task shows its alarm clock, and the badge column on the right is gone, so titles get the full width. A habit rate or tracker value now sits in a small line under the title, and only on the rows that have one.
+
 ## 0.141.0 - 2026-11-23
 
 On the phone, an overdue task is marked with an alarm-clock glyph before its title, the way a priority task has its star, instead of an "Overdue" chip in the right-hand column. The word is still there for screen readers.
