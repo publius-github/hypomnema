@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.139.5 - 2026-11-23
+
+On the phone, a task title now stops at three lines with an ellipsis, and a "more" control under it opens the full text; the status tap on the title itself is unchanged. An Exact date task also keeps its title on the same line as the date chip, as on the desktop, instead of starting a new line after it.
+
 ## 0.139.4 - 2026-11-22
 
 Security update: the `url` library is on 2.5.9, which fixes a stack overflow on a crafted URL nested many times (RUSTSEC-2026-0592). Third-party notices regenerated.
