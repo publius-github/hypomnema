@@ -22,7 +22,7 @@ import { dispatchCommands } from "../test/tauriMocks";
 import { todayISO } from "../lib/tasks";
 
 describe("MobileApp smoke", () => {
-  it("shows today's tasks and completes one by tapping the row", async () => {
+  it("shows today's tasks and completes one by tapping its box", async () => {
     const today = todayISO();
     const task = makeTask({ title: "water the plants", scheduled_date: today });
     dispatchCommands(
@@ -42,13 +42,35 @@ describe("MobileApp smoke", () => {
 
     render(<MobileApp />);
 
-    fireEvent.click(await screen.findByText("water the plants"));
+    fireEvent.click(await screen.findByRole("button", { name: /Status: To Do/ }));
     await waitFor(() =>
       expect(invokeMock).toHaveBeenCalledWith("task_update", {
         id: task.id,
         patch: { status: "done" },
       }),
     );
+  });
+
+  it("opens the editor from the body of a row, not from its box", async () => {
+    const today = todayISO();
+    const task = makeTask({ title: "stretch", scheduled_date: today });
+    dispatchCommands(
+      invokeMock,
+      baseHandlers({ tasks_snapshot: () => [task] }),
+    );
+    useAppStore.setState({
+      config: defaultConfig,
+      vaultPath: "/vault",
+      lists: [],
+      tasks: [task],
+      today,
+    });
+
+    render(<MobileApp />);
+
+    fireEvent.click(await screen.findByText("stretch"));
+    expect(await screen.findByDisplayValue("stretch")).toBeTruthy();
+    expect(invokeMock).not.toHaveBeenCalledWith("task_update", expect.anything());
   });
 
   it("lays the day out like the desktop column: closed sections, drop action", async () => {

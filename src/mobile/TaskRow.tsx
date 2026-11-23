@@ -1,11 +1,5 @@
 import { useMetricText } from "../hooks/useMetricText";
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { clampStyle, DONE_SUB_PLATE } from "../lib/tasks";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
@@ -95,9 +89,6 @@ export default function TaskRow({
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
   const [doneOpen, setDoneOpen] = useState(false);
-  const [titleOpen, setTitleOpen] = useState(false);
-  const titleRef = useRef<HTMLSpanElement>(null);
-  const [clipped, setClipped] = useState(false);
   const updateTask = useAppStore((s) => s.updateTask);
   const deleteTask = useAppStore((s) => s.deleteTask);
   const createTask = useAppStore((s) => s.createTask);
@@ -177,19 +168,17 @@ export default function TaskRow({
   // a closed row fades everything but its status box
   const dim = closed ? (config?.closed_row_opacity ?? 50) / 100 : 1;
 
-  // The title is cut at three lines with an ellipsis; the "more" control
-  // below opens it. Measured, not guessed: the cut only shows when the
-  // text really overflows at the row's current width.
-  useLayoutEffect(() => {
-    const el = titleRef.current;
-    if (!el) return;
-    const measure = () => setClipped(el.scrollHeight > el.clientHeight + 1);
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [text, titleOpen]);
+  // The body opens the editor, where the full title is; the row itself
+  // only cuts it at three lines. Scheduled and Review rows can sit outside
+  // the store's day window, and the editor resolves its task from the
+  // store: move the window there first, like a search hit does.
+  const openEditor = () => {
+    const store = useAppStore.getState();
+    if (task.scheduled_date && !store.tasks.some((t) => t.id === task.id)) {
+      store.setGridOffset(daysBetweenISO(store.today, task.scheduled_date));
+    }
+    setEditing(task.id);
+  };
 
   const dateChip = (date: string, color: string | null | undefined) => (
     <span
@@ -308,6 +297,9 @@ export default function TaskRow({
             opacity: dim,
           }}
         />
+        {/* Only the box steps the status: a 44px-wide target, so a thick
+            thumb does not have to find a 20px square. The rest of the row
+            opens the editor, and the "..." keeps the action sheet. */}
         <button
           onClick={() => {
             // the hold keeps a just-tapped row in its section for a few
@@ -318,10 +310,9 @@ export default function TaskRow({
               status: nextStatus(task.status, checklist),
             });
           }}
-          className="flex min-w-0 flex-1 items-start gap-2.5 py-2 pl-2.5 pr-1 text-left"
+          className="flex w-11 shrink-0 items-start justify-center py-2"
         >
-          {/* the name starts with what a tap does, then reads the row
-              as it is shown */}
+          {/* the name starts with what a tap does */}
           <span className="sr-only">Status: {STATUS_LABEL[task.status]}.</span>
           <span
             aria-hidden
@@ -332,15 +323,20 @@ export default function TaskRow({
           >
             <StatusIcon status={task.status} />
           </span>
+        </button>
+        <button
+          type="button"
+          onClick={openEditor}
+          className="flex min-w-0 flex-1 items-start gap-2.5 py-2 pr-1 text-left"
+        >
           <span className="min-w-0 flex-1" style={{ opacity: dim }}>
             {/* one inline run, not a flex row: a flex item wraps as a
                 whole, so the title after a date chip dropped to the next
                 line; inline text carries on after the chip like the desktop
                 card, and the clamp cuts the run at three lines */}
             <span
-              ref={titleRef}
               className="block wrap-break-word"
-              style={titleOpen ? undefined : clampStyle(3)}
+              style={clampStyle(3)}
             >
               {listExact &&
                 task.scheduled_date &&
@@ -461,17 +457,6 @@ export default function TaskRow({
           ⋯
         </button>
       </div>
-      {/* a separate control: the title itself is the status tap */}
-      {(clipped || titleOpen) && (
-        <button
-          type="button"
-          onClick={() => setTitleOpen((v) => !v)}
-          aria-expanded={titleOpen}
-          className="block w-full py-0.5 pl-[2.75rem] pr-3 text-left text-xs text-content-muted"
-        >
-          {titleOpen ? "less" : "more…"}
-        </button>
-      )}
       {expanded && (
         <ul className="flex flex-col border-t border-line/60 py-1 pl-10 pr-2">
           {openSubs.map(renderSub)}
@@ -568,19 +553,7 @@ export default function TaskRow({
             label="Edit"
             onClick={() => {
               setOpen(false);
-              // Calendar and Review rows can sit outside the store's day
-              // window, and the editor resolves its task from the store:
-              // move the window there first, like a search hit does
-              const store = useAppStore.getState();
-              if (
-                task.scheduled_date &&
-                !store.tasks.some((t) => t.id === task.id)
-              ) {
-                store.setGridOffset(
-                  daysBetweenISO(store.today, task.scheduled_date),
-                );
-              }
-              setEditing(task.id);
+              openEditor();
             }}
           />
           <SheetAction
