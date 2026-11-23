@@ -56,7 +56,7 @@ const BADGE =
  * the card's colour rules (`TaskCard` is the reference: a change there
  * lands here too): the colour stripe, the date chips, the list and
  * `{Category}` chips on the alternating palette, the weekday marker,
- * the Priority / Rate badges, the overdue mark and the subtask count that folds
+ * the priority star, the overdue mark, the rate line and the subtask count that folds
  * the subtasks open. A phone shows fewer tasks at once than a desktop,
  * not less distinguishable ones - only the geometry is the phone's own.
  */
@@ -384,9 +384,9 @@ export default function TaskRow({
                     [<DowLabelText label={dowLabel} task={task} />]{" "}
                   </span>
                 )}
-                {task.priority && !showList && (
-                  // inside a list the Priority plate already says it, so a
-                  // star is enough; it leads the title like the widget's
+                {task.priority && (
+                  // the star leads the title on every row, like the glyph
+                  // for overdue; no column or plate takes the room
                   <span className="text-priority">★ </span>
                 )}
                 {task.overdue && !closed && (
@@ -407,34 +407,33 @@ export default function TaskRow({
                 </span>
               )}
             </span>
-          </span>
-          {/* status badges sit in a column of their own on the right,
-              reserved on every row: a badge riding the title's line
-              wrapped under some titles and not others, so rows of the
-              same list read differently */}
-          <span
-            className="ml-auto flex w-13 shrink-0 flex-col items-end gap-0.5 pt-0.5"
-            style={{ opacity: dim }}
-          >
-            {task.priority && showList && (
-              <span className={`${BADGE} bg-priority-plate text-priority`}>
-                Priority
-              </span>
-            )}
-            {habitRate && (habitRate.alert || !rateAlertOnly) && (
-              <span
-                title="Completion rate"
-                className={`${BADGE} ${
-                  habitRate.alert ? "" : "bg-line/40 text-content-muted"
-                }`}
-                style={habitRate.alert ? tintStyle(rateAlertColor) : undefined}
-              >
-                rate {habitRate.rate}%
-              </span>
-            )}
-            {metricText && (
-              <span title="Tracker value" className={`${BADGE} bg-line/40 text-content-muted`}>
-                {metricText}
+            {/* the habit rate and tracker value sit under the title, and
+                only on the rows that have them: no column reserved for
+                them on every row */}
+            {((habitRate && (habitRate.alert || !rateAlertOnly)) ||
+              metricText) && (
+              <span className="mt-1 flex flex-wrap gap-1.5">
+                {habitRate && (habitRate.alert || !rateAlertOnly) && (
+                  <span
+                    title="Completion rate"
+                    className={`${BADGE} ${
+                      habitRate.alert ? "" : "bg-line/40 text-content-muted"
+                    }`}
+                    style={
+                      habitRate.alert ? tintStyle(rateAlertColor) : undefined
+                    }
+                  >
+                    rate {habitRate.rate}%
+                  </span>
+                )}
+                {metricText && (
+                  <span
+                    title="Tracker value"
+                    className={`${BADGE} bg-line/40 text-content-muted`}
+                  >
+                    {metricText}
+                  </span>
+                )}
               </span>
             )}
           </span>
