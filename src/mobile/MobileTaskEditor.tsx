@@ -1,5 +1,5 @@
 import MetricValues from "../components/MetricValues";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAppStore } from "../store";
 import { useTaskTextDraft } from "../hooks/useTaskTextDraft";
 import { priorityPatch, sortSubtasks } from "../lib/tasks";
@@ -63,6 +63,17 @@ export default function MobileTaskEditor({
   }, [task.time]);
   const [subtaskTitle, setSubtaskTitle] = useState("");
 
+  // The title box starts at two lines and grows with what is typed; the
+  // max-height in the markup stops it at half the screen and scrolls past.
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    // border-box: the 2px of border sit outside scrollHeight
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [title]);
+
   // a checklist's ticked subtasks always sink to the end
   const inChecklist = useAppStore(
     (s) =>
@@ -103,6 +114,7 @@ export default function MobileTaskEditor({
             Title
           </span>
           <textarea
+            ref={titleRef}
             // no Android suggestion popup over the keyboard (see MobileJournal)
             spellCheck={false}
             value={title}
@@ -110,7 +122,8 @@ export default function MobileTaskEditor({
             onChange={(e) => setTitle(e.target.value)}
             onBlur={commit}
             rows={2}
-            className="resize-none rounded-lg border border-line bg-surface-alt px-3 py-2 read-only:opacity-70"
+            // grows with the text up to half the screen, then scrolls
+            className="max-h-[50dvh] resize-none overflow-y-auto rounded-lg border border-line bg-surface-alt px-3 py-2 read-only:opacity-70"
           />
         </label>
 
