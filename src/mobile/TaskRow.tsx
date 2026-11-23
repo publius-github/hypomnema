@@ -1,6 +1,12 @@
 import { useMetricText } from "../hooks/useMetricText";
-import { useState, type FormEvent, type ReactNode } from "react";
-import { DONE_SUB_PLATE } from "../lib/tasks";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { clampStyle, DONE_SUB_PLATE } from "../lib/tasks";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import {
@@ -89,6 +95,9 @@ export default function TaskRow({
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
   const [doneOpen, setDoneOpen] = useState(false);
+  const [titleOpen, setTitleOpen] = useState(false);
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const [clipped, setClipped] = useState(false);
   const updateTask = useAppStore((s) => s.updateTask);
   const deleteTask = useAppStore((s) => s.deleteTask);
   const createTask = useAppStore((s) => s.createTask);
@@ -168,9 +177,23 @@ export default function TaskRow({
   // a closed row fades everything but its status box
   const dim = closed ? (config?.closed_row_opacity ?? 50) / 100 : 1;
 
+  // The title is cut at three lines with an ellipsis; the "more" control
+  // below opens it. Measured, not guessed: the cut only shows when the
+  // text really overflows at the row's current width.
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    const measure = () => setClipped(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text, titleOpen]);
+
   const dateChip = (date: string, color: string | null | undefined) => (
     <span
-      className={`shrink-0 rounded px-1 font-medium ${
+      className={`mr-1.5 inline-block rounded px-1 font-medium align-baseline ${
         color ? "" : "bg-info/15 text-info"
       }`}
       style={{ ...(color ? tintStyle(color) : {}), fontSize: chipSize }}
@@ -310,7 +333,15 @@ export default function TaskRow({
             <StatusIcon status={task.status} />
           </span>
           <span className="min-w-0 flex-1" style={{ opacity: dim }}>
-            <span className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
+            {/* one inline run, not a flex row: a flex item wraps as a
+                whole, so the title after a date chip dropped to the next
+                line; inline text carries on after the chip like the desktop
+                card, and the clamp cuts the run at three lines */}
+            <span
+              ref={titleRef}
+              className="block wrap-break-word"
+              style={titleOpen ? undefined : clampStyle(3)}
+            >
               {listExact &&
                 task.scheduled_date &&
                 dateChip(task.scheduled_date, dateChipColor)}
@@ -318,7 +349,7 @@ export default function TaskRow({
                 // the list IS the category for engine-generated tasks,
                 // so it reads as loud as the {Category} chip
                 <span
-                  className="shrink-0 rounded-sm px-1 font-semibold"
+                  className="mr-1.5 inline-block rounded-sm px-1 font-semibold align-baseline"
                   style={{ ...tintStyle(listHue), fontSize: chipSize }}
                 >
                   {list.name}
@@ -326,7 +357,7 @@ export default function TaskRow({
               )}
               {category && categoryHue && !labelInHeader && (
                 <span
-                  className="shrink-0 rounded-sm px-1 font-semibold"
+                  className="mr-1.5 inline-block rounded-sm px-1 font-semibold align-baseline"
                   style={{ ...tintStyle(categoryHue), fontSize: chipSize }}
                 >
                   {category}
@@ -336,7 +367,7 @@ export default function TaskRow({
                 task.origin_date &&
                 dateChip(task.origin_date, cadence)}
               <span
-                className={`min-w-0 wrap-break-word ${
+                className={`wrap-break-word ${
                   closed ? "text-content-muted line-through" : ""
                 }`}
               >
@@ -365,7 +396,9 @@ export default function TaskRow({
                 {text}
               </span>
               {task.time && (
-                <span className="text-xs text-content-muted">{task.time}</span>
+                <span className="ml-1.5 text-xs text-content-muted">
+                  {task.time}
+                </span>
               )}
             </span>
           </span>
@@ -428,6 +461,17 @@ export default function TaskRow({
           ⋯
         </button>
       </div>
+      {/* a separate control: the title itself is the status tap */}
+      {(clipped || titleOpen) && (
+        <button
+          type="button"
+          onClick={() => setTitleOpen((v) => !v)}
+          aria-expanded={titleOpen}
+          className="block w-full py-0.5 pl-[2.75rem] pr-3 text-left text-xs text-content-muted"
+        >
+          {titleOpen ? "less" : "more…"}
+        </button>
+      )}
       {expanded && (
         <ul className="flex flex-col border-t border-line/60 py-1 pl-10 pr-2">
           {openSubs.map(renderSub)}
