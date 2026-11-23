@@ -384,19 +384,20 @@ export default function TaskRow({
                     [<DowLabelText label={dowLabel} task={task} />]{" "}
                   </span>
                 )}
+                {/* TEST VARIANT: small chips lead the title instead of the
+                    star and the alarm clock, to compare by eye */}
                 {task.priority && (
-                  // the star leads the title on every row, like the glyph
-                  // for overdue; no column or plate takes the room
-                  <span className="text-priority">★ </span>
+                  <span
+                    className={`mr-1 inline-block align-baseline ${BADGE} bg-priority-plate text-priority`}
+                  >
+                    Priority
+                  </span>
                 )}
                 {task.overdue && !closed && (
-                  // the overdue mark leads the title like the star: a
-                  // glyph instead of a column chip. The alarm clock is an
-                  // emoji by default (no variation selector needed); the
-                  // word stays for screen readers
-                  <span className="text-danger">
-                    <span aria-hidden>⏰ </span>
-                    <span className="sr-only">Overdue. </span>
+                  <span
+                    className={`mr-1 inline-block align-baseline ${BADGE} bg-danger/15 text-danger`}
+                  >
+                    Overdue
                   </span>
                 )}
                 {text}
