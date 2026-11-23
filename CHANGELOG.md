@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.141.0 - 2026-11-23
+
+On the phone, an overdue task is marked with an alarm-clock glyph before its title, the way a priority task has its star, instead of an "Overdue" chip in the right-hand column. The word is still there for screen readers.
+
 ## 0.140.0 - 2026-11-23
 
 On the phone, a task row changes state only when you tap its checkbox, a box with a little margin around it for thick fingers. Tapping anywhere else on the row opens the task's editor, and "..." still opens the actions sheet. The "more" control under a cut title is gone: open the task to read all of it. The title box in the editor grows with the text up to half the screen and scrolls beyond that.
