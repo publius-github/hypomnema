@@ -56,7 +56,7 @@ const BADGE =
  * the card's colour rules (`TaskCard` is the reference: a change there
  * lands here too): the colour stripe, the date chips, the list and
  * `{Category}` chips on the alternating palette, the weekday marker,
- * the Priority / Overdue / Rate badges and the subtask count that folds
+ * the Priority / Rate badges, the overdue mark and the subtask count that folds
  * the subtasks open. A phone shows fewer tasks at once than a desktop,
  * not less distinguishable ones - only the geometry is the phone's own.
  */
@@ -389,6 +389,16 @@ export default function TaskRow({
                   // star is enough; it leads the title like the widget's
                   <span className="text-priority">★ </span>
                 )}
+                {task.overdue && !closed && (
+                  // the overdue mark leads the title like the star: a
+                  // glyph instead of a column chip. The alarm clock is an
+                  // emoji by default (no variation selector needed); the
+                  // word stays for screen readers
+                  <span className="text-danger">
+                    <span aria-hidden>⏰ </span>
+                    <span className="sr-only">Overdue. </span>
+                  </span>
+                )}
                 {text}
               </span>
               {task.time && (
@@ -409,11 +419,6 @@ export default function TaskRow({
             {task.priority && showList && (
               <span className={`${BADGE} bg-priority-plate text-priority`}>
                 Priority
-              </span>
-            )}
-            {task.overdue && !closed && (
-              <span className={`${BADGE} bg-danger/15 text-danger`}>
-                Overdue
               </span>
             )}
             {habitRate && (habitRate.alert || !rateAlertOnly) && (
