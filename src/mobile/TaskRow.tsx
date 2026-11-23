@@ -40,6 +40,11 @@ import { Sheet } from "./settings/rows";
 const BADGE =
   "whitespace-nowrap rounded-sm px-1 text-[0.5625rem] font-semibold leading-4";
 
+/** A priority or overdue chip set in the title's line: one step larger
+ * than the column badge, and centred on the line rather than its baseline. */
+const INLINE_CHIP =
+  "mr-1 inline-block align-middle whitespace-nowrap rounded-sm px-1 text-[0.625rem] font-semibold leading-4";
+
 /**
  * One task, sized for a thumb and legible at a glance.
  *
@@ -403,16 +408,12 @@ export default function TaskRow({
                   </span>
                 )}
                 {task.priority && (
-                  <span
-                    className={`mr-1 inline-block align-baseline ${BADGE} bg-priority-plate text-priority`}
-                  >
+                  <span className={`${INLINE_CHIP} bg-priority-plate text-priority`}>
                     Priority
                   </span>
                 )}
                 {task.overdue && !closed && (
-                  <span
-                    className={`mr-1 inline-block align-baseline ${BADGE} bg-danger/15 text-danger`}
-                  >
+                  <span className={`${INLINE_CHIP} bg-danger/15 text-danger`}>
                     Overdue
                   </span>
                 )}
