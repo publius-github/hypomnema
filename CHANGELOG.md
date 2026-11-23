@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.142.2 - 2026-11-24
+
+Test build: on the phone, the star and the alarm clock are back before the title, and the priority and overdue chips sit right beside them, so all four marks can be compared on a device.
+
 ## 0.142.1 - 2026-11-23
 
 Test build: on the phone, the priority and overdue marks are small chips before the title again, in place of the star and the alarm clock, so the two can be compared on a device.
