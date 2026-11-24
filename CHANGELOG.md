@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.142.5 - 2026-11-24
+
+Test build: on the phone, the checkbox, the list and category chips, the date chips and the priority and overdue squares now share one size and sit on the same centre line of the title, instead of each lining up by its own rule.
+
 ## 0.142.4 - 2026-11-24
 
 Test build: on the phone, the priority and overdue marks before the title are square chips at the size of the text, each holding an outline icon (a star and an alarm clock) instead of a word, so they can be compared with the earlier versions on a device.
