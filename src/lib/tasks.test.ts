@@ -713,3 +713,32 @@ describe("compareListAlpha", () => {
     expect(sorted.map((t) => t.id)).toEqual([4, 2, 3, 6, 1, 5]);
   });
 });
+
+describe("orderLists: a star never pulls a generated task into an auto list", () => {
+  const auto = list({ id: 7, name: "06 Self improvement", auto: true });
+  const day = "2026-11-18";
+
+  it("hides an auto list holding only starred generated tasks on their day", () => {
+    const tasks = [
+      task({
+        list_id: 7,
+        origin: "recurring",
+        scheduled_date: day,
+        priority: true,
+      }),
+    ];
+    expect(orderLists([auto], tasks, false)).toEqual([]);
+  });
+
+  it("keeps an auto list that holds an undated task or a starred manual one", () => {
+    const undated = task({ list_id: 7, origin: "recurring" });
+    const starredManual = task({
+      list_id: 7,
+      origin: "manual",
+      scheduled_date: day,
+      priority: true,
+    });
+    expect(orderLists([auto], [undated], false)).toEqual([auto]);
+    expect(orderLists([auto], [starredManual], false)).toEqual([auto]);
+  });
+});

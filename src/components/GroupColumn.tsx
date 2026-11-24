@@ -90,7 +90,7 @@ function GroupColumn({
         t.list_id === list.id &&
         t.parent_task_id === null &&
         t.status === "todo" &&
-        (t.scheduled_date === null || t.priority || t.origin === "manual"),
+        (t.scheduled_date === null || t.origin === "manual"),
     ).length;
   };
 

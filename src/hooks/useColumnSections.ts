@@ -210,9 +210,9 @@ export function useDaySections(date: string): ColumnSection[] {
  * A list column's sections, shared by the desktop `ListColumn` and the
  * phone's `MobileLists`: Priority, the backlog (no plate; the one
  * section a drag or Up/Down reorders), then the closed sections. The
- * backlog holds unscheduled tasks, priority pins and manual tasks
- * whatever their date; a generated task that already has its day lives
- * on that day. `lists_sort_alpha` puts the dated tasks first, by date,
+ * backlog holds unscheduled tasks and manual tasks whatever their date
+ * (a starred one included); a generated task that already has its day
+ * lives on that day, starred or not. `lists_sort_alpha` puts the dated tasks first, by date,
  * and the rest by title (`compareListAlpha`).
  * No list (a phone screen with none open) gives no sections.
  */
@@ -283,14 +283,15 @@ function sinkDone(
   return [...tasks.filter((t) => !isDone(t)), ...tasks.filter(isDone)];
 }
 
-/** The top-level tasks a list column shows: unscheduled ones, priority
- *  pins and manual tasks whatever their date. */
+/** The top-level tasks a list column shows: unscheduled ones and manual
+ *  tasks whatever their date (a starred manual task is one of those; a
+ *  starred generated task stays on its day). */
 function columnTasks(tasks: Task[], list: List | null): Task[] {
   if (list === null) return [];
   return tasks.filter(
     (t) =>
       t.list_id === list.id &&
-      (t.scheduled_date === null || t.priority || t.origin === "manual") &&
+      (t.scheduled_date === null || t.origin === "manual") &&
       t.parent_task_id === null,
   );
 }

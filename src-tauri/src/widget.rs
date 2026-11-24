@@ -164,8 +164,8 @@ fn cadence_color(config: &AppConfig, key: &str) -> Option<String> {
 /// The JSON the widgets draw from. `lists`: the user's own lists
 /// (auto lists - `{Category}` prefixes, Birthdays - are the engine's
 /// and stay out), in alphabetical order, with the tasks the phone's
-/// list screen shows as open - top-level, unscheduled or priority or
-/// manual - in that screen's order, and for a checklist its ticked
+/// list screen shows as open - top-level, unscheduled or manual - in
+/// that screen's order, and for a checklist its ticked
 /// items after them (a todo list sweeps its done tasks, a checklist
 /// keeps them until unticked). `day`: `today`'s open top-level tasks in
 /// the Day screen's sections - the cadence groups in the config's
@@ -191,7 +191,7 @@ pub fn payload(conn: &Connection, today: &str, config: &AppConfig) -> Result<Str
     let mut stmt = conn.prepare(
         "SELECT id, title, priority, status FROM tasks
          WHERE list_id = ?1 AND parent_task_id IS NULL
-           AND (scheduled_date IS NULL OR priority = 1 OR origin = 'manual')
+           AND (scheduled_date IS NULL OR origin = 'manual')
            AND status IN ('todo', 'postponed', 'waiting', 'done')
          ORDER BY CASE status WHEN 'todo' THEN 0 WHEN 'postponed' THEN 1 WHEN 'waiting' THEN 2 ELSE 3 END,
            priority DESC, time IS NULL, time, sort_order, id",

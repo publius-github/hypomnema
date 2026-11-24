@@ -393,7 +393,7 @@ export const createTasksSlice: StateCreator<AppState, [], [], TasksSlice> = (
         (t) =>
           t.list_id === active.list_id &&
           t.parent_task_id === null &&
-          (t.scheduled_date === null || t.priority || t.origin === "manual"),
+          (t.scheduled_date === null || t.origin === "manual"),
       )
       .sort(compareTasks);
     const ids = column.map((t) => t.id);

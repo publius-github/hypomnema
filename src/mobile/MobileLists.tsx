@@ -394,8 +394,8 @@ export default function MobileLists() {
 
   if (!current) {
     // same visibility rule as the desktop panel: an auto list ({Category},
-    // Birthdays) earns a row only while something unscheduled or priority
-    // lives in it - and the ordering (favorites first, then sort order or
+    // Birthdays) earns a row only while something unscheduled or a starred
+    // manual task lives in it - and the ordering (favorites first, then sort order or
     // the alphabet) matches the desktop too
     const ungrouped = orderLists(
       scoped.lists.filter((l) => l.group_id === null),

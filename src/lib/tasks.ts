@@ -150,10 +150,11 @@ export function splitCategory(title: string): {
 }
 
 /**
- * Starring a task pins it to today's column while it KEEPS showing in
- * its list (one row shown in two places, so closing it anywhere closes
- * it everywhere); un-starring a manual list task makes it list-only
- * again. Priority tasks are exempt from the overdue mark (engine side).
+ * Starring a task pins it to today's column while a manual list task
+ * KEEPS showing in its list (one row shown in two places, so closing it
+ * anywhere closes it everywhere); un-starring a manual list task makes
+ * it list-only again. A generated task (recurring, scheduled) has its
+ * day and is never pulled into a list by a star. Priority tasks are exempt from the overdue mark (engine side).
  */
 export function priorityPatch(
   task: Task,
@@ -637,7 +638,7 @@ export function sortSubtasks(
 /**
  * The list columns a lists view shows, in display order: auto lists
  * ({List} prefixes, Birthdays) appear only when something unscheduled
- * (or priority-pinned) lives in them; favorites always lead; the rest
+ * (or a priority-pinned manual task) lives in them; favorites always lead; the rest
  * keep creation order, or go alphabetical when `alpha` is on.
  */
 /**
@@ -678,7 +679,7 @@ export function orderLists(
         tasks.some(
           (t) =>
             t.list_id === list.id &&
-            (!t.scheduled_date || t.priority) &&
+            (!t.scheduled_date || (t.priority && t.origin === "manual")) &&
             t.parent_task_id === null,
         ),
     )
