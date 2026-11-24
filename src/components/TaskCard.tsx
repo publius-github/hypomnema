@@ -298,9 +298,9 @@ function TaskCard({
   // The priority and overdue marks sit in the title line, after the dates
   // and the [SAT#1] marker: square outline chips
   // the size of the status box, the icon the mark and the word kept for
-  // screen readers. The priority one is a button that lifts the priority
-  // (list view only: a day column shows it as its own hover star).
-  const priorityMark = !overlay && task.priority && showList;
+  // screen readers. The priority one is a button that lifts the priority,
+  // in every view, so the right-hand slot only ever pins one.
+  const priorityMark = !overlay && task.priority;
   const hasMarks = Boolean(priorityMark) || (task.overdue && !closed);
   const marks = (
     <>
@@ -573,38 +573,22 @@ function TaskCard({
           )}
           {/* hover actions close the row; in a card wide enough they
               keep their room while unseen, so nothing shifts on hover */}
-          {!overlay && !(task.priority && showList) && (
-            // a day column shows priority as the label above; a list
-            // column keeps a star toggle
+          {!overlay && !task.priority && (
+            // a task with priority shows its mark in the title line, so
+            // this slot only pins one
             <button
-              className={`${ACTION_SLOT} text-base ${
-                task.priority
-                  ? "flex text-priority"
-                  : `${HOVER_ACTION} hover:text-priority`
-              }`}
-              title={
-                task.priority
-                  ? "Remove priority"
-                  : "Priority: pin to today's column"
-              }
-              aria-label={
-                task.priority
-                  ? "Remove priority"
-                  : "Priority: pin to today's column"
-              }
+              className={`${ACTION_SLOT} ${HOVER_ACTION} text-base hover:text-priority`}
+              title="Priority: pin to today's column"
+              aria-label="Priority: pin to today's column"
               onClick={(e) => {
                 e.stopPropagation();
                 void updateTask(
                   task.id,
-                  priorityPatch(
-                    task,
-                    !task.priority,
-                    useAppStore.getState().today,
-                  ),
+                  priorityPatch(task, true, useAppStore.getState().today),
                 );
               }}
             >
-              {task.priority ? "★" : "☆"}
+              ☆
             </button>
           )}
           {!overlay && !closed && !checklist && (
