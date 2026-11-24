@@ -322,7 +322,7 @@ function TaskCard({
       )}
       {task.overdue && !closed && (
         <span
-          className="mx-px inline-flex h-4 w-4 align-top mt-0.5 items-center justify-center rounded-sm border border-current bg-danger/15 text-danger"
+          className="ml-1 mr-px inline-flex h-4 w-4 align-top mt-0.5 items-center justify-center rounded-sm border border-current bg-danger/15 text-danger"
           title="Overdue"
         >
           <Icon name="alarm" className="h-3 w-3" strokeWidth={2.2} />
