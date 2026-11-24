@@ -120,9 +120,9 @@ export default function MobileLists() {
       }
       return next;
     });
-  // the cards' side scrubber, a scrollbar that shows the hierarchy: the
-  // thumb is the visible part of the page, a triangle marks each group and
-  // a dash each list (indented under its group), all where they lie
+  // the cards' side scrubber, a scrollbar that shows the hierarchy: a
+  // triangle marks each group and a dash each list (indented under its
+  // group), all where they lie; a finger dragged along it scrolls
   const cardsScroll = useRef<HTMLDivElement>(null);
   const [scrub, setScrub] = useState<{
     top: number;
@@ -756,8 +756,8 @@ export default function MobileLists() {
               "us",
             )}
           </div>
-          {/* scrubber: the thumb is the visible stretch of the page, drag
-              it to scroll; triangles are groups, dashes their lists */}
+          {/* scrubber: drag along it to scroll; triangles are groups,
+              dashes their lists */}
           {scrub.scrollable && (
             <div
               role="presentation"
@@ -769,26 +769,15 @@ export default function MobileLists() {
               onPointerMove={(e) => scrubbing && seek(e)}
               onPointerUp={() => setScrubbing(false)}
               onPointerCancel={() => setScrubbing(false)}
-              className="absolute inset-y-0 right-0 w-8 touch-none"
+              className="absolute inset-y-0 right-0 w-6 touch-none"
             >
-              <span
-                aria-hidden
-                style={{
-                  top: `${scrub.top * 100}%`,
-                  height: `${scrub.size * 100}%`,
-                  minHeight: "1.5rem",
-                }}
-                className={`absolute inset-x-0 rounded-md border-r-2 border-accent ${
-                  scrubbing ? "bg-accent/25" : "bg-accent/10"
-                }`}
-              />
               {scrub.marks.map((m) =>
                 m.kind === "group" ? (
                   <span
                     key={m.key}
                     aria-hidden
                     style={{ top: `${m.at * 100}%` }}
-                    className="absolute left-0.5 -translate-y-1/2 text-[0.5rem] leading-none text-content"
+                    className="absolute left-0 -translate-y-1/2 text-[0.5rem] leading-none text-content"
                   >
                     ▶
                   </span>
@@ -797,8 +786,8 @@ export default function MobileLists() {
                     key={m.key}
                     aria-hidden
                     style={{ top: `${m.at * 100}%` }}
-                    className={`absolute h-px -translate-y-1/2 bg-content-muted ${
-                      m.nested ? "left-3.5 w-2" : "left-0.5 w-3"
+                    className={`absolute h-px w-2 -translate-y-1/2 bg-content-muted ${
+                      m.nested ? "left-2" : "left-0"
                     }`}
                   />
                 ),
