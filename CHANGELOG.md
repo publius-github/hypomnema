@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.145.0 - 2026-11-24
+
+Test build, three ways to find your way through the phone's lists. The Cards view's side marks are replaced by a scrubber: drag the thumb at the right edge and the page scrolls with your finger, while a bubble names the list under it; small ticks mark where each group starts. A group's header now sticks to the top while you scroll through its lists. And a "Go to..." button next to the view switch opens a search sheet: type a few letters of a list's name and tap it to open it (it works in Rows too).
+
 ## 0.144.0 - 2026-11-24
 
 Test build: the phone's Cards view has side contents along the right edge, one mark per group (its colour dot, or its first letter). The mark of the group you are scrolling through is lit, and a tap on a mark jumps to that group. It shows when there are two or more groups.
