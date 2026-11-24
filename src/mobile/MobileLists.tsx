@@ -19,6 +19,7 @@ import { readable } from "../lib/color";
 const FOLDED_KEY = "hypomnema.lists.foldedGroups";
 const SCOPE_KEY = "hypomnema.lists.scope";
 const VIEW_KEY = "hypomnema.lists.view";
+const CARDS_FOLDED_KEY = "hypomnema.lists.cardsFoldedGroups";
 
 const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
 
@@ -73,12 +74,14 @@ export default function MobileLists() {
       // storage unavailable: the choice just lasts this session
     }
   };
-  // TEST VARIANT: the index as rows, or as cards previewing each list in
-  // one or two columns (remembered on this phone)
+  // TEST VARIANT: the index as rows, or as cards previewing each list
+  // (remembered on this phone)
   const [view, setViewState] = useState<ListsView>(() => {
     try {
       const saved = localStorage.getItem(VIEW_KEY);
-      return saved === "cards1" || saved === "cards2" ? saved : "index";
+      return saved === "cards" || saved === "cards1" || saved === "cards2"
+        ? "cards"
+        : "index";
     } catch {
       return "index";
     }
@@ -112,6 +115,27 @@ export default function MobileLists() {
       if (!next.delete(id)) next.add(id);
       try {
         localStorage.setItem(FOLDED_KEY, JSON.stringify([...next]));
+      } catch {
+        // storage unavailable: the fold just lasts this session
+      }
+      return next;
+    });
+  // the cards keep their own folds: groups folded on the rows must not
+  // arrive folded there - the cards open every group until it is folded
+  const [cardsCollapsed, setCardsCollapsed] = useState<Set<number>>(() => {
+    try {
+      const raw = localStorage.getItem(CARDS_FOLDED_KEY);
+      return new Set(raw ? (JSON.parse(raw) as number[]) : []);
+    } catch {
+      return new Set();
+    }
+  });
+  const toggleCardsGroup = (id: number) =>
+    setCardsCollapsed((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      try {
+        localStorage.setItem(CARDS_FOLDED_KEY, JSON.stringify([...next]));
       } catch {
         // storage unavailable: the fold just lasts this session
       }
@@ -427,6 +451,14 @@ export default function MobileLists() {
       alpha,
     );
     const orderedGroups = orderGroups(scoped.groups, alpha);
+    // starred lists lead, above the groups, as on the desktop panel;
+    // orderLists already put them first among the ungrouped
+    const starred = ungrouped.filter(
+      (l) => l.favorite && !sinksInPanel(l.name),
+    );
+    const plain = ungrouped.filter(
+      (l) => !l.favorite && !sinksInPanel(l.name),
+    );
     // a group's row with its members under it, unless folded
     const groupBlock = (group: (typeof groups)[number]) => {
       const members = orderLists(
@@ -475,20 +507,17 @@ export default function MobileLists() {
         </Fragment>
       );
     };
-    // TEST VARIANT: the index as cards, one or two columns. CSS columns
-    // fill each column top to bottom, so a short card does not leave a
-    // hole beside a tall one (the Keep look).
-    const cardCols = view === "cards1" ? 1 : 2;
+    // TEST VARIANT: the index as cards, one column
     const cardGrid = (items: List[], key: string) =>
       items.length > 0 && (
-        <div key={key} className={cardCols === 1 ? "columns-1" : "columns-2 gap-2"}>
+        <div key={key}>
           {items.map((list) => (
             <ListCard
               key={list.id}
               list={list}
               count={countOf(list)}
-              rows={cardCols === 1 ? 8 : 6}
-              lines={cardCols === 1 ? 2 : 3}
+              rows={8}
+              lines={2}
               onOpen={() => setOpenId(list.id)}
             />
           ))}
@@ -500,12 +529,12 @@ export default function MobileLists() {
         tasks,
         alpha,
       );
-      const folded = collapsed.has(group.id);
+      const folded = cardsCollapsed.has(group.id);
       return (
         <Fragment key={`g${group.id}`}>
           <div className="flex items-center pt-3">
             <button
-              onClick={() => toggleGroup(group.id)}
+              onClick={() => toggleCardsGroup(group.id)}
               aria-expanded={!folded}
               className="flex min-w-0 flex-1 items-center gap-2 px-1 pb-2 text-left text-sm font-medium"
             >
@@ -565,8 +594,7 @@ export default function MobileLists() {
           {(
             [
               ["index", "Rows"],
-              ["cards1", "Cards"],
-              ["cards2", "2 cols"],
+              ["cards", "Cards"],
             ] as const
           ).map(([v, label]) => (
             <button
@@ -583,7 +611,7 @@ export default function MobileLists() {
             </button>
           ))}
         </div>
-        {view !== "index" ? (
+        {view === "cards" ? (
           <div className="min-h-0 flex-1 overflow-auto px-2 pb-2">
             {scoped.groups.length === 0 && ungrouped.length === 0 && (
               <p className="px-2 py-8 text-center text-sm text-content-muted">
@@ -592,11 +620,9 @@ export default function MobileLists() {
                   : "No lists yet."}
               </p>
             )}
+            {cardGrid(starred, "s")}
             {orderedGroups.filter((g) => !sinksInPanel(g.name)).map(groupCards)}
-            {cardGrid(
-              ungrouped.filter((l) => !sinksInPanel(l.name)),
-              "u",
-            )}
+            {cardGrid(plain, "u")}
             {orderedGroups.filter((g) => sinksInPanel(g.name)).map(groupCards)}
             {cardGrid(
               ungrouped.filter((l) => sinksInPanel(l.name)),
@@ -618,10 +644,9 @@ export default function MobileLists() {
               lists in) */}
           {/* groups, then the lists outside them - and a "~" name
               (sinksInPanel) parks a group or list under all of those */}
+          {starred.map((list) => listRow(list))}
           {orderedGroups.filter((g) => !sinksInPanel(g.name)).map(groupBlock)}
-          {ungrouped
-            .filter((l) => !sinksInPanel(l.name))
-            .map((list) => listRow(list))}
+          {plain.map((list) => listRow(list))}
           {orderedGroups.filter((g) => sinksInPanel(g.name)).map(groupBlock)}
           {ungrouped
             .filter((l) => sinksInPanel(l.name))

@@ -269,7 +269,7 @@ describe("MobileApp smoke", () => {
       kind: "todo" as const,
       group_id: null,
     };
-    const tasks = Array.from({ length: 8 }, (_, i) =>
+    const tasks = Array.from({ length: 10 }, (_, i) =>
       makeTask({ id: 100 + i, title: `errand ${i}`, list_id: 3, sort_order: i }),
     );
     dispatchCommands(
@@ -287,10 +287,11 @@ describe("MobileApp smoke", () => {
     render(<MobileApp />);
 
     fireEvent.click(await screen.findByText("Lists"));
-    fireEvent.click(await screen.findByRole("button", { name: "2 cols" }));
-    // the card shows the first six tasks and counts the cut ones
+    fireEvent.click(await screen.findByRole("button", { name: "Cards" }));
+    // the card shows the first eight tasks and counts the cut ones
     expect(await screen.findByText("errand 0")).toBeTruthy();
-    expect(screen.queryByText("errand 6")).toBeNull();
+    expect(screen.getByText("errand 7")).toBeTruthy();
+    expect(screen.queryByText("errand 8")).toBeNull();
     expect(screen.getByText("+2 more")).toBeTruthy();
 
     // a tap on the card opens the list screen

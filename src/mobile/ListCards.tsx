@@ -11,8 +11,8 @@ import { readable } from "../lib/color";
 import type { List } from "../types";
 
 /** How the Lists tab shows its lists: the index of rows, or cards that
- * preview each list's tasks in one or two columns. */
-export type ListsView = "index" | "cards1" | "cards2";
+ * preview each list's tasks. */
+export type ListsView = "index" | "cards";
 
 /**
  * TEST VARIANT: one list as a card, Google Keep style - the name and
