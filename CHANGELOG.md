@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.142.6 - 2026-11-24
+
+On the phone, the priority and overdue marks before the title are now only the square outline chips, with a star and an alarm clock inside, and the star and alarm clock glyphs that stood before them are gone. Priority and overdue tasks keep their marks for screen readers.
+
 ## 0.142.5 - 2026-11-24
 
 Test build: on the phone, the checkbox, the list and category chips, the date chips and the priority and overdue squares now share one size and sit on the same centre line of the title, instead of each lining up by its own rule.
