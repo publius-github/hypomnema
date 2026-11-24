@@ -40,10 +40,10 @@ import { Sheet } from "./settings/rows";
 const BADGE =
   "whitespace-nowrap rounded-sm px-1 text-[0.5625rem] font-semibold leading-4";
 
-/** A priority or overdue chip set in the title's line: one step larger
- * than the column badge, and centred on the line rather than its baseline. */
-const INLINE_CHIP =
-  "mr-1 inline-block align-middle whitespace-nowrap rounded-sm px-1 text-[0.625rem] font-semibold leading-4";
+/** TEST VARIANT: a square chip at the title's own size, holding an outline
+ * icon (border and glyph in the chip's colour) instead of a word. */
+const SQUARE_CHIP =
+  "mr-1 inline-flex h-[1.25em] w-[1.25em] items-center justify-center rounded-sm border border-current align-middle";
 
 /**
  * One task, sized for a thumb and legible at a glance.
@@ -408,13 +408,19 @@ export default function TaskRow({
                   </span>
                 )}
                 {task.priority && (
-                  <span className={`${INLINE_CHIP} bg-priority-plate text-priority`}>
-                    Priority
+                  <span className={`${SQUARE_CHIP} bg-priority-plate text-priority`}>
+                    <Icon name="star" className="h-[1em] w-[1em]" />
+                    <span className="sr-only">Priority</span>
                   </span>
                 )}
                 {task.overdue && !closed && (
-                  <span className={`${INLINE_CHIP} bg-danger/15 text-danger`}>
-                    Overdue
+                  // the word for screen readers is the alarm clock's own
+                  // sr-only "Overdue." above, so the chip is hidden from them
+                  <span
+                    aria-hidden
+                    className={`${SQUARE_CHIP} bg-danger/15 text-danger`}
+                  >
+                    <Icon name="alarm" className="h-[1em] w-[1em]" />
                   </span>
                 )}
                 {text}
