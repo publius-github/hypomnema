@@ -390,24 +390,9 @@ export default function TaskRow({
                     [<DowLabelText label={dowLabel} task={task} />]{" "}
                   </span>
                 )}
-                {/* TEST VARIANT: the glyphs stay, and the same small chips
-                    that sat in the right-hand column go before the title
-                    beside them, to compare by eye */}
-                {task.priority && (
-                  // the star leads the title on every row, like the glyph
-                  // for overdue; no column or plate takes the room
-                  <span className="text-priority">★ </span>
-                )}
-                {task.overdue && !closed && (
-                  // the overdue mark leads the title like the star: a
-                  // glyph instead of a column chip. The alarm clock is an
-                  // emoji by default (no variation selector needed); the
-                  // word stays for screen readers
-                  <span className="text-danger">
-                    <span aria-hidden>⏰ </span>
-                    <span className="sr-only">Overdue. </span>
-                  </span>
-                )}
+                {/* priority and overdue lead the title as square outline
+                    chips, the icon as the mark and the word for screen
+                    readers only */}
                 {task.priority && (
                   <span className={`${SQUARE_CHIP} bg-priority-plate text-priority`}>
                     <Icon name="star" className="h-[1em] w-[1em]" />
@@ -415,13 +400,9 @@ export default function TaskRow({
                   </span>
                 )}
                 {task.overdue && !closed && (
-                  // the word for screen readers is the alarm clock's own
-                  // sr-only "Overdue." above, so the chip is hidden from them
-                  <span
-                    aria-hidden
-                    className={`${SQUARE_CHIP} bg-danger/15 text-danger`}
-                  >
+                  <span className={`${SQUARE_CHIP} bg-danger/15 text-danger`}>
                     <Icon name="alarm" className="h-[1em] w-[1em]" />
+                    <span className="sr-only">Overdue</span>
                   </span>
                 )}
                 {text}
