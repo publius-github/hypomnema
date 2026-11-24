@@ -120,6 +120,28 @@ export default function MobileLists() {
       }
       return next;
     });
+  // the cards' side contents: which group header the scroll is under, and
+  // a jump to one
+  const cardsScroll = useRef<HTMLDivElement>(null);
+  const [tocActive, setTocActive] = useState<number | null>(null);
+  const headerTop = (el: HTMLElement, box: HTMLElement) =>
+    el.getBoundingClientRect().top -
+    box.getBoundingClientRect().top +
+    box.scrollTop;
+  const onCardsScroll = () => {
+    const box = cardsScroll.current;
+    if (!box) return;
+    let found: number | null = null;
+    box.querySelectorAll<HTMLElement>("[data-toc]").forEach((el) => {
+      if (headerTop(el, box) <= box.scrollTop + 24) found = Number(el.dataset.toc);
+    });
+    setTocActive(found);
+  };
+  const jumpToGroup = (id: number) => {
+    const box = cardsScroll.current;
+    const el = box?.querySelector<HTMLElement>(`[data-toc="${id}"]`);
+    if (box && el) box.scrollTo({ top: headerTop(el, box), behavior: "smooth" });
+  };
   // the cards keep their own folds: groups folded on the rows must not
   // arrive folded there - the cards open every group until it is folded
   const [cardsCollapsed, setCardsCollapsed] = useState<Set<number>>(() => {
@@ -508,6 +530,10 @@ export default function MobileLists() {
       );
     };
     // TEST VARIANT: the index as cards, one column
+    const tocGroups = [
+      ...orderedGroups.filter((g) => !sinksInPanel(g.name)),
+      ...orderedGroups.filter((g) => sinksInPanel(g.name)),
+    ];
     const cardGrid = (items: List[], key: string) =>
       items.length > 0 && (
         <div key={key}>
@@ -532,7 +558,7 @@ export default function MobileLists() {
       const folded = cardsCollapsed.has(group.id);
       return (
         <Fragment key={`g${group.id}`}>
-          <div className="flex items-center pt-3">
+          <div data-toc={group.id} className="flex items-center pt-3">
             <button
               onClick={() => toggleCardsGroup(group.id)}
               aria-expanded={!folded}
@@ -612,7 +638,12 @@ export default function MobileLists() {
           ))}
         </div>
         {view === "cards" ? (
-          <div className="min-h-0 flex-1 overflow-auto px-2 pb-2">
+          <div className="relative min-h-0 flex-1">
+          <div
+            ref={cardsScroll}
+            onScroll={onCardsScroll}
+            className="h-full overflow-auto pb-2 pl-2 pr-7"
+          >
             {scoped.groups.length === 0 && ungrouped.length === 0 && (
               <p className="px-2 py-8 text-center text-sm text-content-muted">
                 {scope === "checklist"
@@ -628,6 +659,39 @@ export default function MobileLists() {
               ungrouped.filter((l) => sinksInPanel(l.name)),
               "us",
             )}
+          </div>
+          {/* side contents, as the desktop panel's columns: one mark per
+              group, the one under the scroll lit; a tap jumps to it */}
+          {tocGroups.length > 1 && (
+            <nav
+              aria-label="Groups"
+              className="absolute inset-y-0 right-0 flex w-7 flex-col items-center justify-center gap-1 overflow-y-auto py-2"
+            >
+              {tocGroups.map((g) => (
+                <button
+                  key={g.id}
+                  onClick={() => jumpToGroup(g.id)}
+                  aria-label={`Jump to ${g.name}`}
+                  aria-current={tocActive === g.id}
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-semibold ${
+                    tocActive === g.id
+                      ? "bg-accent/15 text-accent"
+                      : "text-content-muted"
+                  }`}
+                >
+                  {g.color ? (
+                    <span
+                      aria-hidden
+                      style={{ background: readable(g.color, "mark") }}
+                      className="h-2.5 w-2.5 rounded-full"
+                    />
+                  ) : (
+                    [...g.name][0]?.toUpperCase()
+                  )}
+                </button>
+              ))}
+            </nav>
+          )}
           </div>
         ) : (
         <ul className="min-h-0 flex-1 overflow-auto">
