@@ -295,7 +295,8 @@ function TaskCard({
             </div>
   );
 
-  // The priority and overdue marks lead the title: square outline chips
+  // The priority and overdue marks sit in the title line, after the dates
+  // and the [SAT#1] marker: square outline chips
   // the size of the status box, the icon the mark and the word kept for
   // screen readers. The priority one is a button that lifts the priority
   // (list view only: a day column shows it as its own hover star).
@@ -305,7 +306,7 @@ function TaskCard({
     <>
       {priorityMark && (
         <button
-          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-current bg-priority-plate text-priority"
+          className="mx-px inline-flex h-4 w-4 align-middle items-center justify-center rounded-sm border border-current bg-priority-plate text-priority"
           title="Remove priority"
           onClick={(e) => {
             e.stopPropagation();
@@ -315,16 +316,16 @@ function TaskCard({
             );
           }}
         >
-          <Icon name="star" className="h-3 w-3" />
+          <Icon name="star" className="h-3 w-3" strokeWidth={2.2} />
           <span className="sr-only">Priority</span>
         </button>
       )}
       {task.overdue && !closed && (
         <span
-          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-current bg-danger/15 text-danger"
+          className="mx-px inline-flex h-4 w-4 align-middle items-center justify-center rounded-sm border border-current bg-danger/15 text-danger"
           title="Overdue"
         >
-          <Icon name="alarm" className="h-3 w-3" />
+          <Icon name="alarm" className="h-3 w-3" strokeWidth={2.2} />
           <span className="sr-only">Overdue</span>
         </span>
       )}
@@ -440,7 +441,6 @@ function TaskCard({
             {weekdayShort(task.origin_date)} {task.origin_date}
           </span>
         )}
-        {!multiline && marks}
         <div
           // the floor keeps the hover actions from squeezing the title
           // to nothing in a narrow column (zero width is also where a
@@ -483,8 +483,6 @@ function TaskCard({
             </span>
           )}
           {showCategoryChip && multiline && " "}
-          {multiline && marks}
-          {multiline && hasMarks && " "}
           {badge && (
             <CadenceBadge cadence={badge} config={config} closed={closed} />
           )}
@@ -505,6 +503,10 @@ function TaskCard({
               [<DowLabelText label={dowLabel} task={task} />]{" "}
             </span>
           )}
+          {/* the marks come after the dates and the [SAT#1] marker, as on
+              the phone: priority first, then overdue */}
+          {marks}
+          {hasMarks && " "}
           {text}
         </div>
         <div

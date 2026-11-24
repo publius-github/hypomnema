@@ -242,9 +242,12 @@ export type IconName = keyof typeof PATHS;
 export default function Icon({
   name,
   className = "h-[18px] w-[18px]",
+  strokeWidth = 1.8,
 }: {
   name: IconName;
   className?: string;
+  /** a small icon needs a heavier line to stay crisp on the grid */
+  strokeWidth?: number;
 }) {
   return (
     <svg
@@ -252,7 +255,7 @@ export default function Icon({
       className={className}
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.8"
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
