@@ -150,7 +150,15 @@ export default function MobileLists() {
           key: `${n}`,
           kind: el.dataset.toc !== undefined ? "group" : "list",
           nested: el.closest("[data-nested]") !== null,
-          at: total > 0 ? offsetIn(el, box) / total : 0,
+          // a group's sticky header slides while it is stuck: measure
+          // the wrapper that holds it, which stays put
+          at:
+            total > 0
+              ? offsetIn(
+                  el.dataset.toc !== undefined ? (el.parentElement ?? el) : el,
+                  box,
+                ) / total
+              : 0,
         });
       });
     setScrub({
@@ -771,13 +779,24 @@ export default function MobileLists() {
               onPointerCancel={() => setScrubbing(false)}
               className="absolute inset-y-0 right-0 w-6 touch-none"
             >
+              <span
+                aria-hidden
+                style={{
+                  top: `${scrub.top * 100}%`,
+                  height: `${scrub.size * 100}%`,
+                  minHeight: "1.5rem",
+                }}
+                className={`absolute inset-x-0 rounded-md ${
+                  scrubbing ? "bg-accent/30" : "bg-accent/15"
+                }`}
+              />
               {scrub.marks.map((m) =>
                 m.kind === "group" ? (
                   <span
                     key={m.key}
                     aria-hidden
                     style={{ top: `${m.at * 100}%` }}
-                    className="absolute left-0 -translate-y-1/2 text-[0.5rem] leading-none text-content"
+                    className="absolute left-2 -translate-y-1/2 text-[0.5rem] leading-none text-content"
                   >
                     ▶
                   </span>
@@ -786,8 +805,8 @@ export default function MobileLists() {
                     key={m.key}
                     aria-hidden
                     style={{ top: `${m.at * 100}%` }}
-                    className={`absolute h-px w-2 -translate-y-1/2 bg-content-muted ${
-                      m.nested ? "left-2" : "left-0"
+                    className={`absolute h-px w-1.5 -translate-y-1/2 bg-content-muted ${
+                      m.nested ? "left-4" : "left-2.5"
                     }`}
                   />
                 ),
