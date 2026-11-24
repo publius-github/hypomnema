@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.142.12 - 2026-11-24
+
+Fix: starring a recurring or scheduled task no longer shows it in its list or makes its `{Category}` list appear in the panel. Such a task keeps its place on its day with the star mark; only a starred manual list task still shows in both its list and today's column. The same holds on the phone, in the list picker and in the home-screen list widget.
+
 ## 0.142.11 - 2026-11-24
 
 On the desktop, the priority and overdue marks on a task card have a small gap between them, instead of touching.
