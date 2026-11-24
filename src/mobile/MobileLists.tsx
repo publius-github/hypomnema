@@ -10,6 +10,7 @@ import { checklistProgress, useListSections } from "../hooks/useColumnSections";
 import ChecklistStrip from "../components/ChecklistStrip";
 import ListKindMark from "../components/ListKindMark";
 import Sections from "./Sections";
+import ListCard, { type ListsView } from "./ListCards";
 import { useBackStep } from "./back";
 import { Toggle } from "./controls";
 import type { List } from "../types";
@@ -17,6 +18,7 @@ import { readable } from "../lib/color";
 
 const FOLDED_KEY = "hypomnema.lists.foldedGroups";
 const SCOPE_KEY = "hypomnema.lists.scope";
+const VIEW_KEY = "hypomnema.lists.view";
 
 const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
 
@@ -67,6 +69,24 @@ export default function MobileLists() {
     setScopeState(next);
     try {
       localStorage.setItem(SCOPE_KEY, next);
+    } catch {
+      // storage unavailable: the choice just lasts this session
+    }
+  };
+  // TEST VARIANT: the index as rows, or as cards previewing each list in
+  // one or two columns (remembered on this phone)
+  const [view, setViewState] = useState<ListsView>(() => {
+    try {
+      const saved = localStorage.getItem(VIEW_KEY);
+      return saved === "cards1" || saved === "cards2" ? saved : "index";
+    } catch {
+      return "index";
+    }
+  });
+  const setView = (next: ListsView) => {
+    setViewState(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
     } catch {
       // storage unavailable: the choice just lasts this session
     }
@@ -148,12 +168,12 @@ export default function MobileLists() {
     setFocusAdd(false);
   }, [focusAdd, current]);
 
-  const listRow = (list: List, nested = false) => {
-    // a checklist reads as how far it is ticked off, a todo list as
-    // how much is still open
+  // a checklist reads as how far it is ticked off, a todo list as how
+  // much is still open
+  const countOf = (list: List) => {
     const progress =
       list.kind === "checklist" ? checklistProgress(tasks, list) : null;
-    const open = progress
+    return progress
       ? progress.total > 0
         ? `${progress.done}/${progress.total}`
         : ""
@@ -163,6 +183,10 @@ export default function MobileLists() {
             t.parent_task_id === null &&
             t.status === "todo",
         ).length;
+  };
+
+  const listRow = (list: List, nested = false) => {
+    const open = countOf(list);
     return (
       <li key={list.id} className="border-b border-line/60">
         <button
@@ -451,6 +475,67 @@ export default function MobileLists() {
         </Fragment>
       );
     };
+    // TEST VARIANT: the index as cards, one or two columns. CSS columns
+    // fill each column top to bottom, so a short card does not leave a
+    // hole beside a tall one (the Keep look).
+    const cardCols = view === "cards1" ? 1 : 2;
+    const cardGrid = (items: List[], key: string) =>
+      items.length > 0 && (
+        <div key={key} className={cardCols === 1 ? "columns-1" : "columns-2 gap-2"}>
+          {items.map((list) => (
+            <ListCard
+              key={list.id}
+              list={list}
+              count={countOf(list)}
+              rows={cardCols === 1 ? 8 : 6}
+              lines={cardCols === 1 ? 2 : 3}
+              onOpen={() => setOpenId(list.id)}
+            />
+          ))}
+        </div>
+      );
+    const groupCards = (group: (typeof groups)[number]) => {
+      const members = orderLists(
+        scoped.lists.filter((l) => l.group_id === group.id),
+        tasks,
+        alpha,
+      );
+      const folded = collapsed.has(group.id);
+      return (
+        <Fragment key={`g${group.id}`}>
+          <div className="flex items-center pt-3">
+            <button
+              onClick={() => toggleGroup(group.id)}
+              aria-expanded={!folded}
+              className="flex min-w-0 flex-1 items-center gap-2 px-1 pb-2 text-left text-sm font-medium"
+            >
+              <span aria-hidden className="w-4 text-center text-content-muted">
+                {folded ? "▸" : "▾"}
+              </span>
+              {group.color && (
+                <span
+                  aria-hidden
+                  style={{ background: readable(group.color, "mark") }}
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                />
+              )}
+              <span className="min-w-0 flex-1 truncate">{group.name}</span>
+              <span className="shrink-0 text-xs text-content-muted">
+                {members.length}
+              </span>
+            </button>
+            <button
+              onClick={() => setGroupId(group.id)}
+              aria-label={`Open group ${group.name}`}
+              className="shrink-0 px-3 pb-2 text-content-muted"
+            >
+              ⋯
+            </button>
+          </div>
+          {!folded && cardGrid(members, `gm${group.id}`)}
+        </Fragment>
+      );
+    };
     return (
       <div className="flex h-full flex-col">
         {/* the desktop's Lists and Checklists pages, behind one tab */}
@@ -475,6 +560,50 @@ export default function MobileLists() {
             </button>
           ))}
         </div>
+        {/* TEST VARIANT: rows, or cards previewing each list */}
+        <div role="group" aria-label="View" className="flex gap-2 px-3 pt-2 text-xs">
+          {(
+            [
+              ["index", "Rows"],
+              ["cards1", "Cards"],
+              ["cards2", "2 cols"],
+            ] as const
+          ).map(([v, label]) => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              aria-pressed={view === v}
+              className={`rounded-full px-3 py-1 ${
+                view === v
+                  ? "bg-accent/15 text-accent"
+                  : "border border-line text-content-muted"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {view !== "index" ? (
+          <div className="min-h-0 flex-1 overflow-auto px-2 pb-2">
+            {scoped.groups.length === 0 && ungrouped.length === 0 && (
+              <p className="px-2 py-8 text-center text-sm text-content-muted">
+                {scope === "checklist"
+                  ? "No checklists yet - for things you pack or check again and again."
+                  : "No lists yet."}
+              </p>
+            )}
+            {orderedGroups.filter((g) => !sinksInPanel(g.name)).map(groupCards)}
+            {cardGrid(
+              ungrouped.filter((l) => !sinksInPanel(l.name)),
+              "u",
+            )}
+            {orderedGroups.filter((g) => sinksInPanel(g.name)).map(groupCards)}
+            {cardGrid(
+              ungrouped.filter((l) => sinksInPanel(l.name)),
+              "us",
+            )}
+          </div>
+        ) : (
         <ul className="min-h-0 flex-1 overflow-auto">
           {scoped.groups.length === 0 && ungrouped.length === 0 && (
             <li className="px-4 py-8 text-center text-sm text-content-muted">
@@ -498,6 +627,7 @@ export default function MobileLists() {
             .filter((l) => sinksInPanel(l.name))
             .map((list) => listRow(list))}
         </ul>
+        )}
         <div className="flex flex-col gap-2 border-t border-line p-3">
           {/* the same field makes both: a phone with no way to create a
               group could only ever see the ones a desktop had made */}

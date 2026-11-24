@@ -256,6 +256,49 @@ describe("MobileApp smoke", () => {
     );
   });
 
+  it("previews each list as a card in the cards view and opens it on a tap", async () => {
+    const list = {
+      id: 3,
+      name: "Errands",
+      sort_order: 0,
+      color: null,
+      archived: false,
+      auto: false,
+      favorite: false,
+      description: "",
+      kind: "todo" as const,
+      group_id: null,
+    };
+    const tasks = Array.from({ length: 8 }, (_, i) =>
+      makeTask({ id: 100 + i, title: `errand ${i}`, list_id: 3, sort_order: i }),
+    );
+    dispatchCommands(
+      invokeMock,
+      baseHandlers({ tasks_snapshot: () => tasks, lists_all: () => [list] }),
+    );
+    useAppStore.setState({
+      config: { ...defaultConfig, sync_auto: false },
+      vaultPath: "/vault",
+      lists: [list],
+      tasks,
+      today: todayISO(),
+    });
+
+    render(<MobileApp />);
+
+    fireEvent.click(await screen.findByText("Lists"));
+    fireEvent.click(await screen.findByRole("button", { name: "2 cols" }));
+    // the card shows the first six tasks and counts the cut ones
+    expect(await screen.findByText("errand 0")).toBeTruthy();
+    expect(screen.queryByText("errand 6")).toBeNull();
+    expect(screen.getByText("+2 more")).toBeTruthy();
+
+    // a tap on the card opens the list screen
+    fireEvent.click(screen.getByText("errand 0"));
+    expect(await screen.findByText("‹ Lists")).toBeTruthy();
+    localStorage.removeItem("hypomnema.lists.view");
+  });
+
   it("reaches Upcoming through the More tab and adds a birthday", async () => {
     dispatchCommands(
       invokeMock,
