@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.142.11 - 2026-11-24
+
+On the desktop, the priority and overdue marks on a task card have a small gap between them, instead of touching.
+
 ## 0.142.10 - 2026-11-24
 
 On the desktop, the title line of a task card is one whole line high, and the priority and overdue marks sit centred on it, level with the status box and the text, where they used to ride a little high. A task with a priority shows its star mark in every list and column, including the Priority section, and clicking it lifts the priority; the star at the right edge now only pins a priority to a task that has none.
