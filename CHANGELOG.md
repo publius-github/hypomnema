@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.142.7 - 2026-11-24
+
+On the desktop, the priority and overdue marks on a task card are now square outline chips with a star and an alarm clock inside, the same size as the status box, in place of the words. A narrow card keeps the alarm clock instead of shrinking it to an exclamation mark.
+
 ## 0.142.6 - 2026-11-24
 
 On the phone, the priority and overdue marks before the title are now only the square outline chips, with a star and an alarm clock inside, and the star and alarm clock glyphs that stood before them are gone. Priority and overdue tasks keep their marks for screen readers.
