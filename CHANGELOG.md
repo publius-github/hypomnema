@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.143.0 - 2026-11-24
+
+Test build: on the phone, the Lists and Checklists tabs have a view switch under them: Rows (the index as before), Cards or 2 cols. In the card views every list is a card with its name, its count and its first tasks, the rest cut off as "+N more", so the whole page can be scrolled through the contents of all lists at once. A card only previews: a tap opens the list. Groups stay as headers over their lists and fold as before.
+
 ## 0.142.12 - 2026-11-24
 
 Fix: starring a recurring or scheduled task no longer shows it in its list or makes its `{Category}` list appear in the panel. Such a task keeps its place on its day with the star mark; only a starred manual list task still shows in both its list and today's column. The same holds on the phone, in the list picker and in the home-screen list widget.
