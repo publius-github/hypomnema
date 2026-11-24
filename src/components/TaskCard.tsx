@@ -306,7 +306,7 @@ function TaskCard({
     <>
       {priorityMark && (
         <button
-          className="mx-px inline-flex h-4 w-4 align-middle items-center justify-center rounded-sm border border-current bg-priority-plate text-priority"
+          className="mx-px inline-flex h-4 w-4 align-top mt-0.5 items-center justify-center rounded-sm border border-current bg-priority-plate text-priority"
           title="Remove priority"
           onClick={(e) => {
             e.stopPropagation();
@@ -322,7 +322,7 @@ function TaskCard({
       )}
       {task.overdue && !closed && (
         <span
-          className="mx-px inline-flex h-4 w-4 align-middle items-center justify-center rounded-sm border border-current bg-danger/15 text-danger"
+          className="mx-px inline-flex h-4 w-4 align-top mt-0.5 items-center justify-center rounded-sm border border-current bg-danger/15 text-danger"
           title="Overdue"
         >
           <Icon name="alarm" className="h-3 w-3" strokeWidth={2.2} />
@@ -445,7 +445,7 @@ function TaskCard({
           // the floor keeps the hover actions from squeezing the title
           // to nothing in a narrow column (zero width is also where a
           // click stops reaching it)
-          className={`min-w-12 flex-1 cursor-pointer leading-snug ${
+          className={`min-w-12 flex-1 cursor-pointer leading-5 ${
             multiline ? "wrap-break-word" : "truncate"
           } ${closed ? "text-content-muted line-through" : ""}`}
           // multi-line titles clamp at the configured line count
