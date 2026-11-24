@@ -120,15 +120,16 @@ export default function MobileLists() {
       }
       return next;
     });
-  // the cards' side scrubber: a thumb that follows the scroll and can be
-  // dragged, a bubble naming the list under it, a tick per group
+  // the cards' side scrubber, a scrollbar that shows the hierarchy: the
+  // thumb is the visible part of the page, a triangle marks each group and
+  // a dash each list (indented under its group), all where they lie
   const cardsScroll = useRef<HTMLDivElement>(null);
   const [scrub, setScrub] = useState<{
-    frac: number;
-    name: string;
-    marks: { id: number; frac: number }[];
+    top: number;
+    size: number;
+    marks: { key: string; kind: "group" | "list"; nested: boolean; at: number }[];
     scrollable: boolean;
-  }>({ frac: 0, name: "", marks: [], scrollable: false });
+  }>({ top: 0, size: 1, marks: [], scrollable: false });
   const [scrubbing, setScrubbing] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [jumpQuery, setJumpQuery] = useState("");
@@ -140,23 +141,23 @@ export default function MobileLists() {
   const onCardsScroll = () => {
     const box = cardsScroll.current;
     if (!box) return;
-    const max = box.scrollHeight - box.clientHeight;
-    let name = "";
-    box.querySelectorAll<HTMLElement>("[data-card]").forEach((el) => {
-      if (offsetIn(el, box) <= box.scrollTop + 12) name = el.dataset.card ?? "";
-    });
-    const marks: { id: number; frac: number }[] = [];
-    box.querySelectorAll<HTMLElement>("[data-toc]").forEach((el) => {
-      marks.push({
-        id: Number(el.dataset.toc),
-        frac: max > 0 ? Math.min(1, offsetIn(el, box) / max) : 0,
+    const total = box.scrollHeight;
+    const marks: (typeof scrub)["marks"] = [];
+    box
+      .querySelectorAll<HTMLElement>("[data-toc], [data-card]")
+      .forEach((el, n) => {
+        marks.push({
+          key: `${n}`,
+          kind: el.dataset.toc !== undefined ? "group" : "list",
+          nested: el.closest("[data-nested]") !== null,
+          at: total > 0 ? offsetIn(el, box) / total : 0,
+        });
       });
-    });
     setScrub({
-      frac: max > 0 ? Math.min(1, box.scrollTop / max) : 0,
-      name,
+      top: total > 0 ? box.scrollTop / total : 0,
+      size: total > 0 ? box.clientHeight / total : 1,
       marks,
-      scrollable: max > 0,
+      scrollable: total > box.clientHeight,
     });
   };
   const seek = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -164,7 +165,8 @@ export default function MobileLists() {
     if (!box) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const f = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-    box.scrollTop = f * (box.scrollHeight - box.clientHeight);
+    // the thumb centres on the finger
+    box.scrollTop = f * box.scrollHeight - box.clientHeight / 2;
   };
   // the cards keep their own folds: groups folded on the rows must not
   // arrive folded there - the cards open every group until it is folded
@@ -563,9 +565,9 @@ export default function MobileLists() {
     const jumpItems = orderLists(scoped.lists, tasks, alpha).filter((l) =>
       l.name.toLowerCase().includes(jumpQuery.trim().toLowerCase()),
     );
-    const cardGrid = (items: List[], key: string) =>
+    const cardGrid = (items: List[], key: string, nested = false) =>
       items.length > 0 && (
-        <div key={key}>
+        <div key={key} data-nested={nested ? "" : undefined}>
           {items.map((list) => (
             <ListCard
               key={list.id}
@@ -619,7 +621,7 @@ export default function MobileLists() {
               ⋯
             </button>
           </div>
-          {!folded && cardGrid(members, `gm${group.id}`)}
+          {!folded && cardGrid(members, `gm${group.id}`, true)}
         </div>
       );
     };
@@ -754,8 +756,8 @@ export default function MobileLists() {
               "us",
             )}
           </div>
-          {/* scrubber: drag the thumb to scroll through every list; the
-              bubble names the list under it, ticks mark the groups */}
+          {/* scrubber: the thumb is the visible stretch of the page, drag
+              it to scroll; triangles are groups, dashes their lists */}
           {scrub.scrollable && (
             <div
               role="presentation"
@@ -769,28 +771,37 @@ export default function MobileLists() {
               onPointerCancel={() => setScrubbing(false)}
               className="absolute inset-y-0 right-0 w-8 touch-none"
             >
-              {scrub.marks.map((m) => (
-                <span
-                  key={m.id}
-                  aria-hidden
-                  style={{ top: `calc(${m.frac} * (100% - 2.5rem) + 1.25rem)` }}
-                  className="absolute right-1 h-0.5 w-2 rounded bg-content-muted/60"
-                />
-              ))}
               <span
                 aria-hidden
-                style={{ top: `calc(${scrub.frac} * (100% - 2.5rem))` }}
-                className={`absolute right-0.5 h-10 rounded-full bg-accent ${
-                  scrubbing ? "w-2 opacity-100" : "w-1 opacity-60"
+                style={{
+                  top: `${scrub.top * 100}%`,
+                  height: `${scrub.size * 100}%`,
+                  minHeight: "1.5rem",
+                }}
+                className={`absolute inset-x-0 rounded-md border-r-2 border-accent ${
+                  scrubbing ? "bg-accent/25" : "bg-accent/10"
                 }`}
               />
-              {scrubbing && scrub.name && (
-                <span
-                  style={{ top: `calc(${scrub.frac} * (100% - 2.5rem) + 1.25rem)` }}
-                  className="pointer-events-none absolute right-8 max-w-[70vw] -translate-y-1/2 truncate rounded-lg bg-accent-fill px-3 py-1.5 text-sm font-medium text-white shadow-lg"
-                >
-                  {scrub.name}
-                </span>
+              {scrub.marks.map((m) =>
+                m.kind === "group" ? (
+                  <span
+                    key={m.key}
+                    aria-hidden
+                    style={{ top: `${m.at * 100}%` }}
+                    className="absolute left-0.5 -translate-y-1/2 text-[0.5rem] leading-none text-content"
+                  >
+                    ▶
+                  </span>
+                ) : (
+                  <span
+                    key={m.key}
+                    aria-hidden
+                    style={{ top: `${m.at * 100}%` }}
+                    className={`absolute h-px -translate-y-1/2 bg-content-muted ${
+                      m.nested ? "left-3.5 w-2" : "left-0.5 w-3"
+                    }`}
+                  />
+                ),
               )}
             </div>
           )}
