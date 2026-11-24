@@ -295,6 +295,42 @@ function TaskCard({
             </div>
   );
 
+  // The priority and overdue marks lead the title: square outline chips
+  // the size of the status box, the icon the mark and the word kept for
+  // screen readers. The priority one is a button that lifts the priority
+  // (list view only: a day column shows it as its own hover star).
+  const priorityMark = !overlay && task.priority && showList;
+  const hasMarks = Boolean(priorityMark) || (task.overdue && !closed);
+  const marks = (
+    <>
+      {priorityMark && (
+        <button
+          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-current bg-priority-plate text-priority"
+          title="Remove priority"
+          onClick={(e) => {
+            e.stopPropagation();
+            void updateTask(
+              task.id,
+              priorityPatch(task, false, useAppStore.getState().today),
+            );
+          }}
+        >
+          <Icon name="star" className="h-3 w-3" />
+          <span className="sr-only">Priority</span>
+        </button>
+      )}
+      {task.overdue && !closed && (
+        <span
+          className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-current bg-danger/15 text-danger"
+          title="Overdue"
+        >
+          <Icon name="alarm" className="h-3 w-3" />
+          <span className="sr-only">Overdue</span>
+        </span>
+      )}
+    </>
+  );
+
   return (
     <div
       ref={passive ? undefined : setNodeRef}
@@ -404,6 +440,7 @@ function TaskCard({
             {weekdayShort(task.origin_date)} {task.origin_date}
           </span>
         )}
+        {!multiline && marks}
         <div
           // the floor keeps the hover actions from squeezing the title
           // to nothing in a narrow column (zero width is also where a
@@ -446,6 +483,8 @@ function TaskCard({
             </span>
           )}
           {showCategoryChip && multiline && " "}
+          {multiline && marks}
+          {multiline && hasMarks && " "}
           {badge && (
             <CadenceBadge cadence={badge} config={config} closed={closed} />
           )}
@@ -474,35 +513,7 @@ function TaskCard({
           }`}
           style={{ fontSize: chipSize }}
         >
-          {!overlay && task.priority && showList && (
-            // in a day column priority reads as a loud yellow label
-            <button
-              className="inline-flex h-4 w-4 items-center justify-center rounded-sm border border-current bg-priority-plate text-priority"
-              title="Remove priority"
-              onClick={(e) => {
-                e.stopPropagation();
-                void updateTask(
-                  task.id,
-                  priorityPatch(task, false, useAppStore.getState().today),
-                );
-              }}
-            >
-              <Icon name="star" className="h-3 w-3" />
-              <span className="sr-only">Priority</span>
-            </button>
-          )}
           {task.time && <span>{task.time}</span>}
-          {task.overdue && !closed && (
-            // a square outline chip with the alarm clock, the same size as
-            // the status box: it fits even a narrow card, so no "!" fallback
-            <span
-              className="inline-flex h-4 w-4 items-center justify-center rounded-sm border border-current bg-danger/15 text-danger"
-              title="Overdue"
-            >
-              <Icon name="alarm" className="h-3 w-3" />
-              <span className="sr-only">Overdue</span>
-            </span>
-          )}
           {habitRate && (habitRate.alert || !rateAlertOnly) && (
             <span
               className={`whitespace-nowrap rounded px-1 ${
