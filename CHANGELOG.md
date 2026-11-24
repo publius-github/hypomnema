@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.144.0 - 2026-11-24
+
+Test build: the phone's Cards view has side contents along the right edge, one mark per group (its colour dot, or its first letter). The mark of the group you are scrolling through is lit, and a tap on a mark jumps to that group. It shows when there are two or more groups.
+
 ## 0.143.1 - 2026-11-24
 
 On the phone, starred lists now lead the Lists and Checklists pages above the groups, as on the desktop, instead of sitting among the alphabetical rest. The cards view is one column only (2 cols is gone), and its groups open by default: they keep their own folds, so groups folded on the rows no longer arrive folded there.
