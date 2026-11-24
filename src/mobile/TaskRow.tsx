@@ -40,10 +40,11 @@ import { Sheet } from "./settings/rows";
 const BADGE =
   "whitespace-nowrap rounded-sm px-1 text-[0.5625rem] font-semibold leading-4";
 
-/** TEST VARIANT: a square chip at the title's own size, holding an outline
- * icon (border and glyph in the chip's colour) instead of a word. */
+/** The row's one grid unit: the checkbox is 20px, and every mark in the
+ * title's first line is a 20px box centred on that line (24px line box:
+ * top-aligned with a 2px nudge puts the box centre on the line centre). */
 const SQUARE_CHIP =
-  "mr-1 inline-flex h-[1.25em] w-[1.25em] items-center justify-center rounded-sm border border-current align-middle";
+  "mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-sm border border-current align-top mt-0.5";
 
 /**
  * One task, sized for a thumb and legible at a glance.
@@ -187,7 +188,7 @@ export default function TaskRow({
 
   const dateChip = (date: string, color: string | null | undefined) => (
     <span
-      className={`mr-1.5 inline-block rounded px-1 font-medium align-baseline ${
+      className={`mr-1.5 inline-block h-5 rounded px-1 font-medium leading-5 align-top mt-0.5 ${
         color ? "" : "bg-info/15 text-info"
       }`}
       style={{ ...(color ? tintStyle(color) : {}), fontSize: chipSize }}
@@ -321,7 +322,7 @@ export default function TaskRow({
           <span className="sr-only">Status: {STATUS_LABEL[task.status]}.</span>
           <span
             aria-hidden
-            className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded border ${statusBoxClass(
+            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border ${statusBoxClass(
               task.status,
             )}`}
             style={statusBoxStyle(task.status)}
@@ -350,7 +351,7 @@ export default function TaskRow({
                 // the list IS the category for engine-generated tasks,
                 // so it reads as loud as the {Category} chip
                 <span
-                  className="mr-1.5 inline-block rounded-sm px-1 font-semibold align-baseline"
+                  className="mr-1.5 inline-block h-5 rounded-sm px-1 font-semibold leading-5 align-top mt-0.5"
                   style={{ ...tintStyle(listHue), fontSize: chipSize }}
                 >
                   {list.name}
@@ -358,7 +359,7 @@ export default function TaskRow({
               )}
               {category && categoryHue && !labelInHeader && (
                 <span
-                  className="mr-1.5 inline-block rounded-sm px-1 font-semibold align-baseline"
+                  className="mr-1.5 inline-block h-5 rounded-sm px-1 font-semibold leading-5 align-top mt-0.5"
                   style={{ ...tintStyle(categoryHue), fontSize: chipSize }}
                 >
                   {category}
