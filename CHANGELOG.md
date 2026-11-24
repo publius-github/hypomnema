@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.145.3 - 2026-11-25
+
+The Cards view's scrubber has its blue window back, the stretch of the page on screen, now narrow enough to stay off the cards, with the triangles and dashes drawn closer to the right edge. A group's triangle no longer slides down the strip while you scroll through that group: it stays where the group starts.
+
 ## 0.145.2 - 2026-11-24
 
 The Cards view's side scrubber is narrower and no longer reaches over the cards, its moving thumb is gone, and every list gets a dash of the same length: only the indent shows whether it sits in a group. Dragging a finger along the strip still scrolls the page.
