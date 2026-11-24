@@ -120,27 +120,51 @@ export default function MobileLists() {
       }
       return next;
     });
-  // the cards' side contents: which group header the scroll is under, and
-  // a jump to one
+  // the cards' side scrubber: a thumb that follows the scroll and can be
+  // dragged, a bubble naming the list under it, a tick per group
   const cardsScroll = useRef<HTMLDivElement>(null);
-  const [tocActive, setTocActive] = useState<number | null>(null);
-  const headerTop = (el: HTMLElement, box: HTMLElement) =>
+  const [scrub, setScrub] = useState<{
+    frac: number;
+    name: string;
+    marks: { id: number; frac: number }[];
+    scrollable: boolean;
+  }>({ frac: 0, name: "", marks: [], scrollable: false });
+  const [scrubbing, setScrubbing] = useState(false);
+  const [jumpOpen, setJumpOpen] = useState(false);
+  const [jumpQuery, setJumpQuery] = useState("");
+  useBackStep(jumpOpen, () => setJumpOpen(false));
+  const offsetIn = (el: HTMLElement, box: HTMLElement) =>
     el.getBoundingClientRect().top -
     box.getBoundingClientRect().top +
     box.scrollTop;
   const onCardsScroll = () => {
     const box = cardsScroll.current;
     if (!box) return;
-    let found: number | null = null;
-    box.querySelectorAll<HTMLElement>("[data-toc]").forEach((el) => {
-      if (headerTop(el, box) <= box.scrollTop + 24) found = Number(el.dataset.toc);
+    const max = box.scrollHeight - box.clientHeight;
+    let name = "";
+    box.querySelectorAll<HTMLElement>("[data-card]").forEach((el) => {
+      if (offsetIn(el, box) <= box.scrollTop + 12) name = el.dataset.card ?? "";
     });
-    setTocActive(found);
+    const marks: { id: number; frac: number }[] = [];
+    box.querySelectorAll<HTMLElement>("[data-toc]").forEach((el) => {
+      marks.push({
+        id: Number(el.dataset.toc),
+        frac: max > 0 ? Math.min(1, offsetIn(el, box) / max) : 0,
+      });
+    });
+    setScrub({
+      frac: max > 0 ? Math.min(1, box.scrollTop / max) : 0,
+      name,
+      marks,
+      scrollable: max > 0,
+    });
   };
-  const jumpToGroup = (id: number) => {
+  const seek = (e: React.PointerEvent<HTMLDivElement>) => {
     const box = cardsScroll.current;
-    const el = box?.querySelector<HTMLElement>(`[data-toc="${id}"]`);
-    if (box && el) box.scrollTo({ top: headerTop(el, box), behavior: "smooth" });
+    if (!box) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    box.scrollTop = f * (box.scrollHeight - box.clientHeight);
   };
   // the cards keep their own folds: groups folded on the rows must not
   // arrive folded there - the cards open every group until it is folded
@@ -152,6 +176,11 @@ export default function MobileLists() {
       return new Set();
     }
   });
+  // re-measure when the cards, their folds or their tasks change
+  useEffect(() => {
+    if (view === "cards") onCardsScroll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, cardsCollapsed, lists, tasks, scope]);
   const toggleCardsGroup = (id: number) =>
     setCardsCollapsed((prev) => {
       const next = new Set(prev);
@@ -530,10 +559,10 @@ export default function MobileLists() {
       );
     };
     // TEST VARIANT: the index as cards, one column
-    const tocGroups = [
-      ...orderedGroups.filter((g) => !sinksInPanel(g.name)),
-      ...orderedGroups.filter((g) => sinksInPanel(g.name)),
-    ];
+    // the jump sheet: every list by name, with its group under it
+    const jumpItems = orderLists(scoped.lists, tasks, alpha).filter((l) =>
+      l.name.toLowerCase().includes(jumpQuery.trim().toLowerCase()),
+    );
     const cardGrid = (items: List[], key: string) =>
       items.length > 0 && (
         <div key={key}>
@@ -557,8 +586,11 @@ export default function MobileLists() {
       );
       const folded = cardsCollapsed.has(group.id);
       return (
-        <Fragment key={`g${group.id}`}>
-          <div data-toc={group.id} className="flex items-center pt-3">
+        <div key={`g${group.id}`}>
+          <div
+            data-toc={group.id}
+            className="sticky top-0 z-10 flex items-center bg-surface pt-3"
+          >
             <button
               onClick={() => toggleCardsGroup(group.id)}
               aria-expanded={!folded}
@@ -588,11 +620,64 @@ export default function MobileLists() {
             </button>
           </div>
           {!folded && cardGrid(members, `gm${group.id}`)}
-        </Fragment>
+        </div>
       );
     };
     return (
-      <div className="flex h-full flex-col">
+      <div className="relative flex h-full flex-col">
+        {jumpOpen && (
+          <div className="absolute inset-0 z-30 flex flex-col bg-surface">
+            <div className="flex items-center gap-2 border-b border-line p-2">
+              <input
+                autoFocus
+                value={jumpQuery}
+                onChange={(e) => setJumpQuery(e.target.value)}
+                placeholder={`Go to a ${noun}`}
+                className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+              />
+              <button
+                onClick={() => setJumpOpen(false)}
+                aria-label="Close"
+                className="px-3 py-2 text-content-muted"
+              >
+                ✕
+              </button>
+            </div>
+            <ul className="min-h-0 flex-1 overflow-auto">
+              {jumpItems.map((list) => (
+                <li key={list.id}>
+                  <button
+                    onClick={() => {
+                      setJumpOpen(false);
+                      setOpenId(list.id);
+                    }}
+                    className="flex w-full items-center gap-2 border-b border-line/60 px-4 py-3 text-left"
+                  >
+                    {list.color && (
+                      <span
+                        aria-hidden
+                        style={{ background: readable(list.color, "mark") }}
+                        className="h-3 w-3 shrink-0 rounded-full"
+                      />
+                    )}
+                    <span className="min-w-0 flex-1 truncate">
+                      {list.favorite && <span className="text-accent">★ </span>}
+                      {list.name}
+                    </span>
+                    <span className="shrink-0 text-xs text-content-muted">
+                      {groups.find((g) => g.id === list.group_id)?.name ?? ""}
+                    </span>
+                  </button>
+                </li>
+              ))}
+              {jumpItems.length === 0 && (
+                <li className="px-4 py-8 text-center text-sm text-content-muted">
+                  Nothing matches.
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
         {/* the desktop's Lists and Checklists pages, behind one tab */}
         <div
           role="tablist"
@@ -636,6 +721,15 @@ export default function MobileLists() {
               {label}
             </button>
           ))}
+          <button
+            onClick={() => {
+              setJumpQuery("");
+              setJumpOpen(true);
+            }}
+            className="ml-auto rounded-full border border-line px-3 py-1 text-content-muted"
+          >
+            Go to…
+          </button>
         </div>
         {view === "cards" ? (
           <div className="relative min-h-0 flex-1">
@@ -660,37 +754,45 @@ export default function MobileLists() {
               "us",
             )}
           </div>
-          {/* side contents, as the desktop panel's columns: one mark per
-              group, the one under the scroll lit; a tap jumps to it */}
-          {tocGroups.length > 1 && (
-            <nav
-              aria-label="Groups"
-              className="absolute inset-y-0 right-0 flex w-7 flex-col items-center justify-center gap-1 overflow-y-auto py-2"
+          {/* scrubber: drag the thumb to scroll through every list; the
+              bubble names the list under it, ticks mark the groups */}
+          {scrub.scrollable && (
+            <div
+              role="presentation"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                setScrubbing(true);
+                seek(e);
+              }}
+              onPointerMove={(e) => scrubbing && seek(e)}
+              onPointerUp={() => setScrubbing(false)}
+              onPointerCancel={() => setScrubbing(false)}
+              className="absolute inset-y-0 right-0 w-8 touch-none"
             >
-              {tocGroups.map((g) => (
-                <button
-                  key={g.id}
-                  onClick={() => jumpToGroup(g.id)}
-                  aria-label={`Jump to ${g.name}`}
-                  aria-current={tocActive === g.id}
-                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[0.6875rem] font-semibold ${
-                    tocActive === g.id
-                      ? "bg-accent/15 text-accent"
-                      : "text-content-muted"
-                  }`}
-                >
-                  {g.color ? (
-                    <span
-                      aria-hidden
-                      style={{ background: readable(g.color, "mark") }}
-                      className="h-2.5 w-2.5 rounded-full"
-                    />
-                  ) : (
-                    [...g.name][0]?.toUpperCase()
-                  )}
-                </button>
+              {scrub.marks.map((m) => (
+                <span
+                  key={m.id}
+                  aria-hidden
+                  style={{ top: `calc(${m.frac} * (100% - 2.5rem) + 1.25rem)` }}
+                  className="absolute right-1 h-0.5 w-2 rounded bg-content-muted/60"
+                />
               ))}
-            </nav>
+              <span
+                aria-hidden
+                style={{ top: `calc(${scrub.frac} * (100% - 2.5rem))` }}
+                className={`absolute right-0.5 h-10 rounded-full bg-accent ${
+                  scrubbing ? "w-2 opacity-100" : "w-1 opacity-60"
+                }`}
+              />
+              {scrubbing && scrub.name && (
+                <span
+                  style={{ top: `calc(${scrub.frac} * (100% - 2.5rem) + 1.25rem)` }}
+                  className="pointer-events-none absolute right-8 max-w-[70vw] -translate-y-1/2 truncate rounded-lg bg-accent-fill px-3 py-1.5 text-sm font-medium text-white shadow-lg"
+                >
+                  {scrub.name}
+                </span>
+              )}
+            </div>
           )}
           </div>
         ) : (

@@ -45,6 +45,7 @@ export default function ListCard({
   const hidden = tasks.length - shown.length;
   return (
     <button
+      data-card={list.name}
       onClick={onOpen}
       className="mb-2 block w-full break-inside-avoid overflow-hidden rounded-xl border border-line bg-surface-alt text-left"
     >

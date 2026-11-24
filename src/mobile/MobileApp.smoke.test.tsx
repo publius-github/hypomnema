@@ -300,6 +300,47 @@ describe("MobileApp smoke", () => {
     localStorage.removeItem("hypomnema.lists.view");
   });
 
+  it("jumps to a list by name from the Go to sheet", async () => {
+    const list = {
+      id: 3,
+      name: "Errands",
+      sort_order: 0,
+      color: null,
+      archived: false,
+      auto: false,
+      favorite: false,
+      description: "",
+      kind: "todo" as const,
+      group_id: null,
+    };
+    const tasks = Array.from({ length: 10 }, (_, i) =>
+      makeTask({ id: 100 + i, title: `errand ${i}`, list_id: 3, sort_order: i }),
+    );
+    dispatchCommands(
+      invokeMock,
+      baseHandlers({ tasks_snapshot: () => tasks, lists_all: () => [list] }),
+    );
+    useAppStore.setState({
+      config: { ...defaultConfig, sync_auto: false },
+      vaultPath: "/vault",
+      lists: [list],
+      tasks,
+      today: todayISO(),
+    });
+
+    render(<MobileApp />);
+
+    fireEvent.click(await screen.findByText("Lists"));
+    fireEvent.click(await screen.findByRole("button", { name: "Go to…" }));
+    fireEvent.change(screen.getByPlaceholderText("Go to a list"), {
+      target: { value: "err" },
+    });
+    // the sheet lies over the index, so its entry is the first match
+    fireEvent.click((await screen.findAllByText(list.name))[0]);
+    expect(await screen.findByText("‹ Lists")).toBeTruthy();
+    localStorage.removeItem("hypomnema.lists.view");
+  });
+
   it("reaches Upcoming through the More tab and adds a birthday", async () => {
     dispatchCommands(
       invokeMock,
