@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.143.1 - 2026-11-24
+
+On the phone, starred lists now lead the Lists and Checklists pages above the groups, as on the desktop, instead of sitting among the alphabetical rest. The cards view is one column only (2 cols is gone), and its groups open by default: they keep their own folds, so groups folded on the rows no longer arrive folded there.
+
 ## 0.143.0 - 2026-11-24
 
 Test build: on the phone, the Lists and Checklists tabs have a view switch under them: Rows (the index as before), Cards or 2 cols. In the card views every list is a card with its name, its count and its first tasks, the rest cut off as "+N more", so the whole page can be scrolled through the contents of all lists at once. A card only previews: a tap opens the list. Groups stay as headers over their lists and fold as before.
