@@ -477,7 +477,7 @@ function TaskCard({
           {!overlay && task.priority && showList && (
             // in a day column priority reads as a loud yellow label
             <button
-              className="rounded-sm bg-priority-plate px-1 text-sm font-semibold text-priority"
+              className="inline-flex h-4 w-4 items-center justify-center rounded-sm border border-current bg-priority-plate text-priority"
               title="Remove priority"
               onClick={(e) => {
                 e.stopPropagation();
@@ -487,23 +487,20 @@ function TaskCard({
                 );
               }}
             >
-              Priority
+              <Icon name="star" className="h-3 w-3" />
+              <span className="sr-only">Priority</span>
             </button>
           )}
           {task.time && <span>{task.time}</span>}
           {task.overdue && !closed && (
-            // a card narrower than 17rem has no room for the word once
-            // the hover actions come in, so it shrinks to "!" meanwhile
+            // a square outline chip with the alarm clock, the same size as
+            // the status box: it fits even a narrow card, so no "!" fallback
             <span
-              className="rounded-sm bg-danger/15 px-1 text-sm font-semibold text-danger"
+              className="inline-flex h-4 w-4 items-center justify-center rounded-sm border border-current bg-danger/15 text-danger"
               title="Overdue"
             >
-              <span className="group-focus-within:@max-[17rem]:hidden group-hover:@max-[17rem]:hidden">
-                Overdue
-              </span>
-              <span className="hidden group-focus-within:@max-[17rem]:inline group-hover:@max-[17rem]:inline">
-                !
-              </span>
+              <Icon name="alarm" className="h-3 w-3" />
+              <span className="sr-only">Overdue</span>
             </span>
           )}
           {habitRate && (habitRate.alert || !rateAlertOnly) && (
