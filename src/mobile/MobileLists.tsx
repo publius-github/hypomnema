@@ -10,15 +10,13 @@ import { checklistProgress, useListSections } from "../hooks/useColumnSections";
 import ChecklistStrip from "../components/ChecklistStrip";
 import ListKindMark from "../components/ListKindMark";
 import Sections from "./Sections";
-import ListCard, { type ListsView } from "./ListCards";
+import ListCard from "./ListCards";
 import { useBackStep } from "./back";
 import { Toggle } from "./controls";
 import type { List } from "../types";
 import { readable } from "../lib/color";
 
-const FOLDED_KEY = "hypomnema.lists.foldedGroups";
 const SCOPE_KEY = "hypomnema.lists.scope";
-const VIEW_KEY = "hypomnema.lists.view";
 const CARDS_FOLDED_KEY = "hypomnema.lists.cardsFoldedGroups";
 
 const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
@@ -74,52 +72,11 @@ export default function MobileLists() {
       // storage unavailable: the choice just lasts this session
     }
   };
-  // TEST VARIANT: the index as rows, or as cards previewing each list
-  // (remembered on this phone)
-  const [view, setViewState] = useState<ListsView>(() => {
-    try {
-      const saved = localStorage.getItem(VIEW_KEY);
-      return saved === "cards" || saved === "cards1" || saved === "cards2"
-        ? "cards"
-        : "index";
-    } catch {
-      return "index";
-    }
-  });
-  const setView = (next: ListsView) => {
-    setViewState(next);
-    try {
-      localStorage.setItem(VIEW_KEY, next);
-    } catch {
-      // storage unavailable: the choice just lasts this session
-    }
-  };
   const noun = scope === "checklist" ? "checklist" : "list";
   const scopeTitle = scope === "checklist" ? "Checklists" : "Lists";
   // the open group's own settings fold, same shape as a list's
   const [groupSettings, setGroupSettings] = useState(false);
 
-  // groups the user folded on the index; every group starts open, and
-  // the choice is remembered on this phone
-  const [collapsed, setCollapsed] = useState<Set<number>>(() => {
-    try {
-      const raw = localStorage.getItem(FOLDED_KEY);
-      return new Set(raw ? (JSON.parse(raw) as number[]) : []);
-    } catch {
-      return new Set();
-    }
-  });
-  const toggleGroup = (id: number) =>
-    setCollapsed((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(id)) next.add(id);
-      try {
-        localStorage.setItem(FOLDED_KEY, JSON.stringify([...next]));
-      } catch {
-        // storage unavailable: the fold just lasts this session
-      }
-      return next;
-    });
   // the cards' side scrubber, a scrollbar that draws the hierarchy as a
   // tree (like `tree`): a triangle marks each group, a trunk runs down
   // from it and each of its lists branches off that trunk; lists outside
@@ -213,9 +170,9 @@ export default function MobileLists() {
   });
   // re-measure when the cards, their folds or their tasks change
   useEffect(() => {
-    if (view === "cards") onCardsScroll();
+    onCardsScroll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, cardsCollapsed, lists, tasks, scope]);
+  }, [cardsCollapsed, lists, tasks, scope]);
   const toggleCardsGroup = (id: number) =>
     setCardsCollapsed((prev) => {
       const next = new Set(prev);
@@ -295,17 +252,13 @@ export default function MobileLists() {
         ).length;
   };
 
-  const listRow = (list: List, nested = false) => {
+  const listRow = (list: List) => {
     const open = countOf(list);
     return (
       <li key={list.id} className="border-b border-line/60">
         <button
           onClick={() => setOpenId(list.id)}
-          // a member list's name starts one step right of its group's
-          // (marker column + gap + the step), as in the desktop index
-          className={`flex w-full items-center justify-between py-4 pr-4 text-left ${
-            nested ? "pl-16" : "pl-4"
-          }`}
+          className="flex w-full items-center justify-between py-4 pl-4 pr-4 text-left"
         >
           <span className="flex min-w-0 items-center gap-2">
             {list.color && (
@@ -545,55 +498,6 @@ export default function MobileLists() {
     const plain = ungrouped.filter(
       (l) => !l.favorite && !sinksInPanel(l.name),
     );
-    // a group's row with its members under it, unless folded
-    const groupBlock = (group: (typeof groups)[number]) => {
-      const members = orderLists(
-        scoped.lists.filter((l) => l.group_id === group.id),
-        tasks,
-        alpha,
-      );
-      const folded = collapsed.has(group.id);
-      return (
-        <Fragment key={`g${group.id}`}>
-          <li className="flex items-stretch border-b border-line/60">
-            <button
-              onClick={() => toggleGroup(group.id)}
-              aria-expanded={!folded}
-              className="flex min-w-0 flex-1 items-center gap-2 py-4 pl-4 text-left"
-            >
-              <span
-                aria-hidden
-                className="w-6 shrink-0 text-center text-lg leading-none text-content-muted"
-              >
-                {folded ? "▸" : "▾"}
-              </span>
-              {group.color && (
-                <span
-                  aria-hidden
-                  style={{ background: readable(group.color, "mark") }}
-                  className="h-3 w-3 shrink-0 rounded-full"
-                />
-              )}
-              <span className="min-w-0 wrap-break-word font-medium">
-                {group.name}
-              </span>
-              <span className="ml-auto shrink-0 pl-3 text-sm text-content-muted">
-                {members.length}
-              </span>
-            </button>
-            <button
-              onClick={() => setGroupId(group.id)}
-              aria-label={`Open group ${group.name}`}
-              className="shrink-0 px-4 text-content-muted"
-            >
-              ⋯
-            </button>
-          </li>
-          {!folded && members.map((list) => listRow(list, true))}
-        </Fragment>
-      );
-    };
-    // TEST VARIANT: the index as cards, one column
     // the jump sheet: every list by name, with its group under it
     const jumpItems = orderLists(scoped.lists, tasks, alpha).filter((l) =>
       l.name.toLowerCase().includes(jumpQuery.trim().toLowerCase()),
@@ -746,8 +650,7 @@ export default function MobileLists() {
             </button>
           ))}
         </div>
-        {view === "cards" ? (
-          <div className="relative min-h-0 flex-1">
+        <div className="relative min-h-0 flex-1">
           <div
             ref={cardsScroll}
             onScroll={onCardsScroll}
@@ -842,36 +745,12 @@ export default function MobileLists() {
             </div>
           )}
           </div>
-        ) : (
-        <ul className="min-h-0 flex-1 overflow-auto">
-          {scoped.groups.length === 0 && ungrouped.length === 0 && (
-            <li className="px-4 py-8 text-center text-sm text-content-muted">
-              {scope === "checklist"
-                ? "No checklists yet - for things you pack or check again and again."
-                : "No lists yet."}
-            </li>
-          )}
-          {/* groups open in place, members indented under them, so
-              the whole hierarchy reads at a glance; the triangle folds
-              a group, the gear opens its own screen (settings, filing
-              lists in) */}
-          {/* groups, then the lists outside them - and a "~" name
-              (sinksInPanel) parks a group or list under all of those */}
-          {starred.map((list) => listRow(list))}
-          {orderedGroups.filter((g) => !sinksInPanel(g.name)).map(groupBlock)}
-          {plain.map((list) => listRow(list))}
-          {orderedGroups.filter((g) => sinksInPanel(g.name)).map(groupBlock)}
-          {ungrouped
-            .filter((l) => sinksInPanel(l.name))
-            .map((list) => listRow(list))}
-        </ul>
-        )}
         {/* 8px everywhere: over the chips, between them and the field,
             and under the field down to the tab bar */}
         <div className="flex flex-col gap-2 border-t border-line p-2">
           {/* the same field makes both: a phone with no way to create a
-              group could only ever see the ones a desktop had made; the
-              view's chips share the row, so the buttons live in one place */}
+              group could only ever see the ones a desktop had made; Go to
+              shares the row, so the buttons live in one place */}
           <div className="flex gap-2 text-xs">
             {(["list", "group"] as const).map((kind) => (
               <button
@@ -886,37 +765,15 @@ export default function MobileLists() {
                 {kind === "list" ? (scope === "checklist" ? "Checklist" : "List") : "Group"}
               </button>
             ))}
-            {/* TEST VARIANT: rows, or cards previewing each list */}
-            <div role="group" aria-label="View" className="ml-auto flex gap-2">
-              {(
-                [
-                  ["index", "Rows"],
-                  ["cards", "Cards"],
-                ] as const
-              ).map(([v, label]) => (
-                <button
-                  key={v}
-                  onClick={() => setView(v)}
-                  aria-pressed={view === v}
-                  className={`rounded-full px-3 py-1 ${
-                    view === v
-                      ? "bg-accent/15 text-accent"
-                      : "border border-line text-content-muted"
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-              <button
-                onClick={() => {
-                  setJumpQuery("");
-                  setJumpOpen(true);
-                }}
-                className="rounded-full border border-line px-3 py-1 text-content-muted"
-              >
-                Go to…
-              </button>
-            </div>
+            <button
+              onClick={() => {
+                setJumpQuery("");
+                setJumpOpen(true);
+              }}
+              className="ml-auto rounded-full border border-line px-3 py-1 text-content-muted"
+            >
+              Go to…
+            </button>
           </div>
           <div className="flex gap-2">
             <input

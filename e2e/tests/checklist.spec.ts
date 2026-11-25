@@ -85,8 +85,10 @@ test.describe("phone", () => {
     await page.getByRole("button", { name: "Group", exact: true }).click();
     await page.getByPlaceholder("New group").fill("~checklists");
     await page.getByRole("button", { name: "Add", exact: true }).click();
-    const rows = page.getByRole("listitem");
-    await expect(rows.last()).toContainText("~checklists");
+    // the last group header on the cards is the ~ one
+    await expect(page.getByRole("button", { name: /^Open group / }).last()).toHaveAccessibleName(
+      "Open group ~checklists",
+    );
   });
 
   test("one task's subtasks start over from its open subtask list", async ({ app }) => {

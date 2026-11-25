@@ -10,12 +10,8 @@ import { clampStyle, isClosed, splitCategory } from "../lib/tasks";
 import { readable } from "../lib/color";
 import type { List } from "../types";
 
-/** How the Lists tab shows its lists: the index of rows, or cards that
- * preview each list's tasks. */
-export type ListsView = "index" | "cards";
-
 /**
- * TEST VARIANT: one list as a card, Google Keep style - the name and
+ * One list as a card, Google Keep style - the name and
  * count over the first few open tasks, the rest cut off as "+N". Only a
  * preview: a tap opens the list, nothing on the card is edited in place.
  * Its tasks are the ones the list screen shows as Priority and backlog,

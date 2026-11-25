@@ -287,7 +287,6 @@ describe("MobileApp smoke", () => {
     render(<MobileApp />);
 
     fireEvent.click(await screen.findByText("Lists"));
-    fireEvent.click(await screen.findByRole("button", { name: "Cards" }));
     // the card shows the first eight tasks and counts the cut ones
     expect(await screen.findByText("errand 0")).toBeTruthy();
     expect(screen.getByText("errand 7")).toBeTruthy();
@@ -297,7 +296,6 @@ describe("MobileApp smoke", () => {
     // a tap on the card opens the list screen
     fireEvent.click(screen.getByText("errand 0"));
     expect(await screen.findByText("‹ Lists")).toBeTruthy();
-    localStorage.removeItem("hypomnema.lists.view");
   });
 
   it("jumps to a list by name from the Go to sheet", async () => {
@@ -338,7 +336,6 @@ describe("MobileApp smoke", () => {
     // the sheet lies over the index, so its entry is the first match
     fireEvent.click((await screen.findAllByText(list.name))[0]);
     expect(await screen.findByText("‹ Lists")).toBeTruthy();
-    localStorage.removeItem("hypomnema.lists.view");
   });
 
   it("reaches Upcoming through the More tab and adds a birthday", async () => {
