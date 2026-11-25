@@ -148,6 +148,14 @@ export default function MobileLists() {
     el.getBoundingClientRect().top -
     box.getBoundingClientRect().top +
     box.scrollTop;
+  const markAt = (el: HTMLElement, box: HTMLElement) => {
+    if (el.dataset.toc === undefined) return offsetIn(el, box);
+    const tri = el.querySelector<HTMLElement>("[data-tri]");
+    return (
+      offsetIn(el.parentElement ?? el, box) +
+      (tri ? tri.offsetTop + tri.offsetHeight / 2 : 0)
+    );
+  };
   const onCardsScroll = () => {
     const box = cardsScroll.current;
     if (!box) return;
@@ -162,14 +170,9 @@ export default function MobileLists() {
           nested: el.closest("[data-nested]") !== null,
           folded: el.dataset.folded !== undefined,
           // a group's sticky header slides while it is stuck: measure
-          // the wrapper that holds it, which stays put
-          at:
-            total > 0
-              ? offsetIn(
-                  el.dataset.toc !== undefined ? (el.parentElement ?? el) : el,
-                  box,
-                ) / total
-              : 0,
+          // the wrapper that holds it, which stays put, down to the
+          // header's own triangle, so the mark sits on the header's row
+          at: total > 0 ? markAt(el, box) / total : 0,
         });
       });
     // a group's lists follow it in the document: its trunk reaches the last
@@ -593,7 +596,13 @@ export default function MobileLists() {
     );
     const cardGrid = (items: List[], key: string, nested = false) =>
       items.length > 0 && (
-        <div key={key} data-nested={nested ? "" : undefined}>
+        // the first block keeps the same 8px off the top as the last
+        // card's margin leaves under it (a group's header has its own)
+        <div
+          key={key}
+          data-nested={nested ? "" : undefined}
+          className="first:pt-2"
+        >
           {items.map((list) => (
             <ListCard
               key={list.id}
@@ -618,14 +627,18 @@ export default function MobileLists() {
           <div
             data-toc={group.id}
             data-folded={folded ? "" : undefined}
-            className="sticky top-0 z-10 flex items-center bg-surface pt-3"
+            className="sticky top-0 z-10 flex items-center bg-surface pt-2"
           >
             <button
               onClick={() => toggleCardsGroup(group.id)}
               aria-expanded={!folded}
               className="flex min-w-0 flex-1 items-center gap-2 px-1 pb-2 text-left text-sm font-medium"
             >
-              <span aria-hidden className="w-4 text-center text-content-muted">
+              <span
+                data-tri
+                aria-hidden
+                className="w-4 text-center text-content-muted"
+              >
                 {folded ? "▸" : "▾"}
               </span>
               {group.color && (
@@ -729,43 +742,12 @@ export default function MobileLists() {
             </button>
           ))}
         </div>
-        {/* TEST VARIANT: rows, or cards previewing each list */}
-        <div role="group" aria-label="View" className="flex gap-2 px-3 pt-2 text-xs">
-          {(
-            [
-              ["index", "Rows"],
-              ["cards", "Cards"],
-            ] as const
-          ).map(([v, label]) => (
-            <button
-              key={v}
-              onClick={() => setView(v)}
-              aria-pressed={view === v}
-              className={`rounded-full px-3 py-1 ${
-                view === v
-                  ? "bg-accent/15 text-accent"
-                  : "border border-line text-content-muted"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-          <button
-            onClick={() => {
-              setJumpQuery("");
-              setJumpOpen(true);
-            }}
-            className="ml-auto rounded-full border border-line px-3 py-1 text-content-muted"
-          >
-            Go to…
-          </button>
-        </div>
         {view === "cards" ? (
           <div className="relative min-h-0 flex-1">
           <div
             ref={cardsScroll}
             onScroll={onCardsScroll}
-            className="h-full overflow-auto pb-2 pl-2 pr-7"
+            className="h-full overflow-auto pl-2 pr-8"
           >
             {scoped.groups.length === 0 && ungrouped.length === 0 && (
               <p className="px-2 py-8 text-center text-sm text-content-muted">
@@ -819,7 +801,7 @@ export default function MobileLists() {
                     <span
                       aria-hidden
                       style={{ top: `${m.at * 100}%` }}
-                      className={`absolute left-1 h-0 w-0 -translate-y-1/2 border-solid border-transparent ${
+                      className={`absolute left-[5px] h-0 w-0 -translate-y-1/2 border-solid border-transparent ${
                         m.folded
                           ? "border-y-[3px] border-l-[5px] border-l-content"
                           : "border-x-[3px] border-t-[5px] border-t-content"
@@ -832,7 +814,7 @@ export default function MobileLists() {
                           top: `calc(${m.at * 100}% + 3px)`,
                           height: `calc(${(m.end - m.at) * 100}% - 3px)`,
                         }}
-                        className="absolute left-[7px] w-px bg-content-muted/35"
+                        className="absolute left-2 w-px bg-content-muted/35"
                       />
                     )}
                   </Fragment>
@@ -842,7 +824,7 @@ export default function MobileLists() {
                     aria-hidden
                     style={{ top: `${m.at * 100}%` }}
                     className={`absolute h-px -translate-y-1/2 bg-content-muted ${
-                      m.nested ? "left-[7px] w-2" : "left-1 w-2"
+                      m.nested ? "left-2 w-2" : "left-[5px] w-2"
                     }`}
                   />
                 ),
@@ -874,9 +856,12 @@ export default function MobileLists() {
             .map((list) => listRow(list))}
         </ul>
         )}
-        <div className="flex flex-col gap-2 border-t border-line p-3">
+        {/* 8px everywhere: over the chips, between them and the field,
+            and under the field down to the tab bar */}
+        <div className="flex flex-col gap-2 border-t border-line p-2">
           {/* the same field makes both: a phone with no way to create a
-              group could only ever see the ones a desktop had made */}
+              group could only ever see the ones a desktop had made; the
+              view's chips share the row, so the buttons live in one place */}
           <div className="flex gap-2 text-xs">
             {(["list", "group"] as const).map((kind) => (
               <button
@@ -891,6 +876,37 @@ export default function MobileLists() {
                 {kind === "list" ? (scope === "checklist" ? "Checklist" : "List") : "Group"}
               </button>
             ))}
+            {/* TEST VARIANT: rows, or cards previewing each list */}
+            <div role="group" aria-label="View" className="ml-auto flex gap-2">
+              {(
+                [
+                  ["index", "Rows"],
+                  ["cards", "Cards"],
+                ] as const
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  onClick={() => setView(v)}
+                  aria-pressed={view === v}
+                  className={`rounded-full px-3 py-1 ${
+                    view === v
+                      ? "bg-accent/15 text-accent"
+                      : "border border-line text-content-muted"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                onClick={() => {
+                  setJumpQuery("");
+                  setJumpOpen(true);
+                }}
+                className="rounded-full border border-line px-3 py-1 text-content-muted"
+              >
+                Go to…
+              </button>
+            </div>
           </div>
           <div className="flex gap-2">
             <input
