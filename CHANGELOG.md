@@ -2,6 +2,12 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.146.0 - 2026-11-25
+
+- Mobile lists: the Rows, Cards and Go to… buttons have moved to the bottom, on the same row as List / Group, so all the buttons are in one place. That frees a row at the top for the lists.
+- Mobile lists, cards view: even spacing all round. There is the same gap above the first list as below the last one. The gap from the left edge of the screen matches the gap between the cards and the side scrubber, and also the gap from the scrubber's sub-list marks to the right edge. The bottom panel has equal gaps between its buttons, the name field and the tab bar.
+- Mobile lists, cards view: in the side scrubber, a group's triangle now sits at the height of its header and no longer pokes out above the scrubber.
+
 ## 0.145.5 - 2026-11-25
 
 - Mobile lists, cards view: in the side scrubber, group triangles now start at the same edge as the lists outside groups, so it is clear they sit on the same level. The line running down from a group is fainter than the list marks: it shows which group a list belongs to without catching the eye.
