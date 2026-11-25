@@ -192,7 +192,11 @@ export default function MobileLists() {
   const seek = (e: React.PointerEvent<HTMLDivElement>) => {
     const box = cardsScroll.current;
     if (!box) return;
-    const rect = e.currentTarget.getBoundingClientRect();
+    // the track inside the strip, inset 8px top and bottom
+    const track =
+      e.currentTarget.querySelector<HTMLElement>("[data-track]") ??
+      e.currentTarget;
+    const rect = track.getBoundingClientRect();
     const f = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
     // the thumb centres on the finger
     box.scrollTop = f * box.scrollHeight - box.clientHeight / 2;
@@ -747,7 +751,7 @@ export default function MobileLists() {
           <div
             ref={cardsScroll}
             onScroll={onCardsScroll}
-            className="h-full overflow-auto pl-2 pr-8"
+            className="h-full overflow-auto pl-2 pr-[29px]"
           >
             {scoped.groups.length === 0 && ungrouped.length === 0 && (
               <p className="px-2 py-8 text-center text-sm text-content-muted">
@@ -779,8 +783,13 @@ export default function MobileLists() {
               onPointerMove={(e) => scrubbing && seek(e)}
               onPointerUp={() => setScrubbing(false)}
               onPointerCancel={() => setScrubbing(false)}
-              className="absolute inset-y-0 right-0 w-6 touch-none"
+              className="absolute inset-y-0 right-0 w-[21px] touch-none"
             >
+              {/* marks run 5px..16px across: the strip is 21px so they
+                  keep 5px clear on either side; the track keeps 8px off
+                  the fields above and below, as the cards do, while the
+                  whole strip's height still takes the finger */}
+              <div data-track className="absolute inset-x-0 inset-y-2">
               <span
                 aria-hidden
                 style={{
@@ -829,6 +838,7 @@ export default function MobileLists() {
                   />
                 ),
               )}
+              </div>
             </div>
           )}
           </div>
