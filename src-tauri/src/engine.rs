@@ -996,9 +996,9 @@ pub(crate) fn day_start<Tz: TimeZone>(tz: &Tz, day: NaiveDate) -> Option<DateTim
     })
 }
 
-/// With clear_done_list_tasks on, done backlog tasks of the list
-/// columns (manual, list-bound, unscheduled or priority-pinned) are
-/// removed once their completion day has passed: the list is a working
+/// With clear_done_list_tasks on, done tasks of the list columns
+/// (manual and list-bound: unscheduled, priority-pinned or pinned to an
+/// exact date) are removed once their completion day has passed: the list is a working
 /// queue, not history. Subtasks cascade with the parent row.
 ///
 /// A task checked off ahead of time on a future day column keeps that
@@ -1020,7 +1020,6 @@ fn clear_done_list_tasks(conn: &Connection, now: DateTime<Local>) -> Result<usiz
            AND parent_task_id IS NULL
            AND list_id IS NOT NULL
            AND list_id NOT IN (SELECT id FROM lists WHERE kind = 'checklist')
-           AND (scheduled_date IS NULL OR priority = 1)
            AND (scheduled_date IS NULL OR scheduled_date < ?2)
            AND completed_at IS NOT NULL
            AND completed_at < ?1",

@@ -818,6 +818,23 @@ fn done_list_backlog_tasks_clear_on_day_rollover() {
         Some(&yesterday),
         1,
     );
+    // a list task pinned to an exact date and done yesterday clears too:
+    // it shows in its list like any other
+    insert(
+        "dated done",
+        Some("2026-08-27"),
+        "done",
+        Some(&yesterday),
+        0,
+    );
+    // a dated one ticked off ahead of its future day stays until then
+    insert(
+        "future dated done",
+        Some("2026-08-30"),
+        "done",
+        Some(&yesterday),
+        0,
+    );
 
     run(&conn, &dir, &config(1, 7, 0), at("2026-08-28", "12:00:00")).unwrap();
     let titles: Vec<String> = {
@@ -827,7 +844,14 @@ fn done_list_backlog_tasks_clear_on_day_rollover() {
         let rows = stmt.query_map([], |r| r.get(0)).unwrap();
         rows.collect::<std::result::Result<_, _>>().unwrap()
     };
-    assert_eq!(titles, vec!["fresh done".to_string(), "open".to_string()]);
+    assert_eq!(
+        titles,
+        vec![
+            "fresh done".to_string(),
+            "future dated done".to_string(),
+            "open".to_string()
+        ]
+    );
 
     // with the setting off nothing is touched
     let (conn2, dir2) = setup("clear-done-lists-off");
