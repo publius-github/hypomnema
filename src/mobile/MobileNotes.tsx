@@ -397,7 +397,7 @@ export default function MobileNotes() {
               the loudest thing on a screen whose actual subject is the
               list of notes above it. They are text buttons now, sized to
               a thumb and no larger. */}
-          <div className="flex items-center gap-2 border-t border-line px-3 py-2">
+          <div className="flex items-center gap-2 border-t border-line p-2">
             {creating === null ? (
               <>
                 <button
@@ -687,7 +687,7 @@ function NoteEditor({
       {note.kind === "note" && (
       <div className="shrink-0 border-t border-line">
         {action && (
-          <div className="flex gap-2 px-3 pt-2">
+          <div className="flex gap-2 px-2 pt-2">
             <NameField
               value={actionValue}
               onChange={setActionValue}

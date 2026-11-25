@@ -124,7 +124,7 @@ export default function MobileDay() {
 
       {/* the same quiet input row the Lists screen ends with - a
           full-width accent button was the loudest thing on the screen */}
-      <div className="flex gap-2 border-t border-line p-3">
+      <div className="flex gap-2 border-t border-line p-2">
         <input
           ref={addField}
           value={title}

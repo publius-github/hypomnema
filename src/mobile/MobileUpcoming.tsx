@@ -680,14 +680,14 @@ function AddBox({
     return (
       <button
         onClick={() => setOpen(true)}
-        className="m-3 rounded-lg bg-accent-fill px-4 py-3 font-medium text-white"
+        className="m-2 rounded-lg bg-accent-fill px-4 py-3 font-medium text-white"
       >
         + Add
       </button>
     );
   }
   return (
-    <div className="flex flex-col gap-2 border-b border-line p-3">
+    <div className="flex flex-col gap-2 border-b border-line p-2">
       {children}
       <div className="flex gap-2">
         <button

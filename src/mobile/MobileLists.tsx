@@ -421,7 +421,7 @@ export default function MobileLists() {
         {/* filling a group from inside it: a new list lands here
             directly, and an existing one can be moved in without going
             back out to its own settings */}
-        <div className="flex flex-col gap-2 border-t border-line p-3">
+        <div className="flex flex-col gap-2 border-t border-line p-2">
           <div className="flex gap-2">
             <input
               value={newList}
@@ -1008,7 +1008,7 @@ export default function MobileLists() {
       ) : (
         <Sections sections={sections} extras={() => ({ showList: false })} />
       )}
-      <div className="flex gap-2 border-t border-line p-3">
+      <div className="flex gap-2 border-t border-line p-2">
         <input
           ref={addField}
           value={title}

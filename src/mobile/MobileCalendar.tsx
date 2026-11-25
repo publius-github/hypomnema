@@ -233,7 +233,7 @@ export default function MobileCalendar() {
       </div>
 
       {/* the desktop day list carries a QuickAdd under it; same here */}
-      <div className="flex gap-2 border-t border-line p-3">
+      <div className="flex gap-2 border-t border-line p-2">
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}

@@ -142,7 +142,7 @@ export default function MobileVaultFolder({
       )}
 
       {listing && listing.shortcuts.length > 0 && (
-        <div className="flex shrink-0 gap-2 overflow-x-auto border-b border-line px-3 py-2">
+        <div className="flex shrink-0 gap-2 overflow-x-auto border-b border-line p-2">
           {listing.shortcuts.map((shortcut) => (
             <button
               key={shortcut.path}
@@ -203,7 +203,7 @@ export default function MobileVaultFolder({
         ))}
       </ul>
 
-      <div className="shrink-0 border-t border-line p-3">
+      <div className="shrink-0 border-t border-line p-2">
         {error && (
           <p className="mb-2 wrap-break-word text-sm text-danger">{error}</p>
         )}
