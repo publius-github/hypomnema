@@ -535,19 +535,27 @@ export default function MobileLists() {
           <div
             data-toc={group.id}
             data-folded={folded ? "" : undefined}
-            className="sticky top-0 z-10 flex items-center bg-surface pt-2"
+            // 13px in from the scroll edge on both sides - a card's border
+            // and padding - so the triangle starts where card names do and
+            // the ⋯ ends where their counts do; 8px over and under the text
+            className="sticky top-0 z-10 flex items-stretch bg-surface"
           >
             <button
               onClick={() => toggleCardsGroup(group.id)}
               aria-expanded={!folded}
-              className="flex min-w-0 flex-1 items-center gap-2 px-1 pb-2 text-left text-sm font-medium"
+              className="flex min-w-0 flex-1 items-center gap-2 py-2 pl-[13px] pr-1 text-left text-sm font-medium"
             >
-              <span
-                data-tri
-                aria-hidden
-                className="w-4 text-center text-content-muted"
-              >
-                {folded ? "▸" : "▾"}
+              {/* a drawn triangle, not a glyph: a glyph's side bearing
+                  differs per font and would push it off the card names */}
+              <span aria-hidden className="flex w-2.5 shrink-0">
+                <span
+                  data-tri
+                  className={`h-0 w-0 border-solid border-transparent ${
+                    folded
+                      ? "border-y-[4px] border-l-[6px] border-l-content-muted"
+                      : "border-x-[5px] border-t-[6px] border-t-content-muted"
+                  }`}
+                />
               </span>
               {group.color && (
                 <span
@@ -564,7 +572,7 @@ export default function MobileLists() {
             <button
               onClick={() => setGroupId(group.id)}
               aria-label={`Open group ${group.name}`}
-              className="shrink-0 px-3 pb-2 text-content-muted"
+              className="shrink-0 py-2 pl-3 pr-[13px] text-sm text-content-muted"
             >
               ⋯
             </button>
@@ -654,7 +662,10 @@ export default function MobileLists() {
           <div
             ref={cardsScroll}
             onScroll={onCardsScroll}
-            className="h-full overflow-auto pl-2 pr-[29px]"
+            // 8px each side; with the scrubber, 8px off its strip instead
+            className={`h-full overflow-auto pl-2 ${
+              scrub.scrollable ? "pr-[29px]" : "pr-2"
+            }`}
           >
             {scoped.groups.length === 0 && ungrouped.length === 0 && (
               <p className="px-2 py-8 text-center text-sm text-content-muted">

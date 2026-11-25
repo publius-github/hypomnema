@@ -259,9 +259,10 @@ export default function MobileApp() {
               key={entry.id}
               aria-current={tab === entry.id ? "page" : undefined}
               onClick={() => setTab(entry.id)}
-              // Tall enough to hit without aiming, and padded for the
-              // gesture bar that sits under it on modern Android.
-              className={`flex flex-1 flex-col items-center gap-0.5 px-1 pb-3 pt-2 text-xs ${
+              // 8px over the icon and under the label, the same as the
+              // fields above; the gesture bar under it is the safe-area
+              // padding's job, not the buttons'
+              className={`flex flex-1 flex-col items-center gap-0.5 px-1 py-2 text-xs ${
                 tab === entry.id ? "text-accent" : "text-content-muted"
               }`}
             >

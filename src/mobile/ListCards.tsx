@@ -45,7 +45,7 @@ export default function ListCard({
       onClick={onOpen}
       className="mb-2 block w-full break-inside-avoid overflow-hidden rounded-xl border border-line bg-surface-alt text-left"
     >
-      <span className="flex items-center gap-2 px-3 pb-1.5 pt-2.5">
+      <span className="flex items-center gap-2 px-3 pb-1.5 pt-3">
         {list.color && (
           <span
             aria-hidden
@@ -60,7 +60,7 @@ export default function ListCard({
         <ListKindMark list={list} compact phone />
         <span className="shrink-0 text-xs text-content-muted">{count}</span>
       </span>
-      <span className="flex flex-col gap-1.5 px-3 pb-2.5">
+      <span className="flex flex-col gap-1.5 px-3 pb-3">
         {shown.map((task) => (
           <span key={task.id} className="flex items-start gap-1.5">
             <span
