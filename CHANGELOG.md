@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.147.3 - 2026-11-25
+
+- Mobile: the new-task fields and button bars along the bottom of Day, an open list, a group, Calendar, Notes and a vault folder, and Upcoming's Add button, now keep the same 8px spacing as the Lists tab, so the field sits at the same place on every screen.
+
 ## 0.147.2 - 2026-11-25
 
 - Mobile lists: Go to… no longer pops the keyboard up; tap the search field to type.
