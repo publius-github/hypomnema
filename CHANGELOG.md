@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.147.0 - 2026-11-25
+
+- Mobile lists: lists are always shown as cards. The Rows view and the Rows / Cards buttons are gone. Go to… stays on the bottom row next to List / Group.
+
 ## 0.146.1 - 2026-11-25
 
 - Mobile lists, cards view: the side scrubber is narrower, so its marks have the same gap on the left and the right, and the cards are wider by the same amount. The marks also stay 8px clear of the bars above and below, so the first list's mark no longer sits right against the top.
