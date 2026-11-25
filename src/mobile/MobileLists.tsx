@@ -813,13 +813,18 @@ export default function MobileLists() {
               {scrub.marks.map((m) =>
                 m.kind === "group" ? (
                   <Fragment key={m.key}>
+                    {/* a drawn triangle, not a glyph: its left edge
+                        lines up with the root lists' dashes, as groups
+                        sit on the same level as those lists */}
                     <span
                       aria-hidden
                       style={{ top: `${m.at * 100}%` }}
-                      className="absolute left-1 -translate-y-1/2 text-[0.5rem] leading-none text-content"
-                    >
-                      {m.folded ? "▶" : "▼"}
-                    </span>
+                      className={`absolute left-1 h-0 w-0 -translate-y-1/2 border-solid border-transparent ${
+                        m.folded
+                          ? "border-y-[3px] border-l-[5px] border-l-content"
+                          : "border-x-[3px] border-t-[5px] border-t-content"
+                      }`}
+                    />
                     {m.end !== undefined && (
                       <span
                         aria-hidden
@@ -827,7 +832,7 @@ export default function MobileLists() {
                           top: `calc(${m.at * 100}% + 3px)`,
                           height: `calc(${(m.end - m.at) * 100}% - 3px)`,
                         }}
-                        className="absolute left-[7px] w-px bg-content-muted"
+                        className="absolute left-[7px] w-px bg-content-muted/35"
                       />
                     )}
                   </Fragment>
