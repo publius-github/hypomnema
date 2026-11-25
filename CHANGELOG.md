@@ -2,6 +2,12 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.147.2 - 2026-11-25
+
+- Mobile lists: Go to… no longer pops the keyboard up; tap the search field to type.
+- Mobile lists: cards show tasks of every status - postponed, waiting, done and dropped after the open ones, in the same order as inside the list - each marked by its icon in the box rather than a section plate.
+- Mobile lists: on cards the checkbox, the text and the priority star line up on one middle.
+
 ## 0.147.1 - 2026-11-25
 
 - Phone: the bottom tab bar is slimmer, with the same space over the icons as under the labels.
