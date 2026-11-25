@@ -12,10 +12,10 @@ import type { List } from "../types";
 
 /**
  * One list as a card, Google Keep style - the name and
- * count over the first few open tasks, the rest cut off as "+N". Only a
+ * count over the first few tasks, the rest cut off as "+N". Only a
  * preview: a tap opens the list, nothing on the card is edited in place.
- * Its tasks are the ones the list screen shows as Priority and backlog,
- * in that order (a checklist's ticked items last, muted).
+ * Its tasks are the list screen's, in its order, without the section
+ * plates.
  */
 export default function ListCard({
   list,
@@ -34,9 +34,10 @@ export default function ListCard({
   onOpen: () => void;
 }) {
   const sections = useListSections(list);
-  const tasks = sections
-    .filter((s) => s.key === "priority" || s.key === "rest")
-    .flatMap((s) => s.rows.map((r) => r.task));
+  // every status, in the list screen's section order (Priority, the
+  // rest, then Postponed / Done, waiting / Done / Dropped), but with no
+  // plates: the mark in the box tells the status
+  const tasks = sections.flatMap((s) => s.rows.map((r) => r.task));
   const shown = tasks.slice(0, rows);
   const hidden = tasks.length - shown.length;
   return (
@@ -73,7 +74,8 @@ export default function ListCard({
               <StatusIcon status={task.status} />
             </span>
             <span
-              className={`min-w-0 flex-1 wrap-break-word text-[0.8125rem] leading-snug ${
+              // a 20px line, so the 16px box at 2px down sits on its middle
+              className={`min-w-0 flex-1 wrap-break-word text-[0.8125rem] leading-5 ${
                 isClosed(task.status) ? "text-content-muted line-through" : ""
               }`}
               style={clampStyle(lines)}
@@ -81,7 +83,7 @@ export default function ListCard({
               {task.priority && (
                 <Icon
                   name="star"
-                  className="mr-1 inline-block h-3 w-3 align-text-top text-priority"
+                  className="relative -top-px mr-1 inline-block h-3 w-3 align-middle text-priority"
                 />
               )}
               {splitCategory(task.title).text}

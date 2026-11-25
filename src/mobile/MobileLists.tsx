@@ -586,8 +586,10 @@ export default function MobileLists() {
         {jumpOpen && (
           <div className="absolute inset-0 z-30 flex flex-col bg-surface">
             <div className="flex items-center gap-2 border-b border-line p-2">
+              {/* no autoFocus: scrolling the sheet is the usual way in, and
+                  the keyboard would cover half of it; a tap on the field
+                  brings it up */}
               <input
-                autoFocus
                 value={jumpQuery}
                 onChange={(e) => setJumpQuery(e.target.value)}
                 placeholder={`Go to a ${noun}`}
