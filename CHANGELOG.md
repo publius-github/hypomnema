@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.145.4 - 2026-11-25
+
+- Mobile lists, cards view: the side scrubber now draws the lists as a tree. Each open group has a line running down from its triangle, and each of its lists branches off that line, so you can see which group a list belongs to. Lists outside groups are loose dashes. A folded group shows ▶ and has no line.
+
 ## 0.145.3 - 2026-11-25
 
 The Cards view's scrubber has its blue window back, the stretch of the page on screen, now narrow enough to stay off the cards, with the triangles and dashes drawn closer to the right edge. A group's triangle no longer slides down the strip while you scroll through that group: it stays where the group starts.
