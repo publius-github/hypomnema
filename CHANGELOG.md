@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.146.1 - 2026-11-25
+
+- Mobile lists, cards view: the side scrubber is narrower, so its marks have the same gap on the left and the right, and the cards are wider by the same amount. The marks also stay 8px clear of the bars above and below, so the first list's mark no longer sits right against the top.
+
 ## 0.146.0 - 2026-11-25
 
 - Mobile lists: the Rows, Cards and Go to… buttons have moved to the bottom, on the same row as List / Group, so all the buttons are in one place. That frees a row at the top for the lists.
