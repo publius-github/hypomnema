@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.147.1 - 2026-11-25
+
+- Phone: the bottom tab bar is slimmer, with the same space over the icons as under the labels.
+- Phone, Lists: spacing lined up across the tab - cards keep the same gap to both screen edges when there is no scrubber, have even padding inside, and a group's header starts and ends where the cards' names and counts do.
+
 ## 0.147.0 - 2026-11-25
 
 - Mobile lists: lists are always shown as cards. The Rows view and the Rows / Cards buttons are gone. Go to… stays on the bottom row next to List / Group.
