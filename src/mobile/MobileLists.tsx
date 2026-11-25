@@ -120,14 +120,24 @@ export default function MobileLists() {
       }
       return next;
     });
-  // the cards' side scrubber, a scrollbar that shows the hierarchy: a
-  // triangle marks each group and a dash each list (indented under its
-  // group), all where they lie; a finger dragged along it scrolls
+  // the cards' side scrubber, a scrollbar that draws the hierarchy as a
+  // tree (like `tree`): a triangle marks each group, a trunk runs down
+  // from it and each of its lists branches off that trunk; lists outside
+  // groups are loose dashes at the root - all where they lie; a finger
+  // dragged along it scrolls
   const cardsScroll = useRef<HTMLDivElement>(null);
   const [scrub, setScrub] = useState<{
     top: number;
     size: number;
-    marks: { key: string; kind: "group" | "list"; nested: boolean; at: number }[];
+    marks: {
+      key: string;
+      kind: "group" | "list";
+      nested: boolean;
+      at: number;
+      // a group's fold, and where its trunk ends (its last list)
+      folded?: boolean;
+      end?: number;
+    }[];
     scrollable: boolean;
   }>({ top: 0, size: 1, marks: [], scrollable: false });
   const [scrubbing, setScrubbing] = useState(false);
@@ -150,6 +160,7 @@ export default function MobileLists() {
           key: `${n}`,
           kind: el.dataset.toc !== undefined ? "group" : "list",
           nested: el.closest("[data-nested]") !== null,
+          folded: el.dataset.folded !== undefined,
           // a group's sticky header slides while it is stuck: measure
           // the wrapper that holds it, which stays put
           at:
@@ -161,6 +172,13 @@ export default function MobileLists() {
               : 0,
         });
       });
+    // a group's lists follow it in the document: its trunk reaches the last
+    marks.forEach((m, i) => {
+      if (m.kind !== "group") return;
+      let j = i + 1;
+      while (marks[j]?.kind === "list" && marks[j].nested) j++;
+      if (j > i + 1) m.end = marks[j - 1].at;
+    });
     setScrub({
       top: total > 0 ? box.scrollTop / total : 0,
       size: total > 0 ? box.clientHeight / total : 1,
@@ -599,6 +617,7 @@ export default function MobileLists() {
         <div key={`g${group.id}`}>
           <div
             data-toc={group.id}
+            data-folded={folded ? "" : undefined}
             className="sticky top-0 z-10 flex items-center bg-surface pt-3"
           >
             <button
@@ -764,8 +783,9 @@ export default function MobileLists() {
               "us",
             )}
           </div>
-          {/* scrubber: drag along it to scroll; triangles are groups,
-              dashes their lists */}
+          {/* scrubber: drag along it to scroll; a tree of the cards -
+              triangles are groups, branches off their trunk their lists,
+              loose dashes the lists outside groups */}
           {scrub.scrollable && (
             <div
               role="presentation"
@@ -792,21 +812,32 @@ export default function MobileLists() {
               />
               {scrub.marks.map((m) =>
                 m.kind === "group" ? (
-                  <span
-                    key={m.key}
-                    aria-hidden
-                    style={{ top: `${m.at * 100}%` }}
-                    className="absolute left-2 -translate-y-1/2 text-[0.5rem] leading-none text-content"
-                  >
-                    ▶
-                  </span>
+                  <Fragment key={m.key}>
+                    <span
+                      aria-hidden
+                      style={{ top: `${m.at * 100}%` }}
+                      className="absolute left-1 -translate-y-1/2 text-[0.5rem] leading-none text-content"
+                    >
+                      {m.folded ? "▶" : "▼"}
+                    </span>
+                    {m.end !== undefined && (
+                      <span
+                        aria-hidden
+                        style={{
+                          top: `calc(${m.at * 100}% + 3px)`,
+                          height: `calc(${(m.end - m.at) * 100}% - 3px)`,
+                        }}
+                        className="absolute left-[7px] w-px bg-content-muted"
+                      />
+                    )}
+                  </Fragment>
                 ) : (
                   <span
                     key={m.key}
                     aria-hidden
                     style={{ top: `${m.at * 100}%` }}
-                    className={`absolute h-px w-1.5 -translate-y-1/2 bg-content-muted ${
-                      m.nested ? "left-4" : "left-2.5"
+                    className={`absolute h-px -translate-y-1/2 bg-content-muted ${
+                      m.nested ? "left-[7px] w-2" : "left-1 w-2"
                     }`}
                   />
                 ),
