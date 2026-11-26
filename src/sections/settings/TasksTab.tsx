@@ -3,6 +3,7 @@ import SettingsGroup from "../../components/SettingsGroup";
 import { CADENCE_GROUP_LABELS } from "../../lib/tasks";
 import type { AppConfig, DoneDisplay } from "../../types";
 import { useAppStore } from "../../store";
+import { setDayCards, useDayCards } from "../../lib/dayCards";
 
 /**
  * Tasks as they sit on the pages: what a card says about itself, then
@@ -13,6 +14,7 @@ import { useAppStore } from "../../store";
 export default function TasksTab() {
   const config = useAppStore((s) => s.config);
   const updateConfig = useAppStore((s) => s.updateConfig);
+  const dayCards = useDayCards();
   const moveCadence = (index: number, delta: number) => {
     if (!config) return;
     const order = [...config.cadence_group_order];
@@ -26,6 +28,12 @@ export default function TasksTab() {
   return (
     <>
       <SettingsGroup id="tasks.cards">
+        <Toggle
+          checked={dayCards}
+          label="Section cards on the days"
+          hint="Each day's sections as cards with a coloured line down the side, as on the phone, instead of plates and stripes. Kept on this device."
+          onChange={setDayCards}
+        />
         <Toggle
           checked={config.category_headers}
           label="Category as a block header"

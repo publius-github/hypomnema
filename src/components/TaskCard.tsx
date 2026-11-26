@@ -22,6 +22,7 @@ import {
   weekdayShort,
 } from "../lib/tasks";
 import type { Task } from "../types";
+import type { SectionLine } from "./ColumnSection";
 import { StatusIcon, statusBoxClass, statusBoxStyle } from "./StatusMark";
 import Icon from "./icons";
 import { readable, themeColors } from "../lib/color";
@@ -50,6 +51,9 @@ function TaskCard({
   blockIndex,
   lineAbove = false,
   labelInHeader = false,
+  inCard = false,
+  line = null,
+  lastInCard = false,
 }: {
   task: Task;
   overlay?: boolean;
@@ -73,6 +77,23 @@ function TaskCard({
    * (its {Category}, else its list), so the row drops that chip.
    */
   labelInHeader?: boolean;
+  /**
+   * Inside a section card (the days' card look, `DayColumn`): the bar
+   * keeps an 8px gutter whether the row has one or not, so every box
+   * sits 12px in, on the card header's dot.
+   */
+  inCard?: boolean;
+  /**
+   * The card's section line (`sectionLine`): the row leaves its bar to
+   * it - every row under `all`, else a row of the line's colour; a bar of
+   * its own lies over the line, on the card's edge.
+   */
+  line?: SectionLine | null;
+  /**
+   * The card's last row: no hairline under it, the card's edge closes
+   * the section (the phone's `last:border-b-0`).
+   */
+  lastInCard?: boolean;
 }) {
   // selector subscriptions: with a whole-store subscribe, every toast or
   // banner change re-rendered every card on the grid
@@ -148,6 +169,8 @@ function TaskCard({
     (exactStripeHere
       ? (cadColor ?? listColor)
       : (listColor ?? (listExact ? null : cadColor)));
+  const ownStripe =
+    stripe && !line?.all && stripe !== line?.color ? stripe : null;
   const dateChipColor =
     listExact && !showList ? listChipColor || cadColor : cadColor;
   // one hue per category (a list keeps the color of its own column)
@@ -358,24 +381,43 @@ function TaskCard({
           : // a plain list row, transparent: the column itself wears
             // the card fill, so rows and gaps share one work surface
             hairlines
-            ? `border-b border-row-line ${lineAbove ? "border-t" : ""}`
+            ? `${lastInCard ? "" : "border-b"} border-row-line ${lineAbove ? "border-t" : ""}`
             : ""
       } ${isDragging ? "opacity-30" : ""}`}
     >
       {/* with a multi-line title everything else hugs the first line
           instead of centering against the whole block */}
       <div
-        className={`closed-dim flex gap-2 px-2 py-1 ${
+        className={`closed-dim flex gap-2 py-1 ${inCard ? "pr-2" : "px-2"} ${
           multiline ? "items-start" : "items-center"
         }`}
         style={{ "--closed-opacity": closedOpacity } as CSSProperties}
         title={tooltip}
       >
-        {stripe && (
+        {inCard ? (
+          // the 8px gutter overlaps the gap by 4px, so the box lands 12px
+          // in with a bar or without one
           <span
-            className={`h-4 w-1 shrink-0 rounded-sm ${multiline ? "mt-0.5" : ""}`}
-            style={{ backgroundColor: readable(stripe, "mark") }}
-          />
+            aria-hidden
+            className={`-mr-1 flex w-2 shrink-0 self-stretch ${
+              multiline ? "items-start" : "items-center"
+            } ${line ? "" : "pl-1"}`}
+          >
+            {ownStripe && (
+              <span
+                // relative: over the section line, not under it
+                className={`relative block h-4 rounded-full ${line ? "w-[3px]" : "w-1"} ${multiline ? "mt-0.5" : ""}`}
+                style={{ backgroundColor: readable(ownStripe, "mark") }}
+              />
+            )}
+          </span>
+        ) : (
+          stripe && (
+            <span
+              className={`h-4 w-1 shrink-0 rounded-sm ${multiline ? "mt-0.5" : ""}`}
+              style={{ backgroundColor: readable(stripe, "mark") }}
+            />
+          )
         )}
         <button
           className={`status-box flex h-4 w-4 shrink-0 items-center justify-center rounded border ${

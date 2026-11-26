@@ -33,6 +33,7 @@ export default function SectionBlock({
   children,
   card = false,
   line = null,
+  dense = false,
 }: {
   section: ColumnSection;
   children: ReactNode;
@@ -49,6 +50,11 @@ export default function SectionBlock({
    * and through the rows to the last box's bottom.
    */
   line?: string | null;
+  /**
+   * The desktop's card (the days' card look): its rows' 16px boxes sit
+   * 4px off their row's bottom, so the line stops 10px short, not 14.
+   */
+  dense?: boolean;
 }) {
   const config = useAppStore((s) => s.config);
   const folded = useAppStore(
@@ -112,11 +118,12 @@ export default function SectionBlock({
           ? readable(color, "mark")
           : "var(--color-content-muted)";
     return (
-      // a labelled card is a dash on the side scrubber, in its colour
+      // a labelled card is a dash on the side scrubber, in its colour;
+      // last:mb-0 - the scroller's own 8px closes the list, as at the top
       <div
         data-card={label !== null ? "" : undefined}
         data-color={dot}
-        className="relative mb-2 flex flex-col overflow-hidden rounded-xl border border-line bg-surface-alt"
+        className="relative mb-2 flex shrink-0 flex-col last:mb-0 overflow-hidden rounded-xl border border-line bg-surface-alt"
       >
         {line && (
           // 14px each end: the last box's bottom (the card's 6px pad and
@@ -125,7 +132,7 @@ export default function SectionBlock({
           // the 12px inset of a card without a line, 9px off it
           <span
             aria-hidden
-            className="absolute bottom-3.5 left-0 top-3.5 w-[3px] rounded-full"
+            className={`absolute left-0 top-3.5 ${dense ? "bottom-2.5" : "bottom-3.5"} w-[3px] rounded-full`}
             style={{ background: line }}
           />
         )}
