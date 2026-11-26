@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { clampStyle, DONE_SUB_PLATE } from "../lib/tasks";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
+import { useShownSubtasks } from "../hooks/useColumnSections";
 import {
   cadenceColor,
   cadenceKeyOf,
@@ -125,6 +126,7 @@ export default function TaskRow({
     config?.subtasks_sort_alpha ?? false,
   );
   const subtasksDone = subtasks.filter((t) => t.status === "done").length;
+  const shownSubs = useShownSubtasks(subtasks, task.list_id, checklist);
 
   // A {Category} prefix is a label, not part of the title.
   const { category, text } = splitCategory(task.title);
@@ -221,7 +223,7 @@ export default function TaskRow({
   };
 
   const openSubs = checklist
-    ? subtasks
+    ? shownSubs
     : subtasks.filter((s) => s.status !== "done");
   const doneSubs = checklist ? [] : subtasks.filter((s) => s.status === "done");
   const renderSub = (sub: Task) => (
@@ -230,11 +232,13 @@ export default function TaskRow({
               className="flex items-start gap-2 border-b border-line/40"
             >
               <button
-                onClick={() =>
+                onClick={() => {
                   void updateTask(sub.id, {
                     status: sub.status === "done" ? "todo" : "done",
-                  })
-                }
+                  });
+                  // a hidden-checked checklist keeps it a moment, like a task
+                  if (checklist) holdStatus(sub.id, sub.status);
+                }}
                 className="flex min-w-0 flex-1 items-start gap-2 py-2 text-left text-sm"
               >
                 <span

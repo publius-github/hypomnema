@@ -4,6 +4,7 @@ import { taskCardKeyboard } from "./taskDnd";
 import { memo, useState, type CSSProperties } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "../store";
+import { useShownSubtasks } from "../hooks/useColumnSections";
 import {
   cadenceColor,
   categoryChipColor,
@@ -116,6 +117,7 @@ function TaskCard({
     subtasksDoneLast || checklist,
     subtasksAlpha,
   );
+  const shownSubs = useShownSubtasks(subtasks, task.list_id, checklist);
   const closed = isClosed(task.status);
   // a {Category} prefix is a pure text label rendered as a chip
   const { category, text } = splitCategory(task.title);
@@ -221,7 +223,7 @@ function TaskCard({
   };
 
   const openSubs = checklist
-    ? subtasks
+    ? shownSubs
     : subtasks.filter((s) => s.status !== "done");
   const doneSubs = checklist ? [] : subtasks.filter((s) => s.status === "done");
   const renderSub = (sub: Task) => (
@@ -234,11 +236,13 @@ function TaskCard({
                 className="mt-0.5"
                 style={{ accentColor: "var(--hex-done)" }}
                 checked={sub.status === "done"}
-                onChange={() =>
+                onChange={() => {
                   void updateTask(sub.id, {
                     status: sub.status === "done" ? "todo" : "done",
-                  })
-                }
+                  });
+                  // a hidden-checked checklist keeps it a moment, like a task
+                  if (checklist) holdStatus(sub.id, sub.status);
+                }}
               />
               <span
                 className={`flex-1 ${

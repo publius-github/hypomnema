@@ -3,6 +3,7 @@ import {
   checklistProgress,
   layout,
   type SectionInput,
+  untickedSubtasks,
 } from "./useColumnSections";
 import type { List } from "../types";
 import { LIST_GAP_STRIPES } from "../lib/tasks";
@@ -102,5 +103,19 @@ describe("checklistProgress", () => {
       makeTask({ list_id: 8, status: "done" }),
     ];
     expect(checklistProgress(tasks, list)).toEqual({ done: 1, total: 2 });
+  });
+});
+
+describe("untickedSubtasks", () => {
+  it("drops the ticked subtasks but keeps one ticked during its hold", () => {
+    const subs = [
+      makeTask({ id: 1, status: "todo" }),
+      makeTask({ id: 2, status: "done" }),
+      makeTask({ id: 3, status: "done" }),
+    ];
+    // 3 was ticked a moment ago: shown as it was, todo, until the hold ends
+    expect(
+      untickedSubtasks(subs, [{ id: 3, status: "todo" }]).map((t) => t.id),
+    ).toEqual([1, 3]);
   });
 });

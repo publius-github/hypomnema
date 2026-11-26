@@ -319,3 +319,31 @@ export function checklistProgress(
 export function useChecklistProgress(list: List | null): ChecklistProgress {
   return useAppStore(useShallow((s) => checklistProgress(s.tasks, list)));
 }
+
+/**
+ * A task's subtasks as its card shows them: in a checklist with its ticked
+ * items hidden (`hideChecked`), the ticked subtasks go too, as the ticked
+ * tasks do - what is left to pack includes what is left inside an item. A
+ * subtask ticked a moment ago stays through its status hold, so a
+ * misclick can still be taken back.
+ */
+export function useShownSubtasks(
+  subtasks: Task[],
+  listId: number | null,
+  checklist: boolean,
+): Task[] {
+  const hide = useAppStore(
+    (s) => checklist && listId !== null && s.hideChecked.includes(listId),
+  );
+  const hold = useAppStore(useShallow((s) => s.statusHold));
+  return hide ? untickedSubtasks(subtasks, hold) : subtasks;
+}
+
+/** `useShownSubtasks`'s filter: the unticked ones, and the held. */
+export function untickedSubtasks(
+  subtasks: Task[],
+  hold: { id: number; status: Task["status"] }[],
+): Task[] {
+  const held = new Map(hold.map((h) => [h.id, h.status]));
+  return subtasks.filter((t) => (held.get(t.id) ?? t.status) !== "done");
+}
