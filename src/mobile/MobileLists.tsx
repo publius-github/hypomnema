@@ -13,7 +13,7 @@ import Sections from "./Sections";
 import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import ListCard from "./ListCards";
 import { useBackStep } from "./back";
-import { BAR, Toggle } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, BAR, Toggle } from "./controls";
 import type { List } from "../types";
 import { readable } from "../lib/color";
 
@@ -362,7 +362,7 @@ export default function MobileLists() {
                 setNewList("");
               }}
               placeholder={`New ${noun} in ${currentGroup.name}`}
-              className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+              className={ADD_FIELD}
             />
             <button
               onClick={() => {
@@ -371,7 +371,7 @@ export default function MobileLists() {
                 void createList(trimmed, currentGroup.id, scope);
                 setNewList("");
               }}
-              className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-white"
+              className={ADD_BUTTON}
             >
               Add
             </button>
@@ -651,11 +651,11 @@ export default function MobileLists() {
               onChange={(e) => setNewList(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addFromIndex()}
               placeholder={newKind === "list" ? `New ${noun}` : "New group"}
-              className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+              className={ADD_FIELD}
             />
             <button
               onClick={addFromIndex}
-              className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-white"
+              className={ADD_BUTTON}
             >
               Add
             </button>
@@ -872,11 +872,11 @@ export default function MobileLists() {
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
           placeholder={`New task in ${current.name}`}
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className={ADD_FIELD}
         />
         <button
           onClick={submit}
-          className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-white"
+          className={ADD_BUTTON}
         >
           Add
         </button>

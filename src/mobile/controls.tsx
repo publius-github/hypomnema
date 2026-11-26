@@ -7,6 +7,16 @@
 export const BAR = "h-14 shrink-0 border-b border-line";
 
 /**
+ * The field and Add button that end Day, a list and the Lists index: the
+ * Day rows' 15px type on a 38px row, so the input reads as one more line
+ * of the screen rather than the loudest thing on it.
+ */
+export const ADD_FIELD =
+  "min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-1.5 text-[0.9375rem] leading-6";
+export const ADD_BUTTON =
+  "rounded-lg bg-accent-fill px-3 py-1.5 text-[0.9375rem] font-medium leading-6 text-white";
+
+/**
  * A switch, where the desktop uses a checkbox. On a touch screen the
  * switch is the convention for "this setting is on": it reads its state
  * at a glance and offers a target the width of a fingertip.

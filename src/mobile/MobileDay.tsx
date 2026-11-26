@@ -13,6 +13,7 @@ import { useSyncButton } from "./sync";
 import { useDaySections } from "../hooks/useColumnSections";
 import { useMobileNav } from "./nav";
 import Sections from "./Sections";
+import { ADD_BUTTON, ADD_FIELD } from "./controls";
 
 /**
  * The phone's main screen: one day at a time, swipeable by buttons and a
@@ -131,11 +132,11 @@ export default function MobileDay() {
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && submit()}
           placeholder={`New task for ${dayLabel(date, today).toLowerCase()}`}
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className={ADD_FIELD}
         />
         <button
           onClick={submit}
-          className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-white"
+          className={ADD_BUTTON}
         >
           Add
         </button>
