@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.152.0 - 2026-11-26
+
+- Desktop: the days can now look like the phone's Day screen, each section a card with its coloured line down the side. Turn it on under Settings > Tasks > Section cards on the days; plates and stripes stay the default. The setting is kept on each computer.
+- The gap under the last section card, on the phone's Day screen and in an open list, now matches the gap above the first one instead of being twice as wide.
+
 ## 0.151.4 - 2026-11-26
 
 - On the phone the coloured section line is now the only look: the Colour stripe choice is gone from Settings > Tasks, and rows that do not match their section's colour keep their short bar beside the checkbox.
