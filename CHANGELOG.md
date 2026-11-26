@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.150.0 - 2026-11-26
+
+- Checklists: "Hide checked items" now hides ticked subtasks as well, not only ticked items, on both desktop and phone. A subtask you just ticked lingers for a moment first, like an item does, so a mis-tap can be undone.
+
 ## 0.149.0 - 2026-11-26
 
 - Mobile Lists: a task with a set date now shows its date chip on the list's card in the overview as well, not only once you open the list.
