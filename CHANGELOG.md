@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.151.1 - 2026-11-26
+
+- Mobile, Section line stripe: it now works inside an open list too, in the list's colour; tasks in Priority, Postponed, Done, waiting, Done and Dropped take that section's colour instead of keeping their own short bars; and the line runs the whole card, as far from the top as from the bottom, with the section name moved a little right to make room.
+
 ## 0.151.0 - 2026-11-26
 
 - Mobile: a task's colour stripe no longer runs the full height of its row. Two looks to try, under Settings > Tasks > Colour stripe: Short - a small bar beside the checkbox, as on the desktop - or Section line - one unbroken line down a coloured section such as Daily, with short bars where a task's colour differs. One of the two will stay.
