@@ -116,7 +116,11 @@ export default function SectionBlock({
             type="button"
             onClick={() => setSectionFold(section.key, !folded)}
             title={folded ? "Show the section" : "Fold the section"}
-            className="flex w-full items-center gap-2 px-3 pb-1 pt-3 text-left"
+            // pb-1 open: the rows under it bring their own padding; folded,
+            // nothing does, so the header pads its bottom as its top
+            className={`flex w-full items-center gap-2 px-3 pt-3 text-left ${
+              folded ? "pb-3" : "pb-1"
+            }`}
           >
             <span
               aria-hidden
