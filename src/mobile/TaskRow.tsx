@@ -102,7 +102,7 @@ export default function TaskRow({
    */
   inCard?: boolean;
   /**
-   * The section card's line (`Sections`, the `section` stripe style): the
+   * The section card's line (`Sections`): the
    * row leaves its bar to it - every row under `all`, else a row of the
    * line's colour.
    */

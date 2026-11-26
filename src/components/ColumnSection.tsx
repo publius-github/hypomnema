@@ -44,7 +44,7 @@ export default function SectionBlock({
    */
   card?: boolean;
   /**
-   * The card's `section` stripe line (`sectionLine`), CSS colour: down its
+   * The card's section line (`sectionLine`), CSS colour: down its
    * left edge, as far from the top as from the bottom - beside the header
    * and through the rows to the last box's bottom.
    */

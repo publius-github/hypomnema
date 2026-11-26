@@ -5,7 +5,6 @@ import SectionBlock, {
   RowLead,
   sectionLine,
 } from "../components/ColumnSection";
-import { useStripeStyle } from "./stripeStyle";
 import { useAppStore } from "../store";
 import TaskRow from "./TaskRow";
 import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
@@ -37,7 +36,6 @@ export default function Sections({
   const config = useAppStore((s) => s.config);
   const box = useRef<HTMLDivElement>(null);
   const { scrub, onScroll } = useScrubber(box, [sections]);
-  const stripeStyle = useStripeStyle();
   return (
     <div className="relative min-h-0 flex-1 bg-surface">
       <div
@@ -49,8 +47,7 @@ export default function Sections({
         }`}
       >
         {sections.map((section) => {
-          const line =
-            stripeStyle === "section" ? sectionLine(section, baseColor) : null;
+          const line = sectionLine(section, baseColor);
           return (
           <SectionBlock
             key={section.key}

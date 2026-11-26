@@ -10,7 +10,6 @@ import {
   SwitchRow,
   ValueRow,
 } from "./rows";
-import { setStripeStyle, useStripeStyle } from "../stripeStyle";
 
 type Props = { config: AppConfig };
 
@@ -26,7 +25,6 @@ export function TasksPanel({ config }: Props) {
   return (
     <>
       <Section title="Task cards">
-        <StripeStyleRow />
         <SwitchRow
           label="Category as a block header"
           hint="Named once over its rows instead of a chip on each"
@@ -343,30 +341,5 @@ export function RulesPanel({ config }: Props) {
         />
       </Section>
     </>
-  );
-}
-
-/** The phone's trial between the two stripe looks (`stripeStyle`). */
-function StripeStyleRow() {
-  const style = useStripeStyle();
-  return (
-    <ChoiceRow
-      label="Colour stripe"
-      hint="Trial: pick the look that stays"
-      value={style}
-      options={[
-        {
-          value: "short",
-          label: "Short",
-          hint: "A bar beside each checkbox, as on the desktop",
-        },
-        {
-          value: "section",
-          label: "Section line",
-          hint: "One line down a coloured section; short bars elsewhere",
-        },
-      ]}
-      onChange={setStripeStyle}
-    />
   );
 }
