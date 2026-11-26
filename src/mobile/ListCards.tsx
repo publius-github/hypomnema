@@ -6,8 +6,18 @@ import {
 } from "../components/StatusMark";
 import ListKindMark from "../components/ListKindMark";
 import Icon from "../components/icons";
-import { clampStyle, isClosed, splitCategory } from "../lib/tasks";
-import { readable } from "../lib/color";
+import {
+  cadenceColor,
+  cadenceKeyOf,
+  clampStyle,
+  isClosed,
+  isListExact,
+  splitCategory,
+  tintStyle,
+  weekdayShort,
+} from "../lib/tasks";
+import { readable, themeColors } from "../lib/color";
+import { useAppStore } from "../store";
 import type { List } from "../types";
 
 /**
@@ -34,11 +44,17 @@ export default function ListCard({
   onOpen: () => void;
 }) {
   const sections = useListSections(list);
+  const config = useAppStore((s) => s.config);
   // every status, in the list screen's section order (Priority, the
   // rest, then Postponed / Done, waiting / Done / Dropped), but with no
   // plates: the mark in the box tells the status
   const tasks = sections.flatMap((s) => s.rows.map((r) => r.task));
   const shown = tasks.slice(0, rows);
+  // as in the open list (TaskRow): the theme's list date colour, else
+  // the task's cadence colour
+  const dateColor = (task: (typeof tasks)[number]) =>
+    themeColors(config)?.list_date_chip_color ||
+    cadenceColor(config, cadenceKeyOf(task));
   const hidden = tasks.length - shown.length;
   return (
     <button
@@ -86,6 +102,12 @@ export default function ListCard({
                   className="relative -top-px mr-1 inline-block h-3 w-3 align-middle text-priority"
                 />
               )}
+              {isListExact(task) && task.scheduled_date && (
+                <DateChip
+                  date={task.scheduled_date}
+                  color={dateColor(task)}
+                />
+              )}
               {splitCategory(task.title).text}
             </span>
           </span>
@@ -98,5 +120,22 @@ export default function ListCard({
         )}
       </span>
     </button>
+  );
+}
+
+/**
+ * The open list's date chip (TaskRow), scaled to the card's 13px type:
+ * a dated task looks dated on the card too, not only inside the list.
+ */
+function DateChip({ date, color }: { date: string; color: string | null }) {
+  return (
+    <span
+      className={`relative -top-px mr-1 inline-block rounded-sm border border-current/50 px-1 align-middle text-[0.6875rem] font-medium leading-[14px] ${
+        color ? "" : "bg-info/15 text-info"
+      }`}
+      style={color ? tintStyle(color) : undefined}
+    >
+      {weekdayShort(date)} {date}
+    </span>
   );
 }
