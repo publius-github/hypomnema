@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.151.2 - 2026-11-26
+
+- Mobile, Section line stripe: the line is a third thinner, and the checkboxes, task titles and category names beside it move right along with the section name, so nothing crowds the line.
+
 ## 0.151.1 - 2026-11-26
 
 - Mobile, Section line stripe: it now works inside an open list too, in the list's colour; tasks in Priority, Postponed, Done, waiting, Done and Dropped take that section's colour instead of keeping their own short bars; and the line runs the whole card, as far from the top as from the bottom, with the section name moved a little right to make room.
