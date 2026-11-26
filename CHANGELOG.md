@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.149.0 - 2026-11-26
+
+- Mobile Lists: a task with a set date now shows its date chip on the list's card in the overview as well, not only once you open the list.
+
 ## 0.148.4 - 2026-11-26
 
 - Mobile Day, Lists and an open list: the "New task" / "New list" field and its Add button are smaller, in the same type size as the tasks on Day, so they no longer outweigh the rest of the screen.
