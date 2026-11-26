@@ -38,8 +38,8 @@ export default function SectionBlock({
   /**
    * The phone's look: the section as a card like the Lists cards -
    * a coloured dot, its label and count over its rows, no plate or
-   * stripes (the gap between the cards is the break). It marks itself
-   * up for the side `Scrubber`.
+   * stripes (the gap between the cards is the break). A labelled card
+   * marks itself as a dash for the side `Scrubber`.
    */
   card?: boolean;
 }) {
@@ -105,20 +105,21 @@ export default function SectionBlock({
           ? readable(color, "mark")
           : "var(--color-content-muted)";
     return (
-      <div className="mb-2 flex flex-col overflow-hidden rounded-xl border border-line bg-surface-alt">
+      // a labelled card is a dash on the side scrubber, in its colour
+      <div
+        data-card={label !== null ? "" : undefined}
+        data-color={dot}
+        className="mb-2 flex flex-col overflow-hidden rounded-xl border border-line bg-surface-alt"
+      >
         {label !== null && (
           <button
             type="button"
-            data-toc={section.key}
-            data-folded={folded ? "" : undefined}
             onClick={() => setSectionFold(section.key, !folded)}
             title={folded ? "Show the section" : "Fold the section"}
-            // relative: the scrubber reads the dot's offsetTop off this header
-            className="relative flex w-full items-center gap-2 px-3 pb-1 pt-3 text-left"
+            className="flex w-full items-center gap-2 px-3 pb-1 pt-3 text-left"
           >
             <span
               aria-hidden
-              data-tri
               className="h-2.5 w-2.5 shrink-0 rounded-full"
               style={{ background: dot }}
             />
@@ -132,10 +133,7 @@ export default function SectionBlock({
           </button>
         )}
         {!folded && (
-          <div
-            data-nested={label !== null ? "" : undefined}
-            className={label !== null ? "pb-1.5" : "py-1.5"}
-          >
+          <div className={label !== null ? "pb-1.5" : "py-1.5"}>
             {children}
           </div>
         )}

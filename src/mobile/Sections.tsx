@@ -17,7 +17,8 @@ type RowExtras = Omit<
  * A desktop column's sections as phone cards: the same sections, blocks
  * and rows (`useDaySections` / `useListSections`), each section a card
  * like the Lists cards on the page's ground, with the Lists side
- * scrubber - a triangle per section, a dash per task. `extras` adds
+ * scrubber - a card is a dash there as in Lists, in its section's
+ * colour, and its tasks are dots under it. `extras` adds
  * per-row props the screen owns - a list's Up/Down neighbours, its
  * hidden list chip.
  */

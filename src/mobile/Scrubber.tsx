@@ -7,23 +7,30 @@ import { Fragment, useEffect, useState, type RefObject } from "react";
  * any heading are loose dashes at the root - all where they lie in the
  * content. A finger dragged along the strip scrolls.
  *
+ * Below the items, finer content can show as dots: the day's tasks
+ * under its section cards, so a long section reads as long.
+ *
  * The content marks itself up and the scrubber reads it:
  * - `data-toc` on a heading (`data-folded` when it is folded), with an
  *   optional `data-tri` child the mark is lined up on - for a sticky
  *   header, which slides while stuck, the heading's parent is measured
  *   instead, so the mark stays on the heading's row;
- * - `data-card` on an item;
+ * - `data-card` on an item, with an optional `data-color` for its dash;
+ * - `data-dot` on a piece of an item's content;
  * - `data-nested` on whatever holds a heading's items.
  *
- * Shared by the Lists cards (groups and their lists) and the day and
- * list screens (sections and their tasks).
+ * Shared by the Lists cards (groups, and their lists as dashes) and the
+ * day and list screens (section cards as dashes in the section's colour,
+ * their tasks as dots).
  */
 
 export type ScrubMark = {
   key: string;
-  kind: "group" | "list";
+  kind: "group" | "list" | "dot";
   nested: boolean;
   at: number;
+  /** a dash's own colour (a section's), else the muted ink */
+  color?: string;
   // a heading's fold, and where its trunk ends (its last item)
   folded?: boolean;
   end?: number;
@@ -50,6 +57,9 @@ function offsetIn(el: HTMLElement, box: HTMLElement) {
 }
 
 function markAt(el: HTMLElement, box: HTMLElement) {
+  // a dot sits on its row's middle
+  if (el.dataset.dot !== undefined)
+    return offsetIn(el, box) + el.offsetHeight / 2;
   if (el.dataset.toc === undefined) return offsetIn(el, box);
   const tri = el.querySelector<HTMLElement>("[data-tri]");
   return (
@@ -62,13 +72,19 @@ function measure(box: HTMLElement): ScrubState {
   const total = box.scrollHeight;
   const marks: ScrubMark[] = [];
   box
-    .querySelectorAll<HTMLElement>("[data-toc], [data-card]")
+    .querySelectorAll<HTMLElement>("[data-toc], [data-card], [data-dot]")
     .forEach((el, n) => {
       marks.push({
         key: `${n}`,
-        kind: el.dataset.toc !== undefined ? "group" : "list",
+        kind:
+          el.dataset.toc !== undefined
+            ? "group"
+            : el.dataset.dot !== undefined
+              ? "dot"
+              : "list",
         nested: el.closest("[data-nested]") !== null,
         folded: el.dataset.folded !== undefined,
+        color: el.dataset.color,
         at: total > 0 ? markAt(el, box) / total : 0,
       });
     });
@@ -191,11 +207,23 @@ export default function Scrubber({
                 />
               )}
             </Fragment>
-          ) : (
+          ) : m.kind === "dot" ? (
+            // 2px and grey, centred under the dashes: finer than a
+            // dash, and not the coloured dot a card's header carries
             <span
               key={m.key}
               aria-hidden
               style={{ top: `${m.at * 100}%` }}
+              className="absolute left-2 h-0.5 w-0.5 -translate-y-1/2 rounded-full bg-content-muted/60"
+            />
+          ) : (
+            <span
+              key={m.key}
+              aria-hidden
+              style={{
+                top: `${m.at * 100}%`,
+                ...(m.color ? { background: m.color } : {}),
+              }}
               className={`absolute h-px -translate-y-1/2 bg-content-muted ${
                 m.nested ? "left-2 w-2" : "left-[5px] w-2"
               }`}

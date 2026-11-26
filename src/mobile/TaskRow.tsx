@@ -294,7 +294,8 @@ export default function TaskRow({
 
   return (
     <li
-      data-card={inCard ? "" : undefined}
+      // a dot on the side scrubber, under its section's dash
+      data-dot={inCard ? "" : undefined}
       className={
         !(config?.row_hairlines ?? false)
           ? ""
