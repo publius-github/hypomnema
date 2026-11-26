@@ -26,14 +26,22 @@ const CLOSED_KEYS = new Set(["postponed", "waiting", "done", "dropped"]);
  * stick to the top of the scrolling column (`section_plate_sticky`); a
  * click on it folds the section to the plate, in every column, and the
  * fold is remembered (`folded_sections`) - Done and Dropped start
- * folded.
+ * folded. On the phone (`card`) the section is a card instead.
  */
 export default function SectionBlock({
   section,
   children,
+  card = false,
 }: {
   section: ColumnSection;
   children: ReactNode;
+  /**
+   * The phone's look: the section as a card like the Lists cards -
+   * a coloured dot, its label and count over its rows, no plate or
+   * stripes (the gap between the cards is the break). It marks itself
+   * up for the side `Scrubber`.
+   */
+  card?: boolean;
 }) {
   const config = useAppStore((s) => s.config);
   const folded = useAppStore(
@@ -86,6 +94,54 @@ export default function SectionBlock({
       </button>
     </div>
   );
+
+  if (card) {
+    // the dot carries the plate's colour; a neutral section (General
+    // without a cadence colour) gets a grey one, as its plate is grey
+    const dot =
+      tone === "priority"
+        ? "var(--color-priority)"
+        : color
+          ? readable(color, "mark")
+          : "var(--color-content-muted)";
+    return (
+      <div className="mb-2 flex flex-col overflow-hidden rounded-xl border border-line bg-surface-alt">
+        {label !== null && (
+          <button
+            type="button"
+            data-toc={section.key}
+            data-folded={folded ? "" : undefined}
+            onClick={() => setSectionFold(section.key, !folded)}
+            title={folded ? "Show the section" : "Fold the section"}
+            // relative: the scrubber reads the dot's offsetTop off this header
+            className="relative flex w-full items-center gap-2 px-3 pb-1 pt-3 text-left"
+          >
+            <span
+              aria-hidden
+              data-tri
+              className="h-2.5 w-2.5 shrink-0 rounded-full"
+              style={{ background: dot }}
+            />
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+              {label}
+            </span>
+            <span className="shrink-0 text-xs tabular-nums text-content-muted">
+              {count}
+              {folded ? " ▸" : ""}
+            </span>
+          </button>
+        )}
+        {!folded && (
+          <div
+            data-nested={label !== null ? "" : undefined}
+            className={label !== null ? "pb-1.5" : "py-1.5"}
+          >
+            {children}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col">

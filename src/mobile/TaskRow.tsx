@@ -44,7 +44,7 @@ const BADGE =
  * title's first line is a 20px box centred on that line (24px line box:
  * top-aligned with a 2px nudge puts the box centre on the line centre). */
 const SQUARE_CHIP =
-  "mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-sm border border-current align-top mt-0.5";
+  "mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-sm border border-current/50 align-top mt-0.5";
 
 /**
  * One task, sized for a thumb and legible at a glance.
@@ -73,6 +73,7 @@ export default function TaskRow({
   blockIndex,
   lineAbove = false,
   labelInHeader = false,
+  inCard = false,
 }: {
   task: Task;
   /** Off inside a list, where naming it on every row says nothing. */
@@ -89,6 +90,13 @@ export default function TaskRow({
   lineAbove?: boolean;
   /** the block header already names the row's category: no chip */
   labelInHeader?: boolean;
+  /**
+   * Inside a section card (`Sections`): a 15px title on a 24px line,
+   * the box on the card's 12px inner edge instead of centred in a 44px
+   * column, hairlines only between rows (the card's edge closes the
+   * last) and a quieter "...".
+   */
+  inCard?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -188,7 +196,7 @@ export default function TaskRow({
 
   const dateChip = (date: string, color: string | null | undefined) => (
     <span
-      className={`mr-1.5 inline-block h-5 rounded px-1 font-medium leading-5 align-top mt-0.5 ${
+      className={`mr-1.5 inline-block h-5 rounded-sm border border-current/50 px-1 font-medium leading-[18px] align-top mt-0.5 ${
         color ? "" : "bg-info/15 text-info"
       }`}
       style={{ ...(color ? tintStyle(color) : {}), fontSize: chipSize }}
@@ -286,10 +294,13 @@ export default function TaskRow({
 
   return (
     <li
+      data-card={inCard ? "" : undefined}
       className={
-        (config?.row_hairlines ?? false)
-          ? `border-b border-line/60 ${lineAbove ? "border-t" : ""}`
-          : ""
+        !(config?.row_hairlines ?? false)
+          ? ""
+          : inCard
+            ? "border-b border-line/60 last:border-b-0"
+            : `border-b border-line/60 ${lineAbove ? "border-t" : ""}`
       }
     >
       <div className="flex items-stretch">
@@ -316,7 +327,9 @@ export default function TaskRow({
               status: nextStatus(task.status, checklist),
             });
           }}
-          className="flex w-11 shrink-0 items-start justify-center py-2"
+          className={`flex shrink-0 items-start ${
+            inCard ? "w-9 justify-start py-1.5 pl-2" : "w-11 justify-center py-2"
+          }`}
         >
           {/* the name starts with what a tap does */}
           <span className="sr-only">Status: {STATUS_LABEL[task.status]}.</span>
@@ -333,7 +346,9 @@ export default function TaskRow({
         <button
           type="button"
           onClick={openEditor}
-          className="flex min-w-0 flex-1 items-start gap-2.5 py-2 pr-1 text-left"
+          className={`flex min-w-0 flex-1 items-start gap-2.5 pr-1 text-left ${
+            inCard ? "py-1.5 text-[0.9375rem] leading-6" : "py-2"
+          }`}
         >
           <span className="min-w-0 flex-1" style={{ opacity: dim }}>
             {/* one inline run, not a flex row: a flex item wraps as a
@@ -351,7 +366,7 @@ export default function TaskRow({
                 // the list IS the category for engine-generated tasks,
                 // so it reads as loud as the {Category} chip
                 <span
-                  className="mr-1.5 inline-block h-5 rounded-sm px-1 font-semibold leading-5 align-top mt-0.5"
+                  className="mr-1.5 inline-block h-5 rounded-sm border border-current/50 px-1 font-semibold leading-[18px] align-top mt-0.5"
                   style={{ ...tintStyle(listHue), fontSize: chipSize }}
                 >
                   {list.name}
@@ -359,7 +374,7 @@ export default function TaskRow({
               )}
               {category && categoryHue && !labelInHeader && (
                 <span
-                  className="mr-1.5 inline-block h-5 rounded-sm px-1 font-semibold leading-5 align-top mt-0.5"
+                  className="mr-1.5 inline-block h-5 rounded-sm border border-current/50 px-1 font-semibold leading-[18px] align-top mt-0.5"
                   style={{ ...tintStyle(categoryHue), fontSize: chipSize }}
                 >
                   {category}
@@ -462,7 +477,7 @@ export default function TaskRow({
         <button
           onClick={() => setOpen((v) => !v)}
           aria-label="Task actions"
-          className="px-3 text-content-muted"
+          className={`px-3 text-content-muted ${inCard ? "opacity-40" : ""}`}
         >
           ⋯
         </button>

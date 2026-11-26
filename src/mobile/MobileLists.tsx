@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAppStore } from "../store";
 import {
   orderGroups,
@@ -10,6 +10,7 @@ import { checklistProgress, useListSections } from "../hooks/useColumnSections";
 import ChecklistStrip from "../components/ChecklistStrip";
 import ListKindMark from "../components/ListKindMark";
 import Sections from "./Sections";
+import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import ListCard from "./ListCards";
 import { useBackStep } from "./back";
 import { Toggle } from "./controls";
@@ -77,87 +78,12 @@ export default function MobileLists() {
   // the open group's own settings fold, same shape as a list's
   const [groupSettings, setGroupSettings] = useState(false);
 
-  // the cards' side scrubber, a scrollbar that draws the hierarchy as a
-  // tree (like `tree`): a triangle marks each group, a trunk runs down
-  // from it and each of its lists branches off that trunk; lists outside
-  // groups are loose dashes at the root - all where they lie; a finger
-  // dragged along it scrolls
+  // the cards' side scrubber (`Scrubber`): groups are its headings,
+  // their lists its items, lists outside groups loose at the root
   const cardsScroll = useRef<HTMLDivElement>(null);
-  const [scrub, setScrub] = useState<{
-    top: number;
-    size: number;
-    marks: {
-      key: string;
-      kind: "group" | "list";
-      nested: boolean;
-      at: number;
-      // a group's fold, and where its trunk ends (its last list)
-      folded?: boolean;
-      end?: number;
-    }[];
-    scrollable: boolean;
-  }>({ top: 0, size: 1, marks: [], scrollable: false });
-  const [scrubbing, setScrubbing] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [jumpQuery, setJumpQuery] = useState("");
   useBackStep(jumpOpen, () => setJumpOpen(false));
-  const offsetIn = (el: HTMLElement, box: HTMLElement) =>
-    el.getBoundingClientRect().top -
-    box.getBoundingClientRect().top +
-    box.scrollTop;
-  const markAt = (el: HTMLElement, box: HTMLElement) => {
-    if (el.dataset.toc === undefined) return offsetIn(el, box);
-    const tri = el.querySelector<HTMLElement>("[data-tri]");
-    return (
-      offsetIn(el.parentElement ?? el, box) +
-      (tri ? tri.offsetTop + tri.offsetHeight / 2 : 0)
-    );
-  };
-  const onCardsScroll = () => {
-    const box = cardsScroll.current;
-    if (!box) return;
-    const total = box.scrollHeight;
-    const marks: (typeof scrub)["marks"] = [];
-    box
-      .querySelectorAll<HTMLElement>("[data-toc], [data-card]")
-      .forEach((el, n) => {
-        marks.push({
-          key: `${n}`,
-          kind: el.dataset.toc !== undefined ? "group" : "list",
-          nested: el.closest("[data-nested]") !== null,
-          folded: el.dataset.folded !== undefined,
-          // a group's sticky header slides while it is stuck: measure
-          // the wrapper that holds it, which stays put, down to the
-          // header's own triangle, so the mark sits on the header's row
-          at: total > 0 ? markAt(el, box) / total : 0,
-        });
-      });
-    // a group's lists follow it in the document: its trunk reaches the last
-    marks.forEach((m, i) => {
-      if (m.kind !== "group") return;
-      let j = i + 1;
-      while (marks[j]?.kind === "list" && marks[j].nested) j++;
-      if (j > i + 1) m.end = marks[j - 1].at;
-    });
-    setScrub({
-      top: total > 0 ? box.scrollTop / total : 0,
-      size: total > 0 ? box.clientHeight / total : 1,
-      marks,
-      scrollable: total > box.clientHeight,
-    });
-  };
-  const seek = (e: React.PointerEvent<HTMLDivElement>) => {
-    const box = cardsScroll.current;
-    if (!box) return;
-    // the track inside the strip, inset 8px top and bottom
-    const track =
-      e.currentTarget.querySelector<HTMLElement>("[data-track]") ??
-      e.currentTarget;
-    const rect = track.getBoundingClientRect();
-    const f = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
-    // the thumb centres on the finger
-    box.scrollTop = f * box.scrollHeight - box.clientHeight / 2;
-  };
   // the cards keep their own folds: groups folded on the rows must not
   // arrive folded there - the cards open every group until it is folded
   const [cardsCollapsed, setCardsCollapsed] = useState<Set<number>>(() => {
@@ -169,10 +95,12 @@ export default function MobileLists() {
     }
   });
   // re-measure when the cards, their folds or their tasks change
-  useEffect(() => {
-    onCardsScroll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cardsCollapsed, lists, tasks, scope]);
+  const { scrub, onScroll: onCardsScroll } = useScrubber(cardsScroll, [
+    cardsCollapsed,
+    lists,
+    tasks,
+    scope,
+  ]);
   const toggleCardsGroup = (id: number) =>
     setCardsCollapsed((prev) => {
       const next = new Set(prev);
@@ -666,7 +594,7 @@ export default function MobileLists() {
             onScroll={onCardsScroll}
             // 8px each side; with the scrubber, 8px off its strip instead
             className={`h-full overflow-auto pl-2 ${
-              scrub.scrollable ? "pr-[29px]" : "pr-2"
+              scrub.scrollable ? SCRUB_PAD : "pr-2"
             }`}
           >
             {scoped.groups.length === 0 && ungrouped.length === 0 && (
@@ -685,78 +613,7 @@ export default function MobileLists() {
               "us",
             )}
           </div>
-          {/* scrubber: drag along it to scroll; a tree of the cards -
-              triangles are groups, branches off their trunk their lists,
-              loose dashes the lists outside groups */}
-          {scrub.scrollable && (
-            <div
-              role="presentation"
-              onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId);
-                setScrubbing(true);
-                seek(e);
-              }}
-              onPointerMove={(e) => scrubbing && seek(e)}
-              onPointerUp={() => setScrubbing(false)}
-              onPointerCancel={() => setScrubbing(false)}
-              className="absolute inset-y-0 right-0 w-[21px] touch-none"
-            >
-              {/* marks run 5px..16px across: the strip is 21px so they
-                  keep 5px clear on either side; the track keeps 8px off
-                  the fields above and below, as the cards do, while the
-                  whole strip's height still takes the finger */}
-              <div data-track className="absolute inset-x-0 inset-y-2">
-              <span
-                aria-hidden
-                style={{
-                  top: `${scrub.top * 100}%`,
-                  height: `${scrub.size * 100}%`,
-                  minHeight: "1.5rem",
-                }}
-                className={`absolute inset-x-0 rounded-md ${
-                  scrubbing ? "bg-accent/30" : "bg-accent/15"
-                }`}
-              />
-              {scrub.marks.map((m) =>
-                m.kind === "group" ? (
-                  <Fragment key={m.key}>
-                    {/* a drawn triangle, not a glyph: its left edge
-                        lines up with the root lists' dashes, as groups
-                        sit on the same level as those lists */}
-                    <span
-                      aria-hidden
-                      style={{ top: `${m.at * 100}%` }}
-                      className={`absolute left-[5px] h-0 w-0 -translate-y-1/2 border-solid border-transparent ${
-                        m.folded
-                          ? "border-y-[3px] border-l-[5px] border-l-content"
-                          : "border-x-[3px] border-t-[5px] border-t-content"
-                      }`}
-                    />
-                    {m.end !== undefined && (
-                      <span
-                        aria-hidden
-                        style={{
-                          top: `calc(${m.at * 100}% + 3px)`,
-                          height: `calc(${(m.end - m.at) * 100}% - 3px)`,
-                        }}
-                        className="absolute left-2 w-px bg-content-muted/35"
-                      />
-                    )}
-                  </Fragment>
-                ) : (
-                  <span
-                    key={m.key}
-                    aria-hidden
-                    style={{ top: `${m.at * 100}%` }}
-                    className={`absolute h-px -translate-y-1/2 bg-content-muted ${
-                      m.nested ? "left-2 w-2" : "left-[5px] w-2"
-                    }`}
-                  />
-                ),
-              )}
-              </div>
-            </div>
-          )}
+          <Scrubber box={cardsScroll} scrub={scrub} />
           </div>
         {/* 8px everywhere: over the chips, between them and the field,
             and under the field down to the tab bar */}
