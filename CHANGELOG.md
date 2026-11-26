@@ -2,6 +2,12 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.148.0 - 2026-11-26
+
+- Mobile Day: each section - General, Daily, Exact date, Postponed, Done and the rest - is now a rounded card like the Lists cards, headed by a coloured dot, its name and its count, with thin lines between the tasks. Task text is a little smaller and the "⋯" buttons quieter, so the day reads calmer. An open list looks the same.
+- Mobile Day and an open list: the Lists side scrubber - a triangle per section, a dash per task, the blue window where you are - appears when the day is longer than the screen; drag along it to scroll.
+- Mobile: a date chip in a task's title is now exactly as tall as the priority and overdue marks next to it, instead of looking lower.
+
 ## 0.147.4 - 2026-11-25
 
 - Lists: a done task that has an exact date now leaves its list at the next day's rollover like every other done list task. Before, it stayed in the list as done indefinitely.
