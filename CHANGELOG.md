@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.148.4 - 2026-11-26
+
+- Mobile Day, Lists and an open list: the "New task" / "New list" field and its Add button are smaller, in the same type size as the tasks on Day, so they no longer outweigh the rest of the screen.
+
 ## 0.148.3 - 2026-11-26
 
 - Mobile: the line under the top bar now sits at the same height on every screen - Day, Lists, Journal, Notes, More and its screens, search, settings and the task editor - instead of jumping a few pixels as you switch tabs.
