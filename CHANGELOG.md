@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.152.1 - 2026-11-26
+
+- Settings: the checkboxes along the left edge are no longer cut off.
+
 ## 0.152.0 - 2026-11-26
 
 - Desktop: the days can now look like the phone's Day screen, each section a card with its coloured line down the side. Turn it on under Settings > Tasks > Section cards on the days; plates and stripes stay the default. The setting is kept on each computer.
