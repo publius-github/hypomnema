@@ -120,10 +120,12 @@ export default function SectionBlock({
       >
         {line && (
           // 14px each end: the last box's bottom (the card's 6px pad and
-          // the row's 8px under its box) and the header's dot from the top
+          // the row's 8px under its box) and the header's dot from the top;
+          // flush on the card's left edge, so the dot, boxes and names keep
+          // the 12px inset of a card without a line, 9px off it
           <span
             aria-hidden
-            className="absolute bottom-3.5 left-1 top-3.5 w-[3px] rounded-full"
+            className="absolute bottom-3.5 left-0 top-3.5 w-[3px] rounded-full"
             style={{ background: line }}
           />
         )}
@@ -134,9 +136,7 @@ export default function SectionBlock({
             title={folded ? "Show the section" : "Fold the section"}
             // pb-1 open: the rows under it bring their own padding; folded,
             // nothing does, so the header pads its bottom as its top
-            // beside the section line the dot and name step 4px right,
-            // with the rows' boxes (TaskRow), off the line
-            className={`flex w-full items-center gap-2 pr-3 pt-3 text-left ${line ? "pl-4" : "pl-3"} ${
+            className={`flex w-full items-center gap-2 px-3 pt-3 text-left ${
               folded ? "pb-3" : "pb-1"
             }`}
           >

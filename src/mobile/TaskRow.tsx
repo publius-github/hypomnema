@@ -324,10 +324,10 @@ export default function TaskRow({
             title's first line - not the row's full height, which down a
             card read as a ragged edge. Under the section line a row of
             the section's colour has no bar of its own. */}
-        {/* under a section line the box, and the title with it, steps
-            4px right with the header, off the line; a bar laid over the
-            line is the line's 3px */}
-        <span aria-hidden className={`shrink-0 pl-1 ${line ? "w-3" : "w-2"}`}>
+        {/* the box sits 12px in with a section line or without one; the
+            line runs on the card's edge, so a bar laid over it moves there
+            and takes the line's 3px */}
+        <span aria-hidden className={`w-2 shrink-0 ${line ? "" : "pl-1"}`}>
           {ownStripe && (
             <span
               // relative: over the section line, not under it
