@@ -141,7 +141,9 @@ export default function Settings() {
       </div>
 
       <SettingsFocusContext.Provider value={focus}>
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-10">
+        {/* -mx-1 px-1: the scroller clips at its padding edge, so 4px of room
+            keep the checkboxes' left edge whole without moving anything */}
+        <div className="-mx-1 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1 pb-10">
           {shownTab === "general" && <GeneralTab />}
           {shownTab === "tasks" && <TasksTab />}
           {shownTab === "recurring" && <RecurringTab />}
