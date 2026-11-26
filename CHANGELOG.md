@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.151.4 - 2026-11-26
+
+- On the phone the coloured section line is now the only look: the Colour stripe choice is gone from Settings > Tasks, and rows that do not match their section's colour keep their short bar beside the checkbox.
+
 ## 0.151.3 - 2026-11-26
 
 - On the phone the section line now runs right along the card's left edge, and the section name, checkboxes and category names sit where they do in a card without a line, so coloured and uncoloured sections line up instead of the coloured ones' checkboxes sitting further right.
