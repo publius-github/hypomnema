@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.151.0 - 2026-11-26
+
+- Mobile: a task's colour stripe no longer runs the full height of its row. Two looks to try, under Settings > Tasks > Colour stripe: Short - a small bar beside the checkbox, as on the desktop - or Section line - one unbroken line down a coloured section such as Daily, with short bars where a task's colour differs. One of the two will stay.
+
 ## 0.150.1 - 2026-11-26
 
 - Mobile: one text size everywhere - the size of the tasks on Day. Notes (the list and the note itself), the Journal and its entry list, More, Settings, search results, Upcoming, the calendar and the weekly review were a size larger before. Rows in the notes, journal, More and Lists lists are also tighter, so more fits on the screen. The calendar's add field matches the Day one.
