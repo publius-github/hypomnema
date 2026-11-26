@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.150.1 - 2026-11-26
+
+- Mobile: one text size everywhere - the size of the tasks on Day. Notes (the list and the note itself), the Journal and its entry list, More, Settings, search results, Upcoming, the calendar and the weekly review were a size larger before. Rows in the notes, journal, More and Lists lists are also tighter, so more fits on the screen. The calendar's add field matches the Day one.
+
 ## 0.150.0 - 2026-11-26
 
 - Checklists: "Hide checked items" now hides ticked subtasks as well, not only ticked items, on both desktop and phone. A subtask you just ticked lingers for a moment first, like an item does, so a mis-tap can be undone.
