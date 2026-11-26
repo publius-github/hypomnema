@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.148.1 - 2026-11-26
+
+- Mobile Day and an open list: the side scrubber now reads like the one on Lists - each section card is a dash, in the section's colour, and its tasks are small grey dots under it. Before, sections showed as group triangles and tasks as dashes.
+
 ## 0.148.0 - 2026-11-26
 
 - Mobile Day: each section - General, Daily, Exact date, Postponed, Done and the rest - is now a rounded card like the Lists cards, headed by a coloured dot, its name and its count, with thin lines between the tasks. Task text is a little smaller and the "⋯" buttons quieter, so the day reads calmer. An open list looks the same.
