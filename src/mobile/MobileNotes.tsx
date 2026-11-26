@@ -26,6 +26,7 @@ import Icon, { type IconName } from "../components/icons";
 import type { BacklinksResult, KbNode, KbSearchHit, KbStatus } from "../types";
 import type { Reveal } from "../lib/reveal";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
+import { BAR } from "./controls";
 
 const MarkdownEditor = lazy(() => import("../components/MarkdownEditor"));
 
@@ -223,7 +224,7 @@ export default function MobileNotes() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex gap-2 border-b border-line p-2">
+      <div className={`flex items-center gap-2 px-2 ${BAR}`}>
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -310,7 +311,7 @@ export default function MobileNotes() {
       ) : (
         <>
           {trail.length > 0 && (
-            <header className="flex items-center gap-2 border-b border-line px-2 py-3">
+            <header className={`flex items-center gap-2 px-2 ${BAR}`}>
               <button
                 onClick={() => setTrail((t) => t.slice(0, -1))}
                 className="px-2 py-1 text-content-muted"
@@ -596,7 +597,7 @@ function NoteEditor({
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex shrink-0 items-center gap-2 border-b border-line px-2 py-3">
+      <header className={`flex items-center gap-2 px-2 ${BAR}`}>
         <button
           // leaving drops the editor and with it a failed, unsaved edit
           onClick={() => void flush().then((saved) => saved && onClose())}

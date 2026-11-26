@@ -1,4 +1,12 @@
 /**
+ * A screen's top bar: one height on every phone screen (the Day header's
+ * 44px buttons plus 6px either side), so its bottom hairline sits at the
+ * same place whichever tab or screen is open, whatever the bar holds - a
+ * back button, a search field, the Lists/Checklists tabs.
+ */
+export const BAR = "h-14 shrink-0 border-b border-line";
+
+/**
  * A switch, where the desktop uses a checkbox. On a touch screen the
  * switch is the convention for "this setting is on": it reads its state
  * at a glance and offers a target the width of a fingertip.

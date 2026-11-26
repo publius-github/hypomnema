@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { addDaysISO } from "../lib/tasks";
+import { BAR } from "./controls";
 
 export function dayLabel(date: string, today: string): string {
   if (date === today) return "Today";
@@ -92,7 +93,7 @@ export default function DayHeader({
   status?: ReactNode;
 }) {
   return (
-    <header className="grid grid-cols-[3.25rem_1fr_auto] items-center border-b border-line px-1 py-1.5">
+    <header className={`grid grid-cols-[3.25rem_1fr_auto] items-center px-1 ${BAR}`}>
       <div className="flex justify-center">{left}</div>
       <div className="flex min-w-0 items-center justify-center">
         <button

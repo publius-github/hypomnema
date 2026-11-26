@@ -6,6 +6,7 @@ import MobileCalendar from "./MobileCalendar";
 import MobileReview from "./MobileReview";
 import { TrackerView } from "../sections/Tracker";
 import MobileSettings from "./MobileSettings";
+import { BAR } from "./controls";
 
 type Screen = "upcoming" | "reminders" | "calendar" | "review" | "tracker" | "settings";
 
@@ -51,7 +52,7 @@ export default function MobileMore() {
     const entry = SCREENS.find((s) => s.id === screen);
     return (
       <div className="flex h-full flex-col">
-        <header className="flex shrink-0 items-center gap-2 border-b border-line px-2 py-3">
+        <header className={`flex items-center gap-2 px-2 ${BAR}`}>
           <button
             onClick={() => setScreen(null)}
             className="px-2 py-1 text-content-muted"

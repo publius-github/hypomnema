@@ -4,7 +4,7 @@ import { useAppStore } from "../store";
 import { useTaskTextDraft } from "../hooks/useTaskTextDraft";
 import { priorityPatch, sortSubtasks } from "../lib/tasks";
 import { useBackStep } from "./back";
-import { Toggle } from "./controls";
+import { BAR, Toggle } from "./controls";
 import type { Task, TaskStatus } from "../types";
 
 const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
@@ -99,7 +99,7 @@ export default function MobileTaskEditor({
     // away, and a sticky header sticks to the padding box - which is
     // under the status bar. The wrapper stays put and only the body moves.
     <div className="safe-area fixed inset-0 z-20 flex flex-col bg-surface">
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-2 py-3">
+      <header className={`flex items-center justify-between gap-2 bg-surface px-2 ${BAR}`}>
         <button onClick={close} className="px-2 py-1 text-content-muted">
           ‹ Back
         </button>

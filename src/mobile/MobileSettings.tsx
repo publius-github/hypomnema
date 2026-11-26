@@ -19,6 +19,7 @@ import type {
   LockState,
   SyncStanding,
 } from "../types";
+import { BAR } from "./controls";
 
 type Panel =
   | "sync"
@@ -95,7 +96,7 @@ export default function MobileSettings({ onExit }: { onExit: () => void }) {
       : "Not signed in";
 
   const header = (back: string, onBack: () => void, title: string) => (
-    <header className="flex shrink-0 items-center gap-2 border-b border-line px-2 py-3">
+    <header className={`flex items-center gap-2 px-2 ${BAR}`}>
       <button onClick={onBack} className="px-2 py-1 text-content-muted">
         ‹ {back}
       </button>

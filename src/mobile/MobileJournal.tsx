@@ -6,6 +6,7 @@ import DayHeader, { HeaderButton, MenuIcon } from "./DayHeader";
 import { settleSave } from "../sections/kb/util";
 import SaveIndicator from "../components/SaveIndicator";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
+import { BAR } from "./controls";
 
 /**
  * The journal, one day at a time.
@@ -137,7 +138,7 @@ export default function MobileJournal() {
   if (browsing) {
     return (
       <div className="flex h-full flex-col">
-        <header className="flex items-center gap-2 border-b border-line px-2 py-3">
+        <header className={`flex items-center gap-2 px-2 ${BAR}`}>
           <button
             onClick={() => setBrowsing(false)}
             className="px-2 py-1 text-content-muted"

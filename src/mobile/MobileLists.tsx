@@ -13,7 +13,7 @@ import Sections from "./Sections";
 import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import ListCard from "./ListCards";
 import { useBackStep } from "./back";
-import { Toggle } from "./controls";
+import { BAR, Toggle } from "./controls";
 import type { List } from "../types";
 import { readable } from "../lib/color";
 
@@ -229,7 +229,7 @@ export default function MobileLists() {
       );
     return (
       <div className="flex h-full flex-col">
-        <header className="flex items-center gap-2 border-b border-line px-2 py-3">
+        <header className={`flex items-center gap-2 px-2 ${BAR}`}>
           <button
             onClick={() => {
               setGroupId(null);
@@ -513,7 +513,7 @@ export default function MobileLists() {
       <div className="relative flex h-full flex-col">
         {jumpOpen && (
           <div className="absolute inset-0 z-30 flex flex-col bg-surface">
-            <div className="flex items-center gap-2 border-b border-line p-2">
+            <div className={`flex items-center gap-2 px-2 ${BAR}`}>
               {/* no autoFocus: scrolling the sheet is the usual way in, and
                   the keyboard would cover half of it; a tap on the field
                   brings it up */}
@@ -570,7 +570,7 @@ export default function MobileLists() {
         <div
           role="tablist"
           aria-label="Kind of list"
-          className="flex gap-1 border-b border-line p-2"
+          className={`flex items-center gap-1 px-2 ${BAR}`}
         >
           {(["todo", "checklist"] as const).map((kind) => (
             <button
@@ -683,7 +683,7 @@ export default function MobileLists() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-2 border-b border-line px-2 py-3">
+      <header className={`flex items-center gap-2 px-2 ${BAR}`}>
         <button
           onClick={() => {
             setOpenId(null);
