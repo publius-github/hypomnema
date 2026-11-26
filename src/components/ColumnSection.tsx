@@ -123,7 +123,7 @@ export default function SectionBlock({
           // the row's 8px under its box) and the header's dot from the top
           <span
             aria-hidden
-            className="absolute bottom-3.5 left-1 top-3.5 w-1 rounded-full"
+            className="absolute bottom-3.5 left-1 top-3.5 w-[3px] rounded-full"
             style={{ background: line }}
           />
         )}
@@ -135,7 +135,7 @@ export default function SectionBlock({
             // pb-1 open: the rows under it bring their own padding; folded,
             // nothing does, so the header pads its bottom as its top
             // beside the section line the dot and name step 4px right,
-            // off the line, rather than doubling it up
+            // with the rows' boxes (TaskRow), off the line
             className={`flex w-full items-center gap-2 pr-3 pt-3 text-left ${line ? "pl-4" : "pl-3"} ${
               folded ? "pb-3" : "pb-1"
             }`}

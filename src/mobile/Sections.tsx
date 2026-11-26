@@ -62,8 +62,9 @@ export default function Sections({
               {section.rows.map((row, i) => (
                 <Fragment key={row.task.id}>
                   {(row.gapBefore || row.header) && (
-                    // px-1 puts a category name on the card's 12px inner edge
-                    <li aria-hidden className="px-1">
+                    // px-1 puts a category name on the card's 12px inner edge;
+                    // beside a section line it steps 4px right with the boxes
+                    <li aria-hidden className={line ? "pl-2 pr-1" : "px-1"}>
                       <RowLead row={row} />
                     </li>
                   )}

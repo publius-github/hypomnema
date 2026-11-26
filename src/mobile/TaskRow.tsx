@@ -324,11 +324,14 @@ export default function TaskRow({
             title's first line - not the row's full height, which down a
             card read as a ragged edge. Under the section line a row of
             the section's colour has no bar of its own. */}
-        <span aria-hidden className="w-2 shrink-0 pl-1">
+        {/* under a section line the box, and the title with it, steps
+            4px right with the header, off the line; a bar laid over the
+            line is the line's 3px */}
+        <span aria-hidden className={`shrink-0 pl-1 ${line ? "w-3" : "w-2"}`}>
           {ownStripe && (
             <span
               // relative: over the section line, not under it
-              className={`relative block h-5 w-1 rounded-full ${inCard ? "mt-2" : "mt-2.5"}`}
+              className={`relative block h-5 rounded-full ${line ? "w-[3px]" : "w-1"} ${inCard ? "mt-2" : "mt-2.5"}`}
               style={{ background: readable(ownStripe, "mark"), opacity: dim }}
             />
           )}
