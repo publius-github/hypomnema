@@ -3,7 +3,10 @@ import type { ColumnSection } from "../hooks/useColumnSections";
 import SectionBlock, {
   labelInHeader,
   RowLead,
+  sectionLineColor,
 } from "../components/ColumnSection";
+import { readable } from "../lib/color";
+import { useStripeStyle } from "./stripeStyle";
 import { useAppStore } from "../store";
 import TaskRow from "./TaskRow";
 import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
@@ -32,6 +35,7 @@ export default function Sections({
   const config = useAppStore((s) => s.config);
   const box = useRef<HTMLDivElement>(null);
   const { scrub, onScroll } = useScrubber(box, [sections]);
+  const stripeStyle = useStripeStyle();
   return (
     <div className="relative min-h-0 flex-1 bg-surface">
       <div
@@ -42,9 +46,23 @@ export default function Sections({
           scrub.scrollable ? SCRUB_PAD : "pr-2"
         }`}
       >
-        {sections.map((section) => (
+        {sections.map((section) => {
+          const line =
+            stripeStyle === "section" ? sectionLineColor(section) : null;
+          return (
           <SectionBlock key={section.key} section={section} card>
-            <ul>
+            {/* the section's one line, on the rows' bar track from the
+                first box's top to the last's bottom, unbroken by the
+                category headers; a row of another colour lays its own
+                bar over it */}
+            <ul className="relative">
+              {line && (
+                <li
+                  aria-hidden
+                  className="absolute inset-y-2 left-1 w-1 rounded-full"
+                  style={{ background: readable(line, "mark") }}
+                />
+              )}
               {section.rows.map((row, i) => (
                 <Fragment key={row.task.id}>
                   {(row.gapBefore || row.header) && (
@@ -59,13 +77,15 @@ export default function Sections({
                     lineAbove={row.lineAbove}
                     labelInHeader={labelInHeader(config, row)}
                     inCard
+                    sectionColor={line}
                     {...extras?.(section, i)}
                   />
                 </Fragment>
               ))}
             </ul>
           </SectionBlock>
-        ))}
+          );
+        })}
       </div>
       <Scrubber box={box} scrub={scrub} />
     </div>

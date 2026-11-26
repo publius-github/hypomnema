@@ -155,6 +155,18 @@ export default function SectionBlock({
 }
 
 /**
+ * The colour a section's rows share, when it has one: an open section
+ * coloured by its cadence (Daily, Weekly...). Closed blocks wear a plate
+ * colour their rows do not carry, Priority its own tone, and a neutral
+ * section none - all null. The phone's `section` stripe draws it as one
+ * line down the card.
+ */
+export function sectionLineColor(section: ColumnSection): string | null {
+  if (CLOSED_KEYS.has(section.key) || section.tone === "priority") return null;
+  return section.color;
+}
+
+/**
  * What goes ahead of a row inside a section: the category break, and
  * under `category_headers` the block's category
  * named once over its first row.

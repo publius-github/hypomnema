@@ -76,6 +76,7 @@ export default function TaskRow({
   lineAbove = false,
   labelInHeader = false,
   inCard = false,
+  sectionColor = null,
 }: {
   task: Task;
   /** Off inside a list, where naming it on every row says nothing. */
@@ -99,6 +100,11 @@ export default function TaskRow({
    * last) and a quieter "...".
    */
   inCard?: boolean;
+  /**
+   * The colour the section's own line already draws (`Sections`, the
+   * `section` stripe style): a row of that colour leaves its bar to it.
+   */
+  sectionColor?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -146,6 +152,7 @@ export default function TaskRow({
     (exactStripeHere
       ? (cadence ?? listColor)
       : (listColor ?? (listExact ? null : cadence)));
+  const ownStripe = stripe && stripe !== sectionColor ? stripe : null;
   const dateChipColor =
     listExact && !showList
       ? themeColors(config)?.list_date_chip_color || cadence
@@ -310,16 +317,19 @@ export default function TaskRow({
       }
     >
       <div className="flex items-stretch">
-        {/* The stripe is the signal that survives a sideways glance, so
-            it runs the full height of the row rather than sitting in it. */}
-        <span
-          aria-hidden
-          className="w-1 shrink-0"
-          style={{
-            background: stripe ? readable(stripe, "mark") : "transparent",
-            opacity: dim,
-          }}
-        />
+        {/* The desktop's mark: a bar the box's height beside it, on the
+            title's first line - not the row's full height, which down a
+            card read as a ragged edge. Under the section line a row of
+            the section's colour has no bar of its own. */}
+        <span aria-hidden className="w-2 shrink-0 pl-1">
+          {ownStripe && (
+            <span
+              // relative: over the section line, not under it
+              className={`relative block h-5 w-1 rounded-full ${inCard ? "mt-2" : "mt-2.5"}`}
+              style={{ background: readable(ownStripe, "mark"), opacity: dim }}
+            />
+          )}
+        </span>
         {/* Only the box steps the status: a 44px-wide target, so a thick
             thumb does not have to find a 20px square. The rest of the row
             opens the editor, and the "..." keeps the action sheet. */}
@@ -334,7 +344,7 @@ export default function TaskRow({
             });
           }}
           className={`flex shrink-0 items-start ${
-            inCard ? "w-9 justify-start py-1.5 pl-2" : "w-11 justify-center py-2"
+            inCard ? "w-8 justify-start py-1.5 pl-1" : "w-10 justify-center py-2"
           }`}
         >
           {/* the name starts with what a tap does */}
