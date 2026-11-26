@@ -863,7 +863,11 @@ export default function MobileLists() {
           {hidingAll ? "Everything is checked." : "This list is empty."}
         </p>
       ) : (
-        <Sections sections={sections} extras={() => ({ showList: false })} />
+        <Sections
+          sections={sections}
+          extras={() => ({ showList: false })}
+          baseColor={current.color}
+        />
       )}
       <div className="flex gap-2 border-t border-line p-2">
         <input

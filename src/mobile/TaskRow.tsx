@@ -36,6 +36,7 @@ import CadenceBadge, {
 import Icon, { type IconName } from "../components/icons";
 import { Sheet } from "./settings/rows";
 import { TEXT } from "./controls";
+import type { SectionLine } from "../components/ColumnSection";
 
 /** A status badge in the row's right-hand column: small enough not to
  * outweigh the title, narrow enough for the column's fixed width. */
@@ -76,7 +77,7 @@ export default function TaskRow({
   lineAbove = false,
   labelInHeader = false,
   inCard = false,
-  sectionColor = null,
+  line = null,
 }: {
   task: Task;
   /** Off inside a list, where naming it on every row says nothing. */
@@ -101,10 +102,11 @@ export default function TaskRow({
    */
   inCard?: boolean;
   /**
-   * The colour the section's own line already draws (`Sections`, the
-   * `section` stripe style): a row of that colour leaves its bar to it.
+   * The section card's line (`Sections`, the `section` stripe style): the
+   * row leaves its bar to it - every row under `all`, else a row of the
+   * line's colour.
    */
-  sectionColor?: string | null;
+  line?: SectionLine | null;
 }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -152,7 +154,8 @@ export default function TaskRow({
     (exactStripeHere
       ? (cadence ?? listColor)
       : (listColor ?? (listExact ? null : cadence)));
-  const ownStripe = stripe && stripe !== sectionColor ? stripe : null;
+  const ownStripe =
+    stripe && !line?.all && stripe !== line?.color ? stripe : null;
   const dateChipColor =
     listExact && !showList
       ? themeColors(config)?.list_date_chip_color || cadence

@@ -3,9 +3,8 @@ import type { ColumnSection } from "../hooks/useColumnSections";
 import SectionBlock, {
   labelInHeader,
   RowLead,
-  sectionLineColor,
+  sectionLine,
 } from "../components/ColumnSection";
-import { readable } from "../lib/color";
 import { useStripeStyle } from "./stripeStyle";
 import { useAppStore } from "../store";
 import TaskRow from "./TaskRow";
@@ -28,8 +27,11 @@ type RowExtras = Omit<
 export default function Sections({
   sections,
   extras,
+  baseColor = null,
 }: {
   sections: ColumnSection[];
+  /** an open list's colour: its uncoloured sections' `section` line */
+  baseColor?: string | null;
   extras?: (section: ColumnSection, index: number) => RowExtras;
 }) {
   const config = useAppStore((s) => s.config);
@@ -48,21 +50,15 @@ export default function Sections({
       >
         {sections.map((section) => {
           const line =
-            stripeStyle === "section" ? sectionLineColor(section) : null;
+            stripeStyle === "section" ? sectionLine(section, baseColor) : null;
           return (
-          <SectionBlock key={section.key} section={section} card>
-            {/* the section's one line, on the rows' bar track from the
-                first box's top to the last's bottom, unbroken by the
-                category headers; a row of another colour lays its own
-                bar over it */}
-            <ul className="relative">
-              {line && (
-                <li
-                  aria-hidden
-                  className="absolute inset-y-2 left-1 w-1 rounded-full"
-                  style={{ background: readable(line, "mark") }}
-                />
-              )}
+          <SectionBlock
+            key={section.key}
+            section={section}
+            card
+            line={line?.css}
+          >
+            <ul>
               {section.rows.map((row, i) => (
                 <Fragment key={row.task.id}>
                   {(row.gapBefore || row.header) && (
@@ -77,7 +73,7 @@ export default function Sections({
                     lineAbove={row.lineAbove}
                     labelInHeader={labelInHeader(config, row)}
                     inCard
-                    sectionColor={line}
+                    line={line}
                     {...extras?.(section, i)}
                   />
                 </Fragment>

@@ -32,6 +32,7 @@ export default function SectionBlock({
   section,
   children,
   card = false,
+  line = null,
 }: {
   section: ColumnSection;
   children: ReactNode;
@@ -42,6 +43,12 @@ export default function SectionBlock({
    * marks itself as a dash for the side `Scrubber`.
    */
   card?: boolean;
+  /**
+   * The card's `section` stripe line (`sectionLine`), CSS colour: down its
+   * left edge, as far from the top as from the bottom - beside the header
+   * and through the rows to the last box's bottom.
+   */
+  line?: string | null;
 }) {
   const config = useAppStore((s) => s.config);
   const folded = useAppStore(
@@ -109,8 +116,17 @@ export default function SectionBlock({
       <div
         data-card={label !== null ? "" : undefined}
         data-color={dot}
-        className="mb-2 flex flex-col overflow-hidden rounded-xl border border-line bg-surface-alt"
+        className="relative mb-2 flex flex-col overflow-hidden rounded-xl border border-line bg-surface-alt"
       >
+        {line && (
+          // 14px each end: the last box's bottom (the card's 6px pad and
+          // the row's 8px under its box) and the header's dot from the top
+          <span
+            aria-hidden
+            className="absolute bottom-3.5 left-1 top-3.5 w-1 rounded-full"
+            style={{ background: line }}
+          />
+        )}
         {label !== null && (
           <button
             type="button"
@@ -118,7 +134,9 @@ export default function SectionBlock({
             title={folded ? "Show the section" : "Fold the section"}
             // pb-1 open: the rows under it bring their own padding; folded,
             // nothing does, so the header pads its bottom as its top
-            className={`flex w-full items-center gap-2 px-3 pt-3 text-left ${
+            // beside the section line the dot and name step 4px right,
+            // off the line, rather than doubling it up
+            className={`flex w-full items-center gap-2 pr-3 pt-3 text-left ${line ? "pl-4" : "pl-3"} ${
               folded ? "pb-3" : "pb-1"
             }`}
           >
@@ -155,15 +173,44 @@ export default function SectionBlock({
 }
 
 /**
- * The colour a section's rows share, when it has one: an open section
- * coloured by its cadence (Daily, Weekly...). Closed blocks wear a plate
- * colour their rows do not carry, Priority its own tone, and a neutral
- * section none - all null. The phone's `section` stripe draws it as one
- * line down the card.
+ * The phone's `section` stripe: one line down a section card, and which
+ * of its rows give their own bar up to it.
+ *
+ * - Priority and the closed blocks (Postponed, Done, waiting, Done,
+ *   Dropped): the line in the section's dot colour, and every row takes
+ *   it - a task moved to Done wears Done's colour.
+ * - An open section with a colour (Daily, Weekly...; inside a list, the
+ *   list's own colour, `base`): the line in that colour; a row of another
+ *   colour keeps its short bar over it.
+ * - An open section with none (General): no line, short bars.
  */
-export function sectionLineColor(section: ColumnSection): string | null {
-  if (CLOSED_KEYS.has(section.key) || section.tone === "priority") return null;
-  return section.color;
+export interface SectionLine {
+  /** CSS colour of the line */
+  css: string;
+  /** the raw colour a row's stripe is matched against, when not `all` */
+  color: string | null;
+  /** every row gives its bar up to the line */
+  all: boolean;
+}
+
+export function sectionLine(
+  section: ColumnSection,
+  base: string | null = null,
+): SectionLine | null {
+  if (section.tone === "priority") {
+    return { css: "var(--color-priority)", color: null, all: true };
+  }
+  if (CLOSED_KEYS.has(section.key)) {
+    return {
+      css: section.color
+        ? readable(section.color, "mark")
+        : "var(--color-content-muted)",
+      color: null,
+      all: true,
+    };
+  }
+  const color = section.color ?? base;
+  return color ? { css: readable(color, "mark"), color, all: false } : null;
 }
 
 /**
