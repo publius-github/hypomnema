@@ -3,6 +3,7 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { PromptModal } from "../components/dialogs";
 import type { DirListing } from "../types";
+import { ROW } from "./controls";
 
 /**
  * The folder chooser, as a screen of its own.
@@ -164,7 +165,7 @@ export default function MobileVaultFolder({
           <li className="border-b border-line/60">
             <button
               onClick={() => go(listing.parent!)}
-              className="flex w-full items-center gap-3 px-4 py-4 text-left"
+              className={`flex w-full items-center gap-3 text-left ${ROW}`}
             >
               <span aria-hidden className="text-content-muted">
                 ↑
@@ -187,7 +188,7 @@ export default function MobileVaultFolder({
           <li key={entry.path} className="border-b border-line/60">
             <button
               onClick={() => go(entry.path)}
-              className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left"
+              className={`flex w-full items-center justify-between gap-3 text-left ${ROW}`}
             >
               <span className="flex min-w-0 items-center gap-3">
                 <span aria-hidden className="text-content-muted">

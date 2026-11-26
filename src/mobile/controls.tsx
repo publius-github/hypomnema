@@ -17,6 +17,20 @@ export const ADD_BUTTON =
   "rounded-lg bg-accent-fill px-3 py-1.5 text-[0.9375rem] font-medium leading-6 text-white";
 
 /**
+ * The phone's body type: the Day rows' 15px on a 24px line. Task rows,
+ * note and journal lists, settings, search results and the writing
+ * surfaces all read in it, so no screen is a size up from the others.
+ */
+export const TEXT = "text-[0.9375rem] leading-6";
+
+/**
+ * A tappable row of a plain list (notes, journal entries, More, search
+ * hits): 10px over and under a 24px line makes the 44px touch target and
+ * no more - the rows used to stand 56px apart.
+ */
+export const ROW = `px-4 py-2.5 ${TEXT}`;
+
+/**
  * A switch, where the desktop uses a checkbox. On a touch screen the
  * switch is the convention for "this setting is on": it reads its state
  * at a glance and offers a target the width of a fingertip.

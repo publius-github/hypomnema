@@ -26,7 +26,7 @@ import Icon, { type IconName } from "../components/icons";
 import type { BacklinksResult, KbNode, KbSearchHit, KbStatus } from "../types";
 import type { Reveal } from "../lib/reveal";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
-import { BAR } from "./controls";
+import { BAR, ROW } from "./controls";
 
 const MarkdownEditor = lazy(() => import("../components/MarkdownEditor"));
 
@@ -298,7 +298,7 @@ export default function MobileNotes() {
                 onClick={() =>
                   openPath(hit.path, { query: query.trim(), line: hit.line })
                 }
-                className="w-full px-4 py-3 text-left"
+                className={`w-full text-left ${ROW}`}
               >
                 <span className="block wrap-break-word">{hit.name}</span>
                 <span className="block wrap-break-word text-xs text-content-muted">
@@ -354,7 +354,7 @@ export default function MobileNotes() {
                       ? setTrail((t) => [...t, node])
                       : openPath(node.path)
                   }
-                  className="flex w-full items-center gap-3 px-4 py-4 text-left"
+                  className={`flex w-full items-center gap-3 text-left ${ROW}`}
                 >
                   <span aria-hidden className="text-content-muted">
                     {node.is_dir ? "▸" : "·"}
@@ -380,7 +380,7 @@ export default function MobileNotes() {
                   <li key={file} className="border-b border-line/60">
                     <button
                       onClick={() => openConfig(file)}
-                      className="flex w-full items-center gap-3 px-4 py-4 text-left"
+                      className={`flex w-full items-center gap-3 text-left ${ROW}`}
                     >
                       <span aria-hidden className="text-content-muted">
                         ·
@@ -651,7 +651,7 @@ function NoteEditor({
             // fixed by hand. The keyboard's own suggestions still work.
             spellCheck={false}
             className={`h-full w-full resize-none bg-transparent px-4 py-3 leading-relaxed outline-hidden ${
-              prose ? "" : "font-mono text-sm"
+              prose ? "text-[0.9375rem]" : "font-mono text-sm"
             }`}
           />
         </ScrollThumb>
@@ -666,7 +666,7 @@ function NoteEditor({
               note never opens on an empty screen */}
           <Suspense
             fallback={
-              <pre className="h-full overflow-auto whitespace-pre-wrap wrap-break-word px-4 py-3 font-sans leading-relaxed">
+              <pre className="h-full overflow-auto whitespace-pre-wrap wrap-break-word px-4 py-3 font-sans text-[0.9375rem] leading-relaxed">
                 {content}
               </pre>
             }
@@ -876,7 +876,7 @@ function GroupPlate({
       <button
         onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-center gap-2 px-4 py-3 text-left text-xs uppercase tracking-wide text-content-muted"
+        className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs uppercase tracking-wide text-content-muted"
       >
         <Icon
           name={open ? "chevronDown" : "chevronRight"}

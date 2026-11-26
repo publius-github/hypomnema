@@ -11,6 +11,7 @@ import type {
   UpcomingResult,
 } from "../types";
 import { ruleOf } from "../lib/rules";
+import { ROW } from "./controls";
 
 type Sub = "scheduled" | "birthdays" | "recurring";
 
@@ -166,7 +167,7 @@ function Scheduled({
           const key = `${event.date}-${event.title}-${event.source}`;
           const opened = editing === key;
           return (
-          <li key={key} className="border-b border-line/60 px-4 py-3">
+          <li key={key} className={`border-b border-line/60 ${ROW}`}>
             <div className="flex items-start justify-between gap-3">
               {/* the row opens on a tap; closed, a long title stops at
                   two lines so one event never fills the screen */}
@@ -333,7 +334,7 @@ function Birthdays({
           const key = `${entry.name}-${entry.date}`;
           const opened = editing === key;
           return (
-          <li key={key} className="border-b border-line/60 px-4 py-3">
+          <li key={key} className={`border-b border-line/60 ${ROW}`}>
             <div className="flex items-start justify-between gap-3">
               <button
                 onClick={() => open(entry, key)}
@@ -521,7 +522,7 @@ function Recurring({
           return (
           <li
             key={`${rule.source}-${index}`}
-            className="border-b border-line/60 px-4 py-3"
+            className={`border-b border-line/60 ${ROW}`}
           >
             <div className="flex items-start justify-between gap-3">
               <button

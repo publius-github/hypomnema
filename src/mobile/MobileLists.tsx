@@ -13,7 +13,7 @@ import Sections from "./Sections";
 import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import ListCard from "./ListCards";
 import { useBackStep } from "./back";
-import { ADD_BUTTON, ADD_FIELD, BAR, Toggle } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, BAR, ROW, Toggle } from "./controls";
 import type { List } from "../types";
 import { readable } from "../lib/color";
 
@@ -186,7 +186,7 @@ export default function MobileLists() {
       <li key={list.id} className="border-b border-line/60">
         <button
           onClick={() => setOpenId(list.id)}
-          className="flex w-full items-center justify-between py-4 pl-4 pr-4 text-left"
+          className={`flex w-full items-center justify-between text-left ${ROW}`}
         >
           <span className="flex min-w-0 items-center gap-2">
             {list.color && (

@@ -9,7 +9,7 @@ import { useEditTask } from "./editing";
 import { useMobileNav } from "./nav";
 import { useBackStep } from "./back";
 import type { Task } from "../types";
-import { BAR } from "./controls";
+import { BAR, ROW } from "./controls";
 
 const STATUS_GLYPH: Record<string, string> = {
   todo: "○",
@@ -102,7 +102,7 @@ export default function MobileSearch({ onClose }: { onClose: () => void }) {
           <button
             key={`task-${task.id}`}
             onClick={() => openTask(task)}
-            className="flex w-full items-center gap-3 border-b border-line/60 px-4 py-3 text-left"
+            className={`flex w-full items-center gap-3 border-b border-line/60 text-left ${ROW}`}
           >
             <span
               className={
@@ -135,7 +135,7 @@ export default function MobileSearch({ onClose }: { onClose: () => void }) {
           <button
             key={`note-${hit.path}-${index}`}
             onClick={() => openNote(hit.path, hit.line)}
-            className="w-full border-b border-line/60 px-4 py-3 text-left"
+            className={`w-full border-b border-line/60 text-left ${ROW}`}
           >
             <span className="block wrap-break-word font-medium">{hit.name}</span>
             <span className="block wrap-break-word text-xs text-content-muted">
@@ -148,7 +148,7 @@ export default function MobileSearch({ onClose }: { onClose: () => void }) {
           <button
             key={`journal-${hit.date}-${index}`}
             onClick={() => openJournal(hit.date)}
-            className="w-full border-b border-line/60 px-4 py-3 text-left"
+            className={`w-full border-b border-line/60 text-left ${ROW}`}
           >
             <span className="block font-medium">{hit.date}</span>
             <span className="block wrap-break-word text-xs text-content-muted">

@@ -6,7 +6,7 @@ import MobileCalendar from "./MobileCalendar";
 import MobileReview from "./MobileReview";
 import { TrackerView } from "../sections/Tracker";
 import MobileSettings from "./MobileSettings";
-import { BAR } from "./controls";
+import { BAR, ROW } from "./controls";
 
 type Screen = "upcoming" | "reminders" | "calendar" | "review" | "tracker" | "settings";
 
@@ -79,7 +79,7 @@ export default function MobileMore() {
         <li key={entry.id} className="border-b border-line/60">
           <button
             onClick={() => setScreen(entry.id)}
-            className="flex w-full items-center justify-between gap-3 px-4 py-4 text-left"
+            className={`flex w-full items-center justify-between gap-3 text-left ${ROW}`}
           >
             <span className="min-w-0">
               <span className="block">{entry.label}</span>

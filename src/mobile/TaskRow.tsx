@@ -35,6 +35,7 @@ import CadenceBadge, {
 } from "../components/CadenceBadge";
 import Icon, { type IconName } from "../components/icons";
 import { Sheet } from "./settings/rows";
+import { TEXT } from "./controls";
 
 /** A status badge in the row's right-hand column: small enough not to
  * outweigh the title, narrow enough for the column's fixed width. */
@@ -351,8 +352,8 @@ export default function TaskRow({
         <button
           type="button"
           onClick={openEditor}
-          className={`flex min-w-0 flex-1 items-start gap-2.5 pr-1 text-left ${
-            inCard ? "py-1.5 text-[0.9375rem] leading-6" : "py-2"
+          className={`flex min-w-0 flex-1 items-start gap-2.5 pr-1 text-left ${TEXT} ${
+            inCard ? "py-1.5" : "py-2"
           }`}
         >
           <span className="min-w-0 flex-1" style={{ opacity: dim }}>

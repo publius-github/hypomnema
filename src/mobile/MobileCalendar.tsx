@@ -5,6 +5,7 @@ import { addDaysISO, compareTasks, todayISO } from "../lib/tasks";
 import TaskRow from "./TaskRow";
 import type { OutlookEvent, Task } from "../types";
 import Chevron from "../components/Chevron";
+import { ADD_BUTTON, ADD_FIELD } from "./controls";
 
 function monthStart(iso: string): Date {
   const [year, month] = iso.split("-").map(Number);
@@ -241,11 +242,11 @@ export default function MobileCalendar() {
             if (e.key === "Enter") add();
           }}
           placeholder={`New task on ${selected}`}
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className={ADD_FIELD}
         />
         <button
           onClick={add}
-          className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-white"
+          className={ADD_BUTTON}
         >
           Add
         </button>

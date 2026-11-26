@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useBackStep } from "../back";
-import { SwitchKnob } from "../controls";
+import { SwitchKnob, TEXT } from "../controls";
 
 /**
  * The phone's settings kit, after the Android settings pattern: every
@@ -46,8 +46,7 @@ function RowText({ label, hint }: { label: ReactNode; hint?: ReactNode }) {
   );
 }
 
-const ROW =
-  "flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left disabled:opacity-50";
+const ROW = `flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left disabled:opacity-50 ${TEXT}`;
 
 export function SwitchRow({
   label,

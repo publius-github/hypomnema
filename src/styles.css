@@ -281,7 +281,8 @@ html.mobile body {
  * spans and table rows keep their monospace, YAML is not wrapped.
  */
 html.mobile .phone-prose {
-  --editor-font-size: 1rem;
+  /* the phone's body type (controls.tsx TEXT), the Day rows' 15px */
+  --editor-font-size: 0.9375rem;
 }
 html.mobile .phone-prose .cm-scroller,
 html.mobile .phone-prose .cm-content {

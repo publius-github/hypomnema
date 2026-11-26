@@ -6,7 +6,7 @@ import DayHeader, { HeaderButton, MenuIcon } from "./DayHeader";
 import { settleSave } from "../sections/kb/util";
 import SaveIndicator from "../components/SaveIndicator";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
-import { BAR } from "./controls";
+import { BAR, ROW } from "./controls";
 
 /**
  * The journal, one day at a time.
@@ -160,7 +160,7 @@ export default function MobileJournal() {
                   setDate(entry);
                   setBrowsing(false);
                 }}
-                className="w-full px-4 py-3 text-left"
+                className={`w-full text-left ${ROW}`}
               >
                 {entry}
                 {entry === today && (
@@ -213,7 +213,7 @@ export default function MobileJournal() {
         // suggestion popup over the keyboard, so the word could not be
         // fixed by hand. The keyboard's own suggestions still work.
         spellCheck={false}
-        className="min-h-0 flex-1 resize-none bg-transparent px-4 py-3 leading-relaxed outline-hidden"
+        className="min-h-0 flex-1 resize-none bg-transparent px-4 py-3 text-[0.9375rem] leading-relaxed outline-hidden"
         placeholder="Write about today..."
       />
     </div>
