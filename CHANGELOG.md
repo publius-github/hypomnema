@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.148.2 - 2026-11-26
+
+- Mobile Day and an open list: a folded section card (Done, Dropped and the like) now has as much room under its name as above it, instead of looking pushed to the bottom.
+
 ## 0.148.1 - 2026-11-26
 
 - Mobile Day and an open list: the side scrubber now reads like the one on Lists - each section card is a dash, in the section's colour, and its tasks are small grey dots under it. Before, sections showed as group triangles and tasks as dashes.
