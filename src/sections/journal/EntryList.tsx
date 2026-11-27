@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
-
-const monthName = (date: string) =>
-  new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, 1)
-    .toLocaleDateString("en-US", { month: "long" });
+import {
+  groupEntries,
+  monthName,
+  onThisDay as entriesOnThisDay,
+  useEntryFolds,
+} from "./entryTree";
 
 /**
  * The Journal's entry index: years and months that fold (the open
@@ -23,51 +24,10 @@ export default function EntryList({
   today: string;
   onOpen: (date: string) => void;
 }) {
-  // one set for both levels: a year key is "2026", a month key "2026-10"
-  const [expanded, setExpanded] = useState(
-    () => new Set([today.slice(0, 4), today.slice(0, 7)]),
-  );
-  // opening an entry of a folded year or month unfolds it
-  useEffect(() => {
-    if (!current) return;
-    const year = current.slice(0, 4);
-    const month = current.slice(0, 7);
-    setExpanded((prev) =>
-      prev.has(year) && prev.has(month)
-        ? prev
-        : new Set(prev).add(year).add(month),
-    );
-  }, [current]);
-  const toggle = (key: string) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-
+  const { expanded, toggle } = useEntryFolds(today, current);
   const anchor = current ?? today;
-  const onThisDay = dates.filter(
-    (d) => d.slice(5) === anchor.slice(5) && d < anchor,
-  );
-
-  const years: { year: string; months: { month: string; dates: string[] }[] }[] =
-    [];
-  for (const date of dates) {
-    const year = date.slice(0, 4);
-    const month = date.slice(0, 7);
-    let y = years[years.length - 1];
-    if (y?.year !== year) {
-      y = { year, months: [] };
-      years.push(y);
-    }
-    let m = y.months[y.months.length - 1];
-    if (m?.month !== month) {
-      m = { month, dates: [] };
-      y.months.push(m);
-    }
-    m.dates.push(date);
-  }
+  const onThisDay = entriesOnThisDay(dates, anchor);
+  const years = groupEntries(dates);
 
   const row = (date: string, label?: string) => (
     <button
@@ -121,8 +81,7 @@ export default function EntryList({
         </div>
       )}
       <div className={heading}>Entries</div>
-      {years.map(({ year, months }) => {
-        const count = months.reduce((n, m) => n + m.dates.length, 0);
+      {years.map(({ year, count, months }) => {
         return (
           <div key={year}>
             {fold(year, year, count, "font-semibold")}

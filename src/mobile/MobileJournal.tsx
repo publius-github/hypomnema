@@ -6,7 +6,8 @@ import DayHeader, { HeaderButton, MenuIcon } from "./DayHeader";
 import { settleSave } from "../sections/kb/util";
 import SaveIndicator from "../components/SaveIndicator";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
-import { BAR, ROW } from "./controls";
+import { BAR } from "./controls";
+import MobileEntryList from "./MobileEntryList";
 
 /**
  * The journal, one day at a time.
@@ -147,29 +148,17 @@ export default function MobileJournal() {
           </button>
           <span className="font-semibold">Entries</span>
         </header>
-        <ul className="min-h-0 flex-1 overflow-auto">
-          {entries.length === 0 && (
-            <li className="px-4 py-8 text-center text-sm text-content-muted">
-              No entries yet.
-            </li>
-          )}
-          {entries.map((entry) => (
-            <li key={entry} className="border-b border-line/60">
-              <button
-                onClick={() => {
-                  setDate(entry);
-                  setBrowsing(false);
-                }}
-                className={`w-full text-left ${ROW}`}
-              >
-                {entry}
-                {entry === today && (
-                  <span className="ml-2 text-xs text-content-muted">today</span>
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="min-h-0 flex-1 overflow-auto">
+          <MobileEntryList
+            dates={entries}
+            current={date}
+            today={today}
+            onOpen={(entry) => {
+              setDate(entry);
+              setBrowsing(false);
+            }}
+          />
+        </div>
       </div>
     );
   }
