@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.153.0 - 2026-11-27
+
+- Phone: the journal's list of entries (the menu button left of the date) now folds into years and months like the desktop's, with the current month and the shown entry's month open and the rest folded, so it no longer runs off the screen. Above them sit the entries written on this day in earlier years.
+
 ## 0.152.1 - 2026-11-26
 
 - Settings: the checkboxes along the left edge are no longer cut off.
