@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.153.1 - 2026-11-28
+
+- Section cards in the day column, the lists' hidden checked items and the Notes tree width no longer go back to their defaults after an update: the desktop now keeps them in a file of its own instead of the window's storage, which the updater could lose. A choice made before this version carries over on first start.
+
 ## 0.153.0 - 2026-11-27
 
 - Phone: the journal's list of entries (the menu button left of the date) now folds into years and months like the desktop's, with the current month and the shown entry's month open and the rest folded, so it no longer runs off the screen. Above them sit the entries written on this day in earlier years.
