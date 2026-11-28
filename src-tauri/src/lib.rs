@@ -6,6 +6,7 @@ mod config_files;
 mod crypto;
 mod db;
 mod device;
+mod device_prefs;
 mod engine;
 mod error;
 mod example;
@@ -187,6 +188,8 @@ pub fn run() {
             cmd_vault::storage_access_request,
             cmd_vault::third_party_licenses,
             cmd_vault::log_write,
+            device_prefs::device_prefs_get,
+            device_prefs::device_pref_set,
             cmd_vault::diagnostics,
             cmd_vault::log_reveal,
             cmd_vault::vault_use_path,

@@ -86,6 +86,8 @@ export interface Commands {
   daily_streaks: { args: void; result: DailyStreak[] };
   dashboard_context: { args: { dates: string[] }; result: DashboardContext };
   diagnostics: { args: void; result: string };
+  device_prefs_get: { args: void; result: Record<string, unknown> };
+  device_pref_set: { args: { key: string; value: string }; result: void };
   day_reminder_add: { args: { entry: DayReminder }; result: void };
   day_reminder_edit: {
     args: { index: number; original: DayReminder; replacement: DayReminder | null };

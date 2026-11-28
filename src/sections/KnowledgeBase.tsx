@@ -22,6 +22,7 @@ import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
 
 import type { KbNode, KbSearchHit } from "../types";
 import type { Reveal } from "../lib/reveal";
+import { getDevicePref, setDevicePref } from "../lib/devicePrefs";
 
 /**
  * Where `kb_rename` puts `node` given `to`: a file whose new name has no
@@ -55,7 +56,7 @@ export default function KnowledgeBase() {
     );
   };
   const [treeWidth, setTreeWidth] = useState(() => {
-    const stored = Number(localStorage.getItem("kb-tree-width"));
+    const stored = Number(getDevicePref("kb-tree-width"));
     return stored >= 160 && stored <= 480 ? stored : 240;
   });
   const [search, setSearch] = useState("");
@@ -736,7 +737,7 @@ export default function KnowledgeBase() {
           const onUp = (ev: PointerEvent) => {
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onUp);
-            localStorage.setItem(
+            setDevicePref(
               "kb-tree-width",
               String(clamp(startWidth + ev.clientX - startX)),
             );

@@ -25,6 +25,8 @@ import Journal from "./sections/Journal";
 import KnowledgeBase from "./sections/KnowledgeBase";
 import Settings from "./sections/Settings";
 import { warn } from "./lib/log";
+import { loadDevicePrefs } from "./lib/devicePrefs";
+import { loadHideChecked } from "./store/tasks";
 import { useFocusIfLost } from "./hooks/useFocusIfLost";
 
 // the clamp AppConfig::sanitized applies to ui_font_size
@@ -69,6 +71,10 @@ export default function App() {
 
   useEffect(() => {
     void init();
+    // the file outlives an update; localStorage was only the first guess
+    void loadDevicePrefs().then(() =>
+      useAppStore.setState({ hideChecked: loadHideChecked() }),
+    );
     void invoke("platform_is_mobile")
       .then(setIsMobile)
       .catch(() => setIsMobile(/Android/i.test(navigator.userAgent)));

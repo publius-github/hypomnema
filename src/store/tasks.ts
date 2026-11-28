@@ -14,6 +14,7 @@ import type {
 import type { AppState } from "../store";
 import { addDaysISO, compareTasks, todayISO } from "../lib/tasks";
 import { warn } from "../lib/log";
+import { getDevicePref, setDevicePref } from "../lib/devicePrefs";
 
 /** The task snapshot every task view renders - tasks, lists, groups,
  *  the dashboard context and habit rates - and the mutations that patch
@@ -106,9 +107,9 @@ export interface TasksSlice {
 
 const HIDE_CHECKED_KEY = "hypomnema.lists.hideChecked";
 
-function loadHideChecked(): number[] {
+export function loadHideChecked(): number[] {
   try {
-    const raw = localStorage.getItem(HIDE_CHECKED_KEY);
+    const raw = getDevicePref(HIDE_CHECKED_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed)
       ? parsed.filter((x): x is number => typeof x === "number")
@@ -581,11 +582,7 @@ export const createTasksSlice: StateCreator<AppState, [], [], TasksSlice> = (
       ? current.filter((x) => x !== id)
       : [...current, id];
     set({ hideChecked: next });
-    try {
-      localStorage.setItem(HIDE_CHECKED_KEY, JSON.stringify(next));
-    } catch {
-      // storage unavailable: the choice just lasts this session
-    }
+    setDevicePref(HIDE_CHECKED_KEY, JSON.stringify(next));
   },
 
   createGroup: async (name) => {

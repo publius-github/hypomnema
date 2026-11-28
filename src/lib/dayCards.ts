@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { setDevicePref, useDevicePref } from "./devicePrefs";
 
 /**
  * The desktop day column's second look (Settings > Tasks > Section cards):
@@ -7,32 +7,11 @@ import { useSyncExternalStore } from "react";
  * stripes stay the first look. Kept on the device, not in the config.
  */
 const KEY = "hypomnema.desktop.dayCards";
-const listeners = new Set<() => void>();
-
-function read(): boolean {
-  try {
-    return localStorage.getItem(KEY) === "1";
-  } catch {
-    return false;
-  }
-}
 
 export function setDayCards(next: boolean) {
-  try {
-    localStorage.setItem(KEY, next ? "1" : "0");
-  } catch {
-    // storage unavailable: the choice lasts this session only
-  }
-  listeners.forEach((l) => l());
+  setDevicePref(KEY, next ? "1" : "0");
 }
 
 export function useDayCards(): boolean {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    read,
-    () => false,
-  );
+  return useDevicePref(KEY) === "1";
 }
