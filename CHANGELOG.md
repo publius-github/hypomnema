@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.153.2 - 2026-11-29
+
+- The `cookie` library behind the app shell is updated for a published advisory (RUSTSEC-2026-0594). Hypomnema never forks, so it was not affected; the update keeps the dependency audit clean.
+- An overdue or priority task's title on the desktop card is its own element again, so screen readers and the app's tests find it apart from the marks in front of it.
+
 ## 0.153.1 - 2026-11-28
 
 - Section cards in the day column, the lists' hidden checked items and the Notes tree width no longer go back to their defaults after an update: the desktop now keeps them in a file of its own instead of the window's storage, which the updater could lose. A choice made before this version carries over on first start.
