@@ -553,7 +553,8 @@ function TaskCard({
               the phone: priority first, then overdue */}
           {marks}
           {hasMarks && " "}
-          {text}
+          {/* its own element: the marks before it share the line, not the node */}
+          <span>{text}</span>
         </div>
         <div
           className={`flex shrink-0 items-center gap-1.5 text-content-muted ${
