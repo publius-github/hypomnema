@@ -31,10 +31,15 @@ jobs:
             echo "Tag ${GITHUB_REF_NAME} does not match VERSION file (v$version)"
             exit 1
           fi
+      # Every entry since the last published release, not only the tagged
+      # one: an update from that release brings all of them.
       - name: Release notes from CHANGELOG.md
         id: notes
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          node scripts/general/changelog-entry.mjs > notes.md
+          since="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>/dev/null || true)"
+          node scripts/general/changelog-entry.mjs --since "$since" > notes.md
           {
             echo "notes<<HYPOMNEMA_NOTES_EOF"
             cat notes.md
