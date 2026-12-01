@@ -242,6 +242,21 @@ body {
   overscroll-behavior: none;
 }
 
+/*
+ * overflow: hidden still lets the document be scrolled from script, by
+ * focus or by the WebView itself, so it must have nothing to scroll:
+ * #root is the containing block of every absolutely placed element left
+ * without a positioned ancestor (the compact rail's sr-only labels
+ * were, 280px of them past the window's bottom), and clips them. An
+ * escaped one once left the desktop window scrolled up under its title
+ * bar after a maximize, with an empty band along the bottom. Fixed
+ * overlays keep the viewport as their containing block and stay unclipped.
+ */
+#root {
+  position: relative;
+  overflow: clip;
+}
+
 body {
   @apply bg-surface text-content antialiased;
   font-family:

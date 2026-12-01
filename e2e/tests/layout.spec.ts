@@ -112,3 +112,22 @@ test("a larger base font size enlarges the small print too", async ({ app }) => 
     expect(small, label).toEqual([]);
   }
 });
+
+test("the document itself never has anything to scroll", async ({ app, page }) => {
+  // 400px tall folds the rail into its compact, label-less form, whose
+  // sr-only labels once escaped it and made the page 280px taller than
+  // the window: after a maximize the desktop window was left scrolled
+  // up under its title bar. 900px is the full rail.
+  for (const height of [400, 900]) {
+    await page.setViewportSize({ width: 1280, height });
+    await app();
+    for (const label of ["Dashboard", "Lists", "Days", "Notes", "Settings"]) {
+      await rail(page, label).click();
+      const overflow = await page.evaluate(() => {
+        const doc = document.scrollingElement!;
+        return doc.scrollHeight - doc.clientHeight;
+      });
+      expect(overflow, `${label} at ${height}px`).toBe(0);
+    }
+  }
+});
