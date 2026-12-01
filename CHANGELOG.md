@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.153.3 - 2026-12-01
+
+- Maximizing the desktop window no longer leaves the whole app shifted up under the title bar, the rail's top buttons cut off and an empty band along the bottom. In a window short enough to fold the rail's labels away, the hidden labels made the page itself taller than the window, and the window could end up scrolled; now the page has nothing to scroll.
+
 ## 0.153.2 - 2026-11-29
 
 - The `cookie` library behind the app shell is updated for a published advisory (RUSTSEC-2026-0594). Hypomnema never forks, so it was not affected; the update keeps the dependency audit clean.
