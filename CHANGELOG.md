@@ -2,6 +2,9 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.9 - 2026-12-05
+
+- Calories plugin: the Dashboard's top block is laid out as in Diaita: the calories, then fiber / sugar / salt, then the weight on the left and a round progress with the percent on the right; then, with air between them, the morning / day / evening budgets, the coach's line, and the protein, fat, carbs and water bars. Below it sit three buttons, Log weight, Log water and Log food, each opening its small panel under them.
 ## 0.154.8 - 2026-12-05
 
 - Calories plugin: Settings is laid out like the app's own Settings: groups under a ruled heading (Work out my goal, Type the numbers yourself, Coach, Day parts, Limits, Water and body), and one setting per block with its name, a hint and the field under it, instead of fields in rows. Typing the numbers yourself is folded away until you ask for it.
