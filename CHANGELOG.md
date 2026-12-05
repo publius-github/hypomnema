@@ -2,6 +2,9 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.10 - 2026-12-05
+
+- Calories plugin: the Eaten list on the Dashboard is just a list now: the meals have no fold marks and no buttons of their own. Copying from yesterday moved into one "Copy from yesterday" menu at the right end of the day bar (the whole day, or one meal).
 ## 0.154.9 - 2026-12-05
 
 - Calories plugin: the Dashboard's top block is laid out as in Diaita: the calories, then fiber / sugar / salt, then the weight on the left and a round progress with the percent on the right; then, with air between them, the morning / day / evening budgets, the coach's line, and the protein, fat, carbs and water bars. Below it sit three buttons, Log weight, Log water and Log food, each opening its small panel under them.
