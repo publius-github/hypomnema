@@ -2,6 +2,9 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.7 - 2026-12-05
+
+- Calories plugin: adding food is behind a "+ Add food" button in the Eaten block instead of an always-open search with a long list; it opens a search (also with the / key), shows your most-eaten foods as small chips until you type, lists at most a few matches at a time and closes with Done or Esc. The "Copy from yesterday" buttons are drawn as buttons, and each meal in the diary has the app's zone plate: bold name and count, a rule, a fold mark.
 ## 0.154.6 - 2026-12-05
 
 - Calories plugin: its tab row now sits where Upcoming's and Reminders' do (the plugin page no longer adds its own 16 px) and uses their tab size and weight; the day bar is the Journal's (small ‹ › arrows, the date picker, then the day's name, "Back to today"); blocks lie on the grey plate the rest of the app uses, the diary included, with row lines like the other lists.
