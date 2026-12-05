@@ -53,7 +53,7 @@ Every call rejects with an `Error` that carries the reason when it is refused.
 
 The folder syncs with the vault. Merging two devices' edits of one file is line-wise, so keep what changes often in many small files (one per day, one per entry) rather than in one large one. Whether a plugin is switched on does not sync (`plugins_enabled` in this device's `app.yml`), the data does.
 
-**Theme.** The SDK paints the page in the app's colors: the CSS variables `--hy-surface`, `--hy-surface-alt`, `--hy-content`, `--hy-content-muted`, `--hy-accent`, `--hy-line`, `--hy-danger` and `--hy-warn` on `:root`, the font in `--hy-font`, a body that uses them and the app's base font size, all kept current when the theme or the colors change. A page may ignore them.
+**Theme.** The SDK paints the page in the app's colors: the CSS variables `--hy-surface`, `--hy-surface-alt`, `--hy-content`, `--hy-content-muted`, `--hy-accent`, `--hy-line`, `--hy-danger`, `--hy-warn`, `--hy-info` (blue) and `--hy-done` (the green of finished things) on `:root`, `--hy-fill-mix` (how much accent a filled button keeps), the font in `--hy-font`, a body that uses them and the app's base font size, all kept current when the theme or the colors change. A page may ignore them.
 
 **Base styles.** `<link rel="stylesheet" href="/_sdk/base.css">` gives the app's own controls at the app's sizes, drawn from those variables: `.btn`, `.btn-primary`, `.btn-ghost`, `.btn-danger`, `.input`, `.tabs` with `.tab`, `.card`, `.chip`, `.row`, `.muted`, and `.page`, a column centered like the Tracker's. A plugin that wants to look native uses them instead of its own button styles.
 

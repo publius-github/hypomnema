@@ -19,7 +19,7 @@ function deps(patch: Partial<BridgeDeps> = {}): BridgeDeps {
     write: vi.fn(async () => {}),
     list: vi.fn(async () => ["a.yml"]),
     remove: vi.fn(async () => {}),
-    theme: () => ({ dark: true, colors: {}, fontFamily: "x", fontSize: "16px" }),
+    theme: () => ({ dark: true, colors: {}, fontFamily: "x", fontSize: "16px", fillMix: "100%" }),
     ...patch,
   };
 }

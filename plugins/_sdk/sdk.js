@@ -16,7 +16,8 @@
 //
 // The SDK also paints the page in the app's colors: CSS variables
 // --hy-surface, --hy-surface-alt, --hy-content, --hy-content-muted,
-// --hy-accent, --hy-line, --hy-danger and --hy-warn on :root, a body that
+// --hy-accent, --hy-line, --hy-danger, --hy-warn, --hy-info (blue) and
+// --hy-done (the green of finished things) on :root, a body that
 // uses them, and the app's font. A page that wants its own look can
 // ignore all of it.
 (() => {
@@ -38,12 +39,15 @@
       line: "--hy-line",
       danger: "--hy-danger",
       warn: "--hy-warn",
+      info: "--hy-info",
+      done: "--hy-done",
     };
     for (const [key, name] of Object.entries(names)) {
       if (theme.colors[key]) root.style.setProperty(name, theme.colors[key]);
     }
     root.style.colorScheme = theme.dark ? "dark" : "light";
     root.style.setProperty("--hy-font", theme.fontFamily);
+    if (theme.fillMix) root.style.setProperty("--hy-fill-mix", theme.fillMix);
     root.style.fontSize = theme.fontSize;
     listeners.forEach((fn) => fn(theme));
   }

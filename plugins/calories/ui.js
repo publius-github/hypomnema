@@ -42,7 +42,14 @@
 
   /** Colors by band, as CSS classes of base.css. */
   U.tone = { under: "", small: "", medium: "warn", large: "bad", within: "", goal: "warn", maintenance: "bad", on: "ok", between: "warn", off: "bad" };
-  U.color = (cls) => (cls === "bad" ? "var(--hy-danger)" : cls === "warn" ? "var(--hy-warn)" : "var(--hy-accent)");
+  // the app's palette: done-green for on plan, warn for a recoverable overshoot,
+  // danger for a blown one, info-blue for water; accent stays for the controls
+  U.color = (cls) => (cls === "bad" ? "var(--hy-danger)" : cls === "warn" ? "var(--hy-warn)" : "var(--hy-done, #2a9d5c)");
+  U.WATER = "var(--hy-info, #38bdf8)";
+
+  /** ‹ / › like the app's NavArrow. */
+  U.chevron = (dir) =>
+    U.svg("svg", { width: 14, height: 14, viewBox: "0 0 14 14", fill: "none", stroke: "currentColor", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, U.svg("polyline", { points: dir < 0 ? "9,2 4,7 9,12" : dir > 0 ? "5,2 10,7 5,12" : "2,5 7,10 12,5" }));
 
   /** A thin progress bar: progress 0..1, a color, an optional track color. */
   U.bar = (progress, color, track) =>
@@ -88,7 +95,7 @@
   /** Food search: a field and a list of matches; `onPick(food)` when one is clicked. */
   U.foodSearch = (onPick, opts) => {
     const list = h("div", { class: "results" });
-    const usage = (opts && opts.usage) || {};
+    const usage = () => ((opts && typeof opts.usage === "function" && opts.usage()) || {});
     const input = h("input", { class: "input grow", type: "search", placeholder: (opts && opts.placeholder) || "Search foods", oninput: render });
     function rank(q) {
       const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -97,24 +104,23 @@
         const name = f.name.toLowerCase();
         if (!words.every((w) => name.includes(w))) continue;
         const starts = name.startsWith(words[0] || "") ? 0 : 1;
-        out.push([starts, -(usage[f.key] || 0), name.length, f]);
+        out.push([starts, -(usage()[f.key] || 0), name.length, f]);
       }
       return out.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map((x) => x[3]);
     }
     function render() {
       const q = input.value.trim();
-      const found = q ? rank(q).slice(0, 30) : CalStore.foods.filter((f) => usage[f.key]).sort((a, b) => usage[b.key] - usage[a.key]).slice(0, 12);
-      list.replaceChildren(
-        ...found.map((f) =>
-          h(
-            "button",
-            { class: "result", type: "button", onclick: () => onPick(f) },
-            h("span", { class: "grow name", text: f.name }),
-            h("span", { class: "muted small", text: `${Math.round(f.kcal)} kcal / 100 g` }),
-          ),
+      const found = q ? rank(q).slice(0, 30) : CalStore.foods.filter((f) => usage()[f.key]).sort((a, b) => usage()[b.key] - usage()[a.key]).slice(0, 12);
+      const rowsOut = found.map((f) =>
+        h(
+          "button",
+          { class: "result", type: "button", onclick: () => onPick(f) },
+          h("span", { class: "grow name", text: f.name }),
+          h("span", { class: "muted small", text: `${Math.round(f.kcal)} kcal / 100 g` }),
         ),
-        !found.length ? h("div", { class: "muted", text: q ? "Nothing found. Add it on the Presets > Foods tab." : "Type a name. Foods you eat often will show here." }) : null,
       );
+      if (!found.length) rowsOut.push(h("div", { class: "muted", text: q ? "Nothing found. Add it on the Presets > Foods tab." : "Type a name. Foods you eat often will show here." }));
+      list.replaceChildren(...rowsOut);
     }
     render();
     return { input, list, render };

@@ -10,7 +10,18 @@
   const root = () => document.getElementById("charts");
   const W = 800;
 
-  const zoneColor = { on: "var(--hy-accent)", between: "var(--hy-warn)", off: "var(--hy-danger)" };
+  const zoneColor = { on: "var(--hy-done, #2a9d5c)", between: "var(--hy-warn)", off: "var(--hy-danger)" };
+
+  /** A round axis: the step that gives about `want` ticks, and the top rounded up to it. */
+  function niceAxis(lo, hi, want, steps) {
+    const raw = (hi - lo) / want;
+    const step = steps.find((s) => s >= raw) || steps[steps.length - 1];
+    const bottom = Math.floor(lo / step) * step;
+    const top = Math.max(Math.ceil(hi / step) * step, bottom + step);
+    const ticks = [];
+    for (let v = bottom; v <= top + step / 1000; v += step) ticks.push(Math.round(v * 100) / 100);
+    return { bottom, top, ticks };
+  }
   const zoneText = { on: "within the goal", between: "over the goal, under maintenance", off: "over maintenance" };
 
   async function load() {
@@ -41,7 +52,8 @@
     const goal = C.goal;
     const gk = goal ? goal.kcal : null;
     const mk = goal && goal.maintenance && goal.maintenance !== goal.kcal ? goal.maintenance : null;
-    const max = Math.max(...C.days.map((d) => d.kcal), gk || 0, mk || 0, 500) * 1.1;
+    const axis = niceAxis(0, Math.max(...C.days.map((d) => d.kcal), gk || 0, mk || 0, 500), 4, [100, 200, 250, 500, 1000, 2000]);
+    const max = axis.top;
     const H = 220, padL = 40, padB = 22, padT = 8;
     const iw = W - padL - 8, ih = H - padB - padT;
     const y = (v) => padT + ih - (v / max) * ih;
@@ -49,8 +61,7 @@
     const slot = iw / n;
     const bw = Math.max(slot * 0.7, 1.5);
     const el = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": "Calories per day" });
-    for (const t of [0, 0.5, 1]) {
-      const v = Math.round((max / 1.1) * t / 100) * 100;
+    for (const v of axis.ticks) {
       el.append(svg("line", { x1: padL, x2: W - 8, y1: y(v), y2: y(v), stroke: "var(--hy-line)", "stroke-width": 1 }), Object.assign(svg("text", { x: padL - 6, y: y(v) + 4, "text-anchor": "end", class: "axis" }), { textContent: String(v) }));
     }
     C.days.forEach((d, i) => {
@@ -58,13 +69,17 @@
       const zone = Cal.calorieZone(d.kcal, gk, mk);
       const x = padL + i * slot + (slot - bw) / 2;
       const bar = svg("rect", { x, y: y(d.kcal), width: bw, height: Math.max(y(0) - y(d.kcal), 1), fill: zoneColor[zone], opacity: C.selected === i ? 1 : 0.8, rx: 1.5, class: "bar-hit" });
+      bar.append(Object.assign(svg("title"), { textContent: `${CalUI.dayLabel(d.date)}: ${Math.round(d.kcal)} kcal` }));
       bar.addEventListener("click", () => { C.selected = C.selected === i ? null : i; paint(); });
       el.append(bar);
     });
-    for (const [v, label, cls] of [[gk, "goal", "line-goal"], [mk, "maintenance", "line-maint"]]) {
-      if (!v) continue;
-      el.append(svg("line", { x1: padL, x2: W - 8, y1: y(v), y2: y(v), stroke: cls === "line-goal" ? "var(--hy-accent)" : "var(--hy-danger)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }), Object.assign(svg("text", { x: W - 10, y: y(v) - 4, "text-anchor": "end", class: "axis" }), { textContent: `${label} ${v}` }));
-    }
+    // the lines are labelled at the left, above their line; two close ones part
+    const lines = [[gk, "goal", "var(--hy-done, #2a9d5c)"], [mk, "maintenance", "var(--hy-danger)"]].filter((l) => l[0]);
+    lines.forEach(([v, label, color], i) => {
+      const near = lines.length === 2 && Math.abs(y(lines[0][0]) - y(lines[1][0])) < 14;
+      const below = near && i === 1;
+      el.append(svg("line", { x1: padL, x2: W - 8, y1: y(v), y2: y(v), stroke: color, "stroke-width": 1.5, "stroke-dasharray": "5 4" }), Object.assign(svg("text", { x: padL + 6, y: below ? y(v) + 12 : y(v) - 4, "text-anchor": "start", class: "axis", style: `fill:${color}` }), { textContent: `${label} ${v}` }));
+    });
     for (const i of new Set([0, Math.floor(n / 2), n - 1])) {
       el.append(Object.assign(svg("text", { x: padL + i * slot + slot / 2, y: H - 6, "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle", class: "axis" }), { textContent: CalUI.shortDate(C.days[i].date) }));
     }
@@ -76,11 +91,11 @@
     const goal = C.goal;
     const box = h("div", { class: "card" });
     box.append(h("div", { class: "row" }, h("h3", { class: "title grow", text: "Calories" }), ...RANGES.map((r) => h("button", { class: "chip", "aria-pressed": String(C.range === r), text: r === 365 ? "1 y" : `${r} d`, onclick: () => { C.range = r; C.selected = null; load(); } }))));
+    box.append(calorieChart());
     if (!logged.length) {
       box.append(h("div", { class: "muted", text: "Nothing logged in this period. Log food on the Dashboard and the bars appear here." }));
       return box;
     }
-    box.append(calorieChart());
     const avg = Cal.sum(logged, "kcal") / logged.length;
     const stat = [`${logged.length} days logged`, `average ${Math.round(avg)} kcal${C.bucket > 1 ? " per day (weeks averaged)" : ""}`];
     if (goal) {
@@ -104,19 +119,16 @@
     const H = 200, padL = 40, padB = 22, padT = 10;
     const iw = W - padL - 12, ih = H - padB - padT;
     const kgs = points.map((p) => p.kg).concat(target ? [target] : []);
-    let lo = Math.min(...kgs), hi = Math.max(...kgs);
-    if (hi - lo < 2) { lo -= 1; hi += 1; }
-    const pad = (hi - lo) * 0.1;
-    lo -= pad; hi += pad;
+    const axis = niceAxis(Math.min(...kgs) - 0.5, Math.max(...kgs) + 0.5, 4, [0.5, 1, 2, 5, 10]);
+    const lo = axis.bottom, hi = axis.top;
     const t0 = Cal.epochDay(C.from), t1 = Cal.epochDay(C.to);
     const x = (d) => padL + ((Cal.epochDay(d) - t0) / Math.max(t1 - t0, 1)) * iw;
     const y = (v) => padT + ih - ((v - lo) / (hi - lo)) * ih;
     const el = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": "Weight" });
-    for (const t of [0, 0.5, 1]) {
-      const v = lo + (hi - lo) * t;
-      el.append(svg("line", { x1: padL, x2: W - 12, y1: y(v), y2: y(v), stroke: "var(--hy-line)" }), Object.assign(svg("text", { x: padL - 6, y: y(v) + 4, "text-anchor": "end", class: "axis" }), { textContent: Cal.r1(v) }));
+    for (const v of axis.ticks) {
+      el.append(svg("line", { x1: padL, x2: W - 12, y1: y(v), y2: y(v), stroke: "var(--hy-line)" }), Object.assign(svg("text", { x: padL - 6, y: y(v) + 4, "text-anchor": "end", class: "axis" }), { textContent: String(v) }));
     }
-    if (target) el.append(svg("line", { x1: padL, x2: W - 12, y1: y(target), y2: y(target), stroke: "var(--hy-accent)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }), Object.assign(svg("text", { x: W - 14, y: y(target) - 4, "text-anchor": "end", class: "axis" }), { textContent: `target ${target}` }));
+    if (target) el.append(svg("line", { x1: padL, x2: W - 12, y1: y(target), y2: y(target), stroke: "var(--hy-done, #2a9d5c)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }), Object.assign(svg("text", { x: padL + 6, y: y(target) - 4, "text-anchor": "start", class: "axis", style: "fill:var(--hy-done, #2a9d5c)" }), { textContent: `target ${target}` }));
     el.append(svg("polyline", { points: points.map((p) => `${x(p.date)},${y(p.kg)}`).join(" "), fill: "none", stroke: "var(--hy-content)", "stroke-width": 2, "stroke-linejoin": "round" }));
     for (const p of points) {
       const dot = svg("circle", { cx: x(p.date), cy: y(p.kg), r: 3.5, fill: "var(--hy-content)" });
