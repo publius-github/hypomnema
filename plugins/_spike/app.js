@@ -15,7 +15,23 @@ function denied(name, fn) {
     row(name + " is blocked", true, String(e).slice(0, 60));
   }
 }
-denied("Tauri internals", () => typeof window.__TAURI_INTERNALS__ !== "undefined" && "present");
+// Tauri injects its script into every frame, so the object is there;
+// what matters is whether a command can actually be called through it
+const internals = window.__TAURI_INTERNALS__;
+row("Tauri object injected (informational)", true, internals ? "present" : "absent");
+for (const cmd of ["config_get", "plugin_storage_write"]) {
+  const args = cmd === "config_get" ? {} : { id: "_spike", path: "direct.txt", content: "x" };
+  const silence = new Promise((resolve) => setTimeout(() => resolve("no answer in 3s"), 3000));
+  Promise.race([Promise.resolve().then(() => internals.invoke(cmd, args)), silence])
+    .then(
+      (r) =>
+        r === "no answer in 3s"
+          ? row("direct invoke " + cmd + " is blocked", true, r)
+          : row("direct invoke " + cmd + " is blocked", false, "COMMAND RAN"),
+      (e) => row("direct invoke " + cmd + " is blocked", true, String(e).slice(0, 70)),
+    )
+    .catch((e) => row("direct invoke " + cmd + " is blocked", true, String(e).slice(0, 70)));
+}
 denied("parent document", () => window.parent.document && "readable");
 denied("localStorage", () => window.localStorage && "readable");
 denied("eval", () => eval("1+1") && "ran");
