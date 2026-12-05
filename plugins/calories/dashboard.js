@@ -41,17 +41,17 @@
   };
 
   // ---- the day bar --------------------------------------------------------------------
+  /** As on the Journal and the day grid: ‹ › , the date picker, then the day's name. */
   function dayNav() {
-    const arrow = (dir, title) => h("button", { class: "btn nav", title, "aria-label": title, onclick: () => App.setDay(Cal.shift(App.day, dir)) }, CalUI.chevron(dir));
+    const arrow = (dir, title) => h("button", { class: "btn nav-arrow text-sm", title, "aria-label": title, onclick: () => App.setDay(Cal.shift(App.day, dir)) }, CalUI.chevron(dir));
     const pick = h("input", {
       class: "input datepick", type: "date", title: "Jump to a date", "aria-label": "Jump to a date", min: "1970-01-01", max: "9999-12-31", value: App.day,
       onchange: (e) => { const v = e.target.value; if (v && Number(v.slice(0, 4)) >= 1970) App.setDay(v); },
     });
     return h("div", { class: "row daynav" },
-      arrow(-1, "Previous day"), arrow(1, "Next day"),
-      h("div", { class: "title grow", text: CalUI.dayLabel(App.day) }),
-      App.day !== Cal.today() ? h("button", { class: "btn", text: "Today", onclick: () => App.setDay(Cal.today()) }) : null,
-      pick);
+      h("div", { class: "row tight-gap" }, arrow(-1, "Previous day"), arrow(1, "Next day"), pick),
+      h("div", { class: "daytitle grow", text: CalUI.dayLabel(App.day) }),
+      App.day !== Cal.today() ? h("button", { class: "btn btn-sm", text: "Back to today", onclick: () => App.setDay(Cal.today()) }) : null);
   }
 
   // ---- first run ----------------------------------------------------------------------
@@ -244,7 +244,7 @@
 
   // ---- the diary ---------------------------------------------------------------------------
   function diary() {
-    const box = h("div", { class: "diary" });
+    const box = h("div", { class: "card diary" });
     box.append(h("div", { class: "row" }, h("h3", { class: "title grow", text: "Eaten" }), copyButton(null)));
     if (!D.entries.length) {
       box.append(h("div", { class: "muted", text: "Nothing logged for this day yet. Search a food above, or log a preset on the Presets tab." }));

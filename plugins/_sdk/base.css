@@ -4,11 +4,11 @@
    gets .page, .btn, .btn-primary, .btn-ghost, .btn-danger, .input, .tabs,
    .card, .chip, .muted, .row and .grow. Anything else is the plugin's own. */
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; font-size: 0.875rem; line-height: 1.25rem; }
+body { margin: 0; padding: 0; font-size: 0.875rem; line-height: 1.25rem; }
 h1, h2, h3, p { margin: 0; }
 
 /* a centered column like the Tracker's, not the whole width */
-.page { width: 100%; max-width: 56rem; margin: 0 auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+.page { width: 100%; max-width: 56rem; margin: 0 auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; } /* = Upcoming and Reminders: max-w-4xl, p-6, gap-4 */
 
 .btn, .input, select.input, textarea.input {
   font: inherit; font-size: 0.875rem; line-height: 1.25rem; color: inherit;
@@ -25,14 +25,18 @@ h1, h2, h3, p { margin: 0; }
 .btn-danger { border-color: color-mix(in srgb, var(--hy-danger, #c55) 50%, transparent); color: var(--hy-danger, #c55); }
 .btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--hy-danger, #c55) 10%, transparent); color: var(--hy-danger, #c55); border-color: color-mix(in srgb, var(--hy-danger, #c55) 50%, transparent); }
 .btn-sm { padding: 0.125rem 0.5rem; font-size: 0.75rem; line-height: 1rem; }
+/* the ‹ / › that steps a period, like the app's NavArrow */
+.nav-arrow { display: inline-flex; align-items: center; justify-content: center; padding: 0.125rem 0.5rem; line-height: 1; }
 
 /* the section switcher, like the app's tab rows */
 .tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--hy-line, #444); }
-.tab { font: inherit; background: none; border: none; border-bottom: 2px solid transparent; color: var(--hy-content-muted, #888); padding: 0.5rem 0.75rem; cursor: pointer; margin-bottom: -1px; }
+.tab { font: inherit; background: none; border: none; border-bottom: 2px solid transparent; color: var(--hy-content-muted, #888); padding: 0.5rem 1rem; font-weight: 500; cursor: pointer; margin-bottom: -1px; }
 .tab:hover { color: var(--hy-content, #ddd); }
-.tab[aria-selected="true"] { color: var(--hy-accent, #6aa); border-bottom-color: var(--hy-accent, #6aa); font-weight: 500; }
+.tab[aria-selected="true"] { color: var(--hy-accent, #6aa); border-bottom-color: var(--hy-accent, #6aa); }
 
-.card { border: 1px solid var(--hy-line, #444); border-radius: 0.5rem; padding: 0.75rem 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+/* the grey plate the app puts its blocks on (rounded-lg border bg-surface-alt px-3 py-2) */
+.card { border: 1px solid var(--hy-line, #444); border-radius: 0.5rem; background: var(--hy-surface-alt, #252526); padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.card .input { background: var(--hy-surface, #1e1e1e); }
 .chip { font: inherit; font-size: 0.75rem; line-height: 1rem; padding: 0.25rem 0.625rem; border-radius: 999px; border: 1px solid var(--hy-line, #444); background: transparent; color: inherit; cursor: pointer; }
 .chip:hover { border-color: var(--hy-accent, #6aa); }
 .chip[aria-pressed="true"] { border-color: var(--hy-accent, #6aa); color: var(--hy-accent, #6aa); }

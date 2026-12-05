@@ -75,7 +75,7 @@
 
   const style = document.createElement("style");
   style.textContent =
-    "body{margin:0;padding:16px;background:var(--hy-surface,#1e1e1e);" +
+    ":where(body){margin:0;padding:16px;background:var(--hy-surface,#1e1e1e);" +
     "color:var(--hy-content,#ddd);font-family:var(--hy-font,system-ui,sans-serif);}";
   document.head.appendChild(style);
 

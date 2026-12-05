@@ -47,10 +47,9 @@
   U.color = (cls) => (cls === "bad" ? "var(--hy-danger)" : cls === "warn" ? "var(--hy-warn)" : "var(--hy-done, #2a9d5c)");
   U.WATER = "var(--hy-info, #38bdf8)";
 
-  /** ‹ / › like the app's NavArrow. */
+  /** The app's Chevron: a 1em drawn stroke (‹ for -1, › for 1, ⌄ for 0). */
   U.chevron = (dir) =>
-    U.svg("svg", { width: 14, height: 14, viewBox: "0 0 14 14", fill: "none", stroke: "currentColor", "stroke-width": 1.6, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, U.svg("polyline", { points: dir < 0 ? "9,2 4,7 9,12" : dir > 0 ? "5,2 10,7 5,12" : "2,5 7,10 12,5" }));
-
+    U.svg("svg", { viewBox: "0 0 24 24", width: "1em", height: "1em", fill: "none", stroke: "currentColor", "stroke-width": 2.5, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, U.svg("path", { d: dir < 0 ? "m15 18-6-6 6-6" : dir > 0 ? "m9 18 6-6-6-6" : "m6 9 6 6 6-6" }));
   /** A thin progress bar: progress 0..1, a color, an optional track color. */
   U.bar = (progress, color, track) =>
     h(
