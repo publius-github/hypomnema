@@ -41,7 +41,7 @@
 .group { margin-top: 0.5rem; }
 .preset .title, .food .title { font-weight: 600; }
 
-.settings-group { display: flex; flex-direction: column; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--hy-line); margin-top: 0.5rem; }
+.settings-group { display: flex; flex-direction: column; gap: 0.5rem; }
 details > summary { cursor: pointer; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 1rem; }
 .field { display: flex; flex-direction: column; gap: 2px; }

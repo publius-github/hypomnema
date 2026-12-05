@@ -164,7 +164,7 @@
       const band = Cal.bmiBand(b, S.settings.athletic);
       const label = { under: "underweight", normal: "normal", over: "overweight", obese: "obese" }[band];
       box.append(h("div", { class: "bmi " + (band === "normal" ? "ok" : band === "obese" ? "bad" : "warn") }, h("span", { class: "title", text: `BMI ${Cal.r1(b)}` }), h("span", { text: ` · ${label}` })));
-    } else box.append(h("div", { class: "muted small", text: "BMI appears once your height is known (Dashboard > Goal and preferences)." }));
+    } else box.append(h("div", { class: "muted small", text: "BMI appears once your height is known (Settings tab)." }));
     return box;
   }
 

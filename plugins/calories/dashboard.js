@@ -5,7 +5,7 @@
   const { h } = CalUI;
   const S = CalStore;
   const App = window.CalApp;
-  const D = { entries: [], panel: null, phrase: null, settingsOpen: false };
+  const D = { entries: [], panel: null, phrase: null };
 
   const root = () => document.getElementById("dashboard");
 
@@ -60,7 +60,7 @@
         { class: "card" },
         h("div", { class: "title", text: "Set your daily goal" }),
         h("div", { class: "muted", text: `${U_kcal(total)} eaten. Tell the plugin your body stats and plan and it works out the daily calories, protein, fat and carbs. Or type your own.` }),
-        h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Calculate my goal", onclick: () => openSettings(true) }), h("span", { class: "muted small", text: "Everything below fills in once there is a goal." })),
+        h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Calculate my goal", onclick: () => App.show("settings") }), h("span", { class: "muted small", text: "Everything below fills in once there is a goal." })),
       );
     }
     const today = App.day === Cal.today();
@@ -357,20 +357,6 @@
   }
 
   // ---- goal and preferences -----------------------------------------------------------
-  function openSettings(on) {
-    D.settingsOpen = on;
-    paint();
-    if (on) setTimeout(() => document.getElementById("goal-card") && document.getElementById("goal-card").scrollIntoView({ block: "center" }));
-  }
-
-  function settingsCard() {
-    const goal = goalOf();
-    const box = h("details", { class: "card", id: "goal-card", open: D.settingsOpen, ontoggle: (e) => (D.settingsOpen = e.target.open) });
-    box.append(h("summary", { class: "title", text: "Goal and preferences" }));
-    box.append(wizardForm(), goalForm(), prefsForm());
-    return box;
-  }
-
   function field(label, input, hint) {
     return h("label", { class: "field" }, h("span", { class: "small muted", text: label }), input, hint ? h("span", { class: "small muted", text: hint }) : null);
   }
@@ -494,9 +480,18 @@
     );
   }
 
-  function paint() {
-    root().replaceChildren(dayNav(), summary(), actions(), panel(), diary(), settingsCard());
+  function paintSettings() {
+    document.getElementById("settings").replaceChildren(
+      h("div", { class: "card" }, wizardForm()),
+      h("div", { class: "card" }, goalForm()),
+      h("div", { class: "card" }, prefsForm()),
+    );
   }
 
-  window.CalDashboard = { show: refresh, repaint: paint };
+  function paint() {
+    if (App.section === "settings") return paintSettings();
+    root().replaceChildren(dayNav(), summary(), actions(), panel(), diary());
+  }
+
+  window.CalDashboard = { show: refresh, settings: paintSettings };
 })();

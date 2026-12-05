@@ -6,6 +6,7 @@
     ["dashboard", "Dashboard", () => CalDashboard.show()],
     ["presets", "Presets", () => CalPresets.show()],
     ["charts", "Charts", () => CalCharts.show()],
+    ["settings", "Settings", async () => { await CalDashboard.show(); CalDashboard.settings(); }],
   ];
   const tabs = document.getElementById("tabs");
 
