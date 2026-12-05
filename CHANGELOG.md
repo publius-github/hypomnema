@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.1 - 2026-12-05
+
+- A Calories plugin (Settings > Plugins, desktop), an early version. It comes with a starting base of about fifty common foods, with their calories per 100 g, that you can add to and trim. Pick a food, set the grams and add it: the day shows its total against a daily limit you set, what was eaten, and a chart of the last 30 days with the limit marked and over-limit days in a warning color; a click on a bar opens that day. It keeps its data as plain files in the vault (`.hypomnema/plugins-data/calories/`), so it syncs. Not here yet: editing a food in place, meals, protein/fat/carbs and importing a list.
+
 ## 0.154.0 - 2026-12-05
 
 - Plugins on the desktop: small pages that ship with the app and add one page each to the left bar, for things that should not be part of the app itself. Settings has a new Plugins tab that lists them with a switch for each; a plugin is off until you turn it on, the choice is this device's, and a plugin that is on moves and hides in the left bar like any other page. A plugin runs in a sandbox: it sees nothing of the app but its own colors and a folder of its own in the vault, where it keeps plain files that sync with the rest. This build carries one small example plugin, a note pad; how to write another is in docs/general/PLUGINS.md.
