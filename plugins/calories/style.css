@@ -107,12 +107,11 @@ input.icol { text-align: right; }
 
 /* settings */
 .stack-sm { display: flex; flex-direction: column; gap: 0.5rem; }
-.goal-now { padding: 0.5rem 0.75rem; border-radius: 0.375rem; background: var(--hy-surface); }
 .fold > summary { cursor: pointer; padding: 0.25rem 0; }
 .fold[open] > summary { margin-bottom: 0.5rem; }
 .grid { align-items: start; }
 .parts-preview { display: flex; gap: 4px; }
-.pp { text-align: center; font-size: 0.75rem; line-height: 1rem; padding: 0.375rem 0; border-radius: 0.375rem; background: var(--hy-surface); border: 1px solid var(--hy-line); white-space: nowrap; overflow: hidden; }
+.pp { text-align: center; font-size: 0.75rem; line-height: 1rem; padding: 0.375rem 0; border-radius: 0.375rem; background: var(--hy-surface-alt); border: 1px solid var(--hy-line); white-space: nowrap; overflow: hidden; }
 .field .input.static { display: block; }
 
 /* the app's toast: DueToasts is max-w-sm, rounded-lg, border, surface-alt, shadow */
@@ -129,3 +128,17 @@ input.icol { text-align: right; }
 .addfood { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; border: 1px solid var(--hy-line); border-radius: 0.5rem; background: var(--hy-surface); }
 .chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .results { max-height: 12rem; }
+
+/* settings, as the app's own: a ruled group heading, one setting per block */
+#settings { gap: 1.25rem; }
+.sgroup { display: flex; flex-direction: column; gap: 0.75rem; }
+.sgroup-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid var(--hy-line); padding-bottom: 0.25rem; margin-top: 0.5rem; }
+.sgroup-title { font-size: 0.875rem; font-weight: 600; }
+.sfield { display: flex; flex-direction: column; gap: 0.25rem; }
+.sfield .input { width: 100%; }
+.sname { font-size: 0.875rem; font-weight: 500; }
+.shint { font-size: 0.75rem; line-height: 1rem; color: var(--hy-content-muted); }
+.shint.warn { color: var(--hy-warn); }
+.link { font: inherit; font-size: 0.75rem; background: none; border: none; color: var(--hy-content-muted); cursor: pointer; padding: 0; }
+.link:hover { color: var(--hy-content); }
+.goal-now { padding: 0.375rem 0.75rem; border-radius: 0.375rem; border: 1px solid var(--hy-line); background: var(--hy-surface-alt); }
