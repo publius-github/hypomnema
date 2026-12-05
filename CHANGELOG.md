@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.6 - 2026-12-05
+
+- Calories plugin: its tab row now sits where Upcoming's and Reminders' do (the plugin page no longer adds its own 16 px) and uses their tab size and weight; the day bar is the Journal's (small ‹ › arrows, the date picker, then the day's name, "Back to today"); blocks lie on the grey plate the rest of the app uses, the diary included, with row lines like the other lists.
+
 ## 0.154.5 - 2026-12-05
 
 - Calories plugin, redrawn in Hypomnema's own style and palette: the day bar has the app's ‹ › arrows, a date picker, Today and the ← → keys; the Dashboard is a summary (calories, the three day-part budgets, protein/fat/carbs and water bars, weight typed right in the card, water buttons on its row) with a get-started checklist, one always-open "Add food" card (press / to search, add several in a row) and a quieter diary (click an amount to change it, groups fold open, a muted delete). Presets are a compact list with the main action and a "…" menu, the editor shows its total on top, lists ingredients in a table and asks before throwing changes away. Settings has the goal worked out or typed in, the coach, day parts with a preview, limits and water. Charts have round axes, labels that no longer collide, and an empty axis when nothing is logged. Green is now the app's "done" green, water the app's blue, overshoots its warn and danger colors.
