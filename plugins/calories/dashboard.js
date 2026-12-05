@@ -217,11 +217,11 @@
 
   // ---- the three buttons under the summary and what each opens -----------------------
   function actions() {
-    const btn = (id, label, primary) => h("button", {
-      class: "btn" + (primary ? " btn-primary" : ""), text: label, "aria-pressed": String(D.panel === id),
+    const btn = (id, label, kind) => h("button", {
+      class: "btn" + (kind ? " " + kind : ""), text: label, "aria-pressed": String(D.panel === id),
       onclick: () => { if (id === "food") return D.panel === "food" ? closeAdd() : openAdd(); D.panel = D.panel === id ? null : id; paint(); },
     });
-    return h("div", { class: "row actions" }, btn("weight", "Log weight"), btn("water", "Log water"), btn("food", "Log food", true));
+    return h("div", { class: "row actions" }, btn("weight", "Log weight"), btn("water", "Log water", "btn-info"), btn("food", "Log food", "btn-done"));
   }
 
   function panel() {
@@ -301,22 +301,19 @@
   // ---- the diary ---------------------------------------------------------------------------
   function diary() {
     const box = h("div", { class: "card diary" });
-    box.append(h("h3", { class: "title", text: "Eaten" }));
+    box.append(h("h2", { class: "col-title", text: "Eaten" }));
     if (!D.entries.length) {
-      box.append(h("div", { class: "muted", text: "Nothing logged for this day yet. Press “Log food”, or log a preset on the Presets tab." }));
+      box.append(h("div", { class: "muted col-pad", text: "Nothing logged for this day yet. Press “Log food”, or log a preset on the Presets tab." }));
       return box;
     }
     for (const meal of [...Cal.MEALS.map((m) => m[0]), ""]) {
       const list = D.entries.filter((e) => (meal ? e.meal === meal : !Cal.MEALS.some((m) => m[0] === e.meal)));
       if (!list.length) continue;
-      // the plate, as the app marks a zone: bold name · count, a rule
-      box.append(h("div", { class: "plate" },
-        h("span", { class: "plate-name", text: Cal.mealName(meal) }),
-        h("span", { class: "plate-count", text: `· ${Math.round(Cal.sum(list, "kcal"))} kcal` }),
-        h("span", { class: "rule" })));
+      // the category name, as in a day column: bold, in the accent, over its rows
+      box.append(h("div", { class: "cat" }, h("span", { text: Cal.mealName(meal) }), h("span", { class: "cat-count muted", text: `${Math.round(Cal.sum(list, "kcal"))} kcal` })));
       box.append(...Cal.groupRows(list).map(entryRow));
     }
-    box.append(h("div", { class: "muted small total", text: `Total ${Math.round(Cal.sum(D.entries, "kcal"))} kcal · protein ${Cal.r1(Cal.sum(D.entries, "p"))} g · fat ${Cal.r1(Cal.sum(D.entries, "f"))} g · carbs ${Cal.r1(Cal.sum(D.entries, "c"))} g` }));
+    box.append(h("div", { class: "muted small total col-pad", text: `Total ${Math.round(Cal.sum(D.entries, "kcal"))} kcal · protein ${Cal.r1(Cal.sum(D.entries, "p"))} g · fat ${Cal.r1(Cal.sum(D.entries, "f"))} g · carbs ${Cal.r1(Cal.sum(D.entries, "c"))} g` }));
     return box;
   }
 

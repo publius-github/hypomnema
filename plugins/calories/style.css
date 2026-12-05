@@ -1,4 +1,4 @@
-/* Calories: only what base.css does not already give. */
+﻿/* Calories: only what base.css does not already give. */
 .stack { display: flex; flex-direction: column; gap: 1rem; }
 .center { text-align: center; }
 .strong { font-weight: 600; }
@@ -36,9 +36,6 @@
 .result:hover { background: color-mix(in srgb, var(--hy-line) 20%, transparent); }
 .result .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.tabs.sub { border-bottom: none; gap: 0.5rem; }
-.tabs.sub .tab { border: 1px solid var(--hy-line); border-radius: 999px; padding: 0.25rem 0.75rem; margin: 0; font-size: 0.8125rem; }
-.tabs.sub .tab[aria-selected="true"] { border-color: var(--hy-accent); }
 .group { margin-top: 0.5rem; }
 
 .settings-group { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -51,7 +48,6 @@ details > summary { cursor: pointer; }
 .chart { width: 100%; height: auto; }
 .chart .axis { fill: var(--hy-content-muted); font-size: 11px; }
 .bar-hit { cursor: pointer; }
-.bmi { display: inline-flex; gap: 0.25rem; align-self: flex-start; border: 1px solid currentColor; border-radius: 0.5rem; padding: 0.25rem 0.75rem; }
 
 .toast { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; align-items: center; gap: 0.75rem; background: var(--hy-surface-alt); border: 1px solid var(--hy-line); border-radius: 0.5rem; padding: 0.5rem 0.75rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
 
@@ -118,10 +114,6 @@ input.icol { text-align: right; }
 .toast { max-width: 24rem; border-radius: 0.5rem; }
 .menu > summary.btn { color: var(--hy-content); font-size: 1rem; line-height: 1rem; padding: 0.125rem 0.5rem; letter-spacing: 0.1em; }
 
-/* a zone's plate, as the app draws it: bold name · count, a rule, a fold mark, on the neutral plate */
-.plate { display: flex; align-items: center; gap: 0.375rem; width: 100%; border-radius: 0.25rem; padding: 0.125rem 0.375rem; font-weight: 700; background: color-mix(in srgb, var(--hy-line) 55%, var(--hy-surface-alt)); color: var(--hy-content); margin-top: 0.5rem; }
-.plate-count { font-weight: 400; font-variant-numeric: tabular-nums; }
-.plate .rule { flex: 1; height: 1px; background: currentColor; opacity: 0.3; align-self: center; }
 .addfood { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; border: 1px solid var(--hy-line); border-radius: 0.5rem; background: var(--hy-surface); }
 .chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .results { max-height: 12rem; }
@@ -150,3 +142,31 @@ input.icol { text-align: right; }
 .actions .btn[aria-pressed="true"]:not(.btn-primary) { border-color: var(--hy-accent); color: var(--hy-accent); }
 .daynav .menu > summary.btn { font-size: 0.75rem; line-height: 1rem; letter-spacing: 0; padding: 0.125rem 0.5rem; color: inherit; }
 .daynav .menu-pop { min-width: 10rem; }
+
+/* the Eaten block as a day column in Days: grey plate, a header, the category name in the accent */
+.diary { gap: 0; padding: 0 0.5rem 0.5rem; }
+.col-title { font-size: 1rem; line-height: 1.5rem; font-weight: 600; padding: 0.5rem 0.125rem; }
+.col-pad { padding: 0.25rem 0.125rem; }
+.cat { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.5rem 0.125rem; font-size: 0.875rem; font-weight: 700; color: var(--hy-accent); }
+.cat-count { font-weight: 400; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.diary .entry { border-bottom: 1px solid color-mix(in srgb, var(--hy-line) 40%, transparent); }
+.plist .cat { padding-top: 0.75rem; }
+.page-gap { height: 0.25rem; }
+
+/* BMI: the number, then the four bands with a mark where you stand */
+.bmi-tile { display: flex; align-items: center; gap: 1.5rem; padding: 0.75rem 1rem; border: 1px solid var(--hy-line); border-radius: 0.5rem; background: var(--hy-surface); margin-top: 0.25rem; }
+.bmi-head { display: flex; align-items: baseline; gap: 0.5rem; flex: none; }
+.bmi-num { font-size: 1.75rem; line-height: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bmi-body { flex: 1; position: relative; padding-bottom: 1.125rem; min-width: 8rem; }
+.bmi-scale { position: relative; display: flex; gap: 2px; height: 0.5rem; }
+.bmi-band { border-radius: 2px; opacity: 0.35; }
+.bmi-band.here { opacity: 1; }
+.bmi-band.under, .bmi-band.over { background: var(--hy-warn); }
+.bmi-band.normal { background: var(--hy-done); }
+.bmi-band.obese { background: var(--hy-danger); }
+.bmi-mark { position: absolute; top: -0.25rem; width: 3px; height: 1rem; margin-left: -1.5px; border-radius: 2px; background: var(--hy-content); }
+.bmi-ticks { position: absolute; left: 0; right: 0; top: 0.875rem; font-size: 0.6875rem; color: var(--hy-content-muted); }
+.bmi-ticks span { position: absolute; transform: translateX(-50%); }
+.chart .axis { font-size: 12px; }
+.sgroup-links { display: flex; align-items: baseline; gap: 0.75rem; }
+.diary .entry { padding-left: 0.5rem; padding-right: 0.25rem; }

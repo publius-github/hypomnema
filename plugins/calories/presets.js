@@ -83,7 +83,7 @@
     const out = [];
     for (const [m, label] of [...Cal.MEALS, ["", "Any meal"]]) {
       const g = items.filter((p) => (p.meal || "") === m);
-      if (g.length) out.push(h("div", { class: "plate", style: "margin-top:.75rem" }, h("span", { class: "plate-name", text: label }), h("span", { class: "rule" })), ...g.map(presetRow));
+      if (g.length) out.push(h("div", { class: "cat" }, h("span", { text: label })), ...g.map(presetRow));
     }
     return out;
   }
@@ -229,7 +229,7 @@
     const r = root();
     if (P.editingFood) return r.replaceChildren(foodEditor());
     if (P.editing) return r.replaceChildren(presetEditor());
-    const tabs = h("div", { class: "tabs sub" }, SUBTABS.map(([id, label]) => h("button", { class: "tab", role: "tab", "aria-selected": String(P.tab === id), text: label, onclick: () => { P.tab = id; P.query = ""; P.open = null; paint(); } })));
+    const tabs = h("div", { class: "seg", role: "group", "aria-label": "Kind of preset" }, SUBTABS.map(([id, label]) => h("button", { "aria-pressed": String(P.tab === id), text: label, onclick: () => { P.tab = id; P.query = ""; P.open = null; paint(); } })));
     list = h("div", { class: "plist" }, ...rows());
     r.replaceChildren(
       h("div", { class: "row" }, tabs, h("span", { class: "grow" }), h("span", { class: "muted small", text: `Logging to ${CalUI.dayLabel(App.day)}` })),

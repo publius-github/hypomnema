@@ -24,6 +24,16 @@ h1, h2, h3, p { margin: 0; }
 .btn-primary:hover:not(:disabled) { opacity: 0.9; color: #fff; border-color: transparent; }
 .btn-danger { border-color: color-mix(in srgb, var(--hy-danger, #c55) 50%, transparent); color: var(--hy-danger, #c55); }
 .btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--hy-danger, #c55) 10%, transparent); color: var(--hy-danger, #c55); border-color: color-mix(in srgb, var(--hy-danger, #c55) 50%, transparent); }
+/* one view of several on a page, as the app's Metrics and Habits period switch */
+.seg { display: inline-flex; border: 1px solid var(--hy-line, #444); border-radius: 0.375rem; overflow: hidden; }
+.seg button { font: inherit; font-size: 0.75rem; line-height: 1rem; padding: 0.25rem 0.75rem; background: none; border: none; color: var(--hy-content-muted, #888); cursor: pointer; }
+.seg button:hover { color: var(--hy-content, #ddd); }
+.seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); color: #fff; }
+/* a button wearing a status colour: green for done, blue for water */
+.btn-done, .btn-info { color: #fff; border-color: transparent; font-weight: 500; }
+.btn-done { background: color-mix(in srgb, var(--hy-done, #2a9d5c) var(--hy-fill-mix, 100%), black); }
+.btn-info { background: color-mix(in srgb, var(--hy-info, #38bdf8) var(--hy-fill-mix, 100%), black); }
+.btn-done:hover:not(:disabled), .btn-info:hover:not(:disabled) { color: #fff; border-color: transparent; opacity: 0.9; }
 .btn-sm { padding: 0.125rem 0.5rem; font-size: 0.75rem; line-height: 1rem; }
 /* the ‹ / › that steps a period, like the app's NavArrow */
 .nav-arrow { display: inline-flex; align-items: center; justify-content: center; padding: 0.125rem 0.5rem; line-height: 1; }

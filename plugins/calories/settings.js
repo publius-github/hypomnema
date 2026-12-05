@@ -4,14 +4,25 @@
 (function () {
   const { h } = CalUI;
   const S = CalStore;
-  const ST = { manualOpen: false };
+  const ST = { open: {} };
   const root = () => document.getElementById("settings");
   const kg = (n) => `${Cal.r1(n)} kg`;
   const goalOf = () => S.settings.goal;
 
-  /** A group: a bold heading over a rule, an optional action at its right, then its settings. */
-  const group = (title, action, ...kids) =>
-    h("section", { class: "sgroup" }, h("div", { class: "sgroup-head" }, h("span", { class: "sgroup-title", text: title }), action || null), ...kids);
+  /** A group, as in the app's Settings: a bold heading over a rule with "Customize" at its right.
+   *  Closed until asked for, open by itself when one of its values differs from the default
+   *  (then "reset" puts them back). `always` groups stay open and have no link. */
+  const group = (id, title, opts, build) => {
+    const keys = opts.keys || [];
+    const changed = keys.filter((k) => JSON.stringify(S.settings[k]) !== JSON.stringify(S.DEFAULTS[k])).length;
+    const open = !!opts.always || (ST.open[id] ?? changed > 0);
+    const links = [];
+    if (!opts.always && changed > 0 && keys.length) links.push(h("button", { class: "link", text: "reset", title: "Put every value in this group back to its default", onclick: CalUI.safe(async () => { for (const k of keys) S.settings[k] = JSON.parse(JSON.stringify(S.DEFAULTS[k])); await S.saveSettings(); paint(); }) }));
+    if (!opts.always) links.push(h("button", { class: "link", text: open ? "collapse" : "Customize", onclick: () => { ST.open[id] = !open; paint(); } }));
+    return h("section", { class: "sgroup" },
+      h("div", { class: "sgroup-head" }, h("span", { class: "sgroup-title", text: title }), h("span", { class: "sgroup-links" }, ...links)),
+      ...(open ? build() : []));
+  };
 
   /** One setting: its name, a hint under it, the control. */
   const setting = (label, control, hint) =>
@@ -68,7 +79,7 @@
     const splitIndex = Math.max(Cal.SPLITS.findIndex((x) => x.protein === split.protein && x.fat === split.fat), 0);
     const splitSel = CalUI.select(Cal.SPLITS.map((x, i) => [String(i), `Protein ${x.protein}% · fat ${x.fat}% · carbs ${100 - x.protein - x.fat}%`]), String(splitIndex), (v) => Object.assign(split, Cal.SPLITS[+v]));
     const drift = S.settings.wizard && S.latestWeight() && Math.abs(S.latestWeight().kg - S.settings.wizard.weight) >= 2;
-    const el = group("Work out my goal", null,
+    const el = group("goal", "Daily goal", { always: true }, () => [
       goalNow(),
       drift ? h("div", { class: "shint warn", text: `Your weight went from ${kg(S.settings.wizard.weight)} to ${kg(S.latestWeight().kg)} since the goal was calculated. Recalculate.` }) : null,
       setting("Sex", CalUI.select([["f", "Female"], ["m", "Male"]], w.male ? "m" : "f", (v) => { w.male = v === "m"; calc(); })),
@@ -76,7 +87,7 @@
       setting("Work", sel(Cal.WORK, "work")), setting("Exercise", sel(Cal.EXERCISE, "exercise")), setting("Plan", sel(Cal.PLANS, "plan")),
       setting("Protein, fat and carbs", splitSel, "how the calories are shared out"),
       out,
-      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Use as my goal", onclick: apply })));
+      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Work it out and use it", onclick: apply }))]);
     calc();
     return el;
   }
@@ -99,13 +110,11 @@
       const gr = Cal.splitGrams(S.settings.split, kcal);
       fields.p.value = gr.p; fields.f.value = gr.f; fields.c.value = gr.c;
     };
-    const toggle = h("button", { class: "link", text: ST.manualOpen ? "hide" : "customize", onclick: () => { ST.manualOpen = !ST.manualOpen; paint(); } });
-    if (!ST.manualOpen) return group("Type the numbers yourself", toggle);
-    return group("Type the numbers yourself", toggle,
+    return group("manual", "Type the numbers yourself", { noReset: true }, () => [
       setting("Calories", fields.kcal), setting("Protein, g", fields.p), setting("Fat, g", fields.f), setting("Carbs, g", fields.c),
       setting("Target weight, kg", fields.weightTarget, "optional"),
       setting("Maintenance calories", fields.maintenance, "optional; the second line in Charts"),
-      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Save goal", onclick: save }), h("button", { class: "btn", text: "Split calories into P / F / C", onclick: split })));
+      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Save goal", onclick: save }), h("button", { class: "btn", text: "Split calories into P / F / C", onclick: split }))]);
   }
 
   // ---- preferences ----------------------------------------------------------------------
@@ -126,15 +135,15 @@
   function coachGroup() {
     const s = S.settings;
     const sample = ((window.CalCoach.en[s.coach] || {}).ok || [])[0] || "";
-    return group("Coach", null,
-      setting("Voice", choice([["off", "Off"], ["gentle", "Gentle"], ["snarky", "Snarky"], ["brutal", "Brutal"]], s.coach, (v) => (s.coach = v)), sample ? `A line under the day's numbers that reacts to your pace. For example: “${sample}”` : "No line under the day's numbers."));
+    return group("coach", "Coach", { keys: ["coach"] }, () => [
+      setting("Voice", choice([["off", "Off"], ["gentle", "Gentle"], ["snarky", "Snarky"], ["brutal", "Brutal"]], s.coach, (v) => (s.coach = v)), sample ? `A line under the day's numbers that reacts to your pace. For example: “${sample}”` : "No line under the day's numbers.")]);
   }
 
   function partsGroup() {
     const s = S.settings;
     const evening = 100 - s.shares.morning - s.shares.day;
     const preview = h("div", { class: "parts-preview" }, Cal.PARTS.map(([p, label]) => h("div", { class: "pp", style: `flex:${Cal.shareOf(s.shares, p)}`, text: `${label} ${Math.round(Cal.shareOf(s.shares, p) * 100)}%` })));
-    return group("Day parts", null,
+    return group("parts", "Day parts", { keys: ["shares", "bounds", "amber"] }, () => [
       h("div", { class: "shint", text: "The day's calories are split into three budgets. What is left of a finished part moves to the next one." }),
       preview,
       setting("Morning share, %", pref(() => s.shares.morning, (v) => (s.shares = Cal.sanitizeShares(v, s.shares.day)), 10, 60)),
@@ -142,23 +151,23 @@
       setting("Evening share, %", h("div", { class: "input static", text: String(evening) }), "what is left of the two above"),
       setting("Morning ends at", timeField("morningEnd")),
       setting("Day ends at", timeField("dayEnd")),
-      setting("Slack before a part turns amber, %", pref(() => s.amber, (v) => (s.amber = v), 0, 100), "how far past its budget a part may go and still read green"));
+      setting("Slack before a part turns amber, %", pref(() => s.amber, (v) => (s.amber = v), 0, 100), "how far past its budget a part may go and still read green")]);
   }
 
   function limitsGroup() {
     const s = S.settings;
-    return group("Limits", null,
+    return group("limits", "Limits", { keys: ["tol"] }, () => [
       setting("Protein, % over the target", pref(() => s.tol.p, (v) => (s.tol.p = v), 0, 100), "past this the bar turns amber"),
       setting("Fat, % over the target", pref(() => s.tol.f, (v) => (s.tol.f = v), 0, 100)),
-      setting("Carbs, % over the target", pref(() => s.tol.c, (v) => (s.tol.c = v), 0, 100)));
+      setting("Carbs, % over the target", pref(() => s.tol.c, (v) => (s.tol.c = v), 0, 100))]);
   }
 
   function waterGroup() {
     const s = S.settings;
-    return group("Water and body", null,
+    return group("water", "Water and body", { keys: ["water", "athletic"] }, () => [
       setting("Water per kg of weight, ml", pref(() => s.water.mlPerKg, (v) => (s.water.mlPerKg = v), 15, 60), "15 to 60; the daily water target is this times your weight"),
       setting("Share of water that comes from food, %", pref(() => s.water.food, (v) => (s.water.food = v), 0, 50), "taken off the target"),
-      setting("BMI bands", choice([["0", "Standard"], ["1", "Athletic (wider)"]], s.athletic ? "1" : "0", (v) => (s.athletic = v === "1")), "athletic bands call a muscular build overweight later"));
+      setting("BMI bands", choice([["0", "Standard"], ["1", "Athletic (wider)"]], s.athletic ? "1" : "0", (v) => (s.athletic = v === "1")), "athletic bands call a muscular build overweight later")]);
   }
 
   function paint() {
