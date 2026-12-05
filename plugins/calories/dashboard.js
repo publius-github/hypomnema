@@ -5,7 +5,7 @@
   const { h } = CalUI;
   const S = CalStore;
   const App = window.CalApp;
-  const D = { entries: [], phrase: null, meal: null, food: null, panel: null, folded: new Set() };
+  const D = { entries: [], phrase: null, meal: null, food: null, panel: null };
 
   const root = () => document.getElementById("dashboard");
   const goalOf = () => S.settings.goal;
@@ -51,7 +51,8 @@
     return h("div", { class: "row daynav" },
       h("div", { class: "row tight-gap" }, arrow(-1, "Previous day"), arrow(1, "Next day"), pick),
       h("div", { class: "daytitle grow", text: CalUI.dayLabel(App.day) }),
-      App.day !== Cal.today() ? h("button", { class: "btn btn-sm", text: "Back to today", onclick: () => App.setDay(Cal.today()) }) : null);
+      App.day !== Cal.today() ? h("button", { class: "btn btn-sm", text: "Back to today", onclick: () => App.setDay(Cal.today()) }) : null,
+      copyMenu());
   }
 
   // ---- first run ----------------------------------------------------------------------
@@ -300,7 +301,7 @@
   // ---- the diary ---------------------------------------------------------------------------
   function diary() {
     const box = h("div", { class: "card diary" });
-    box.append(h("div", { class: "row" }, h("h3", { class: "title grow", text: "Eaten" }), copyButton(null)));
+    box.append(h("h3", { class: "title", text: "Eaten" }));
     if (!D.entries.length) {
       box.append(h("div", { class: "muted", text: "Nothing logged for this day yet. Press “Log food”, or log a preset on the Presets tab." }));
       return box;
@@ -308,36 +309,33 @@
     for (const meal of [...Cal.MEALS.map((m) => m[0]), ""]) {
       const list = D.entries.filter((e) => (meal ? e.meal === meal : !Cal.MEALS.some((m) => m[0] === e.meal)));
       if (!list.length) continue;
-      const folded = D.folded.has(meal);
-      const toggle = () => { folded ? D.folded.delete(meal) : D.folded.add(meal); paint(); };
-      // the plate, as the app marks a zone: bold name · count, a rule, a fold mark
-      box.append(h("div", { class: "plate", title: folded ? "Show the meal" : "Fold the meal" },
-        h("span", { class: "plate-name", text: Cal.mealName(meal), onclick: toggle }),
-        h("span", { class: "plate-count", text: `· ${Math.round(Cal.sum(list, "kcal"))} kcal`, onclick: toggle }),
-        h("span", { class: "rule", onclick: toggle }),
-        meal ? copyButton(meal) : null,
-        h("button", { class: "plate-fold", "aria-label": folded ? "Show the meal" : "Fold the meal", text: folded ? "▸" : "▾", onclick: toggle })));
-      if (!folded) box.append(...Cal.groupRows(list).map(entryRow));
+      // the plate, as the app marks a zone: bold name · count, a rule
+      box.append(h("div", { class: "plate" },
+        h("span", { class: "plate-name", text: Cal.mealName(meal) }),
+        h("span", { class: "plate-count", text: `· ${Math.round(Cal.sum(list, "kcal"))} kcal` }),
+        h("span", { class: "rule" })));
+      box.append(...Cal.groupRows(list).map(entryRow));
     }
     box.append(h("div", { class: "muted small total", text: `Total ${Math.round(Cal.sum(D.entries, "kcal"))} kcal · protein ${Cal.r1(Cal.sum(D.entries, "p"))} g · fat ${Cal.r1(Cal.sum(D.entries, "f"))} g · carbs ${Cal.r1(Cal.sum(D.entries, "c"))} g` }));
     return box;
   }
 
-  function copyButton(meal) {
+  /** "Copy from yesterday ▾": the whole day, or one meal of it. */
+  function copyMenu() {
     const from = Cal.shift(App.day, -1);
-    return h("button", {
-      class: "btn btn-sm", text: meal ? "Copy from yesterday" : "Copy day from yesterday",
-      title: `Adds ${meal ? Cal.mealName(meal).toLowerCase() : "everything"} of ${CalUI.dayLabel(from)} to this day`,
-      onclick: CalUI.safe(async () => {
-        const src = (await S.readDay(from)).filter((e) => !meal || e.meal === meal);
-        if (!src.length) return CalUI.toast("Nothing to copy from yesterday");
-        const shift = Cal.epochDay(App.day) - Cal.epochDay(from);
-        const copies = src.map((e) => ({ ...e, id: S.newId(), at: (e.at || 0) + shift * 86400000 }));
-        const before = D.entries.slice();
-        await App.addEntries(App.day, copies);
-        CalUI.toast(`Copied ${copies.length} entries`, "Undo", async () => { D.entries = before; await save(); paint(); });
-      }),
+    const copy = (meal) => CalUI.safe(async () => {
+      const src = (await S.readDay(from)).filter((e) => !meal || e.meal === meal);
+      if (!src.length) return CalUI.toast("Nothing to copy from yesterday");
+      const shift = Cal.epochDay(App.day) - Cal.epochDay(from);
+      const copies = src.map((e) => ({ ...e, id: S.newId(), at: (e.at || 0) + shift * 86400000 }));
+      const before = D.entries.slice();
+      await App.addEntries(App.day, copies);
+      CalUI.toast(`Copied ${copies.length} entries`, "Undo", async () => { D.entries = before; await save(); paint(); });
     });
+    const item = (label, meal) => h("button", { class: "menu-item", text: label, onclick: (e) => { e.target.closest("details").removeAttribute("open"); copy(meal)(); } });
+    const pop = h("div", { class: "menu-pop" }, item("Whole day", null), ...Cal.MEALS.map((m) => item(Cal.mealName(m[0]), m[0])));
+    return h("details", { class: "menu", title: `Adds yesterday's entries (${CalUI.dayLabel(from)}) to this day` },
+      h("summary", { class: "btn btn-sm", text: "Copy from yesterday ▾" }), pop);
   }
 
   function removeButton(row) {
