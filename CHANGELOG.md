@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.3 - 2026-12-05
+
+- The Calories plugin is rebuilt around three sections, taken from the Diaita app and drawn in Hypomnema's own style (a centered column like the Tracker, the app's buttons and fields). Dashboard: the day's calories against your goal, the morning/day/evening budgets (what is left of a finished part moves to the next), protein/fat/carbs and water bars, fiber/sugar/salt, weight, a coach line (off, gentle, snarky or brutal; English and Russian), and the day's diary grouped by meal, with undo and copying from yesterday. A goal can be worked out from your body stats and plan, or typed in. Presets: about forty ready dishes (log what you weighed on the plate), your own presets, and a base of about 370 foods you can edit. Charts: calories per day against the goal and maintenance lines for 7 days to a year, and the weight line with its weekly trend, the date it reaches the target and BMI. Data from the earlier version is still read. Desktop only.
+- Plugins can load `/_sdk/base.css` to get the app's buttons, fields, tabs and cards at the app's sizes.
+
 ## 0.154.2 - 2026-12-05
 
 - Calories plugin: foods now carry protein, fat and carbs per 100 g (the starting base has them, and a day shows its totals under the calorie sum). What you eat goes into Breakfast, Lunch, Dinner or Snack, chosen above the food search (it starts on the one that fits the time of day), and the day lists each meal with its own subtotal. A food in the base can be edited in place, the amount of a logged item can be changed right in the list, and a list of foods pasted as `name; kcal; protein; fat; carbs; portion` lines can be imported at once. Days logged by the first version still show, under Other.
