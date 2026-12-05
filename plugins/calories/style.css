@@ -2,13 +2,14 @@ body { max-width: 760px; margin: 0 auto; }
 h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--hy-content-muted); margin: 20px 0 6px; }
 .muted { color: var(--hy-content-muted); font-size: 0.85rem; }
 .error { color: var(--hy-danger); min-height: 1em; }
-input, button {
+input, button, textarea {
   font: inherit; color: inherit; background: var(--hy-surface-alt);
   border: 1px solid var(--hy-line); border-radius: 6px; padding: 5px 8px;
 }
 button { cursor: pointer; }
 button:hover { border-color: var(--hy-accent); }
-input:focus, button:focus-visible { outline: 2px solid var(--hy-accent); outline-offset: 0; }
+button[hidden] { display: none; }
+input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--hy-accent); outline-offset: 0; }
 .daynav { display: flex; gap: 6px; align-items: center; margin-bottom: 12px; }
 .total { display: flex; gap: 8px; align-items: baseline; }
 .big { font-size: 2rem; font-weight: 600; }
@@ -16,6 +17,10 @@ input:focus, button:focus-visible { outline: 2px solid var(--hy-accent); outline
 .bar { height: 8px; border-radius: 4px; background: var(--hy-surface-alt); border: 1px solid var(--hy-line); margin: 8px 0 4px; overflow: hidden; }
 #fill { height: 100%; width: 0; background: var(--hy-accent); }
 #fill.over { background: var(--hy-warn); }
+.macros { display: flex; gap: 16px; margin-top: 6px; font-size: 0.9rem; }
+.macros span b { font-weight: 600; }
+.meals { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.meals button[aria-pressed="true"] { border-color: var(--hy-accent); color: var(--hy-accent); background: transparent; }
 #query { width: 100%; box-sizing: border-box; }
 .rows { list-style: none; margin: 6px 0 0; padding: 0; }
 .rows li { display: flex; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--hy-line); }
@@ -23,7 +28,11 @@ input:focus, button:focus-visible { outline: 2px solid var(--hy-accent); outline
 .rows .kcal { width: 4.5em; text-align: right; color: var(--hy-content-muted); }
 .rows input { width: 4.5em; }
 .rows .x { border: none; background: none; color: var(--hy-content-muted); }
+.rows .edit { border: none; background: none; color: var(--hy-accent); }
 .empty { color: var(--hy-content-muted); border: none !important; }
+.meal { margin-top: 10px; }
+.meal-head { display: flex; justify-content: space-between; font-weight: 600; font-size: 0.9rem; }
+.meal-head .muted { font-weight: 400; }
 #chart { width: 100%; height: auto; }
 #chart .bar-d { fill: var(--hy-accent); cursor: pointer; }
 #chart .bar-d.over { fill: var(--hy-warn); }
@@ -33,4 +42,7 @@ input:focus, button:focus-visible { outline: 2px solid var(--hy-accent); outline
 details { margin-top: 20px; }
 summary { cursor: pointer; color: var(--hy-content-muted); }
 #newfood { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-#newfood input { flex: 1; min-width: 7em; }
+#newfood input { flex: 1; min-width: 5.5em; }
+#newfood #nf-name { flex: 3; min-width: 10em; }
+textarea { width: 100%; box-sizing: border-box; }
+.row { display: flex; gap: 10px; align-items: center; margin-top: 6px; }

@@ -21,17 +21,19 @@
       </div>
       <div class="bar"><div id="fill"></div></div>
       <div id="left" class="muted"></div>
+      <div id="macros" class="macros"></div>
     </header>
 
     <section>
-      <h2>Add</h2>
+      <h2>Add to</h2>
+      <div id="meals" class="meals" role="group" aria-label="Meal"></div>
       <input id="query" type="search" placeholder="Find a food..." autocomplete="off" />
       <ul id="results" class="rows"></ul>
     </section>
 
     <section>
       <h2>Eaten</h2>
-      <ul id="log" class="rows"></ul>
+      <div id="log"></div>
     </section>
 
     <section>
@@ -41,14 +43,30 @@
 
     <details id="foods">
       <summary>Food base (<span id="count"></span>)</summary>
+      <p class="muted">Per 100 g. The same name replaces a food.</p>
       <!-- not a <form>: the sandbox has no allow-forms, a submit never happens -->
       <div id="newfood">
-        <input id="nf-name" placeholder="Name" />
-        <input id="nf-kcal" type="number" min="0" step="any" placeholder="kcal / 100 g" />
-        <input id="nf-portion" type="number" min="1" step="any" placeholder="portion, g" />
+        <input id="nf-name" placeholder="Name" aria-label="Name" />
+        <input id="nf-kcal" type="number" min="0" step="any" placeholder="kcal" aria-label="kcal per 100 g" />
+        <input id="nf-p" type="number" min="0" step="any" placeholder="protein" aria-label="Protein per 100 g" />
+        <input id="nf-f" type="number" min="0" step="any" placeholder="fat" aria-label="Fat per 100 g" />
+        <input id="nf-c" type="number" min="0" step="any" placeholder="carbs" aria-label="Carbs per 100 g" />
+        <input id="nf-portion" type="number" min="1" step="any" placeholder="portion, g" aria-label="Portion, g" />
         <button id="nf-add">Add food</button>
+        <button id="nf-cancel" hidden>Cancel</button>
       </div>
       <ul id="base" class="rows"></ul>
+    </details>
+
+    <details id="import">
+      <summary>Import foods from a list</summary>
+      <p class="muted">
+        One food per line, separated by <code>;</code> or a tab, per 100 g:
+        <code>name; kcal; protein; fat; carbs; portion</code>. Only name and
+        kcal are needed, portion defaults to 100 g.
+      </p>
+      <textarea id="import-text" rows="6" placeholder="Pelmeni; 275; 11; 12; 29; 200"></textarea>
+      <div class="row"><button id="import-go">Import</button><span id="import-result" class="muted"></span></div>
     </details>
 
     <p id="error" class="error"></p>

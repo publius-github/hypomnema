@@ -2,13 +2,21 @@
 // Calories, proof of concept. Everything is kept as JSON in the plugin's
 // own folder of the vault:
 //   foods.json       the food base: one food per line (so two devices'
-//                    edits merge line by line), kcal per 100 g
+//                    edits merge line by line); kcal, protein p, fat f and
+//                    carbs c per 100 g, and the default portion in grams
 //   settings.json    { "limit": 2200 }
-//   log/<date>.json  what was eaten that day, one entry per line; the
-//                    kcal of an entry is a snapshot, so changing a food
-//                    later never rewrites a past day
+//   log/<date>.json  what was eaten that day, one entry per line, with the
+//                    meal; its kcal and p/f/c are a snapshot, so changing a
+//                    food later never rewrites a past day
 const store = hypomnema.storage;
 const $ = (id) => document.getElementById(id);
+
+const MEALS = [
+  ["breakfast", "Breakfast"],
+  ["lunch", "Lunch"],
+  ["dinner", "Dinner"],
+  ["snack", "Snack"],
+];
 
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -16,23 +24,46 @@ const shift = (day, n) => {
   const [y, m, d] = day.split("-").map(Number);
   return iso(new Date(y, m - 1, d + n));
 };
+const r1 = (n) => Math.round(n * 10) / 10;
+const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+/** A typed number, "," allowed as the decimal mark; NaN when empty. */
+const typed = (s) => (String(s).trim() === "" ? NaN : Number(String(s).trim().replace(",", ".")));
+
+function defaultMeal() {
+  const h = new Date().getHours();
+  return h < 11 ? "breakfast" : h < 16 ? "lunch" : h < 21 ? "dinner" : "snack";
+}
 
 const state = {
   foods: [],
   foodsBroken: false,
   limit: 2200,
   day: iso(new Date()),
+  meal: defaultMeal(),
   entries: [],
+  editing: null, // name of the food the form is editing
   totals: {}, // date -> kcal, the last 30 days (the chart)
   usage: {}, // food name -> times eaten in them (what the list offers first)
 };
 
-const sum = (entries) => entries.reduce((n, e) => n + e.kcal, 0);
-const kcalOf = (food, grams) => Math.round((food.kcal * grams) / 100);
+const kcalSum = (entries) => entries.reduce((n, e) => n + num(e.kcal), 0);
 const lines = (items) => "[\n" + items.map((i) => JSON.stringify(i)).join(",\n") + "\n]\n";
 
+function entryOf(food, grams, meal) {
+  const k = grams / 100;
+  return {
+    name: food.name,
+    grams,
+    kcal: Math.round(num(food.kcal) * k),
+    p: r1(num(food.p) * k),
+    f: r1(num(food.f) * k),
+    c: r1(num(food.c) * k),
+    meal,
+  };
+}
+
 function showError(e) {
-  $("error").textContent = e ? (e.message || String(e)) : "";
+  $("error").textContent = e ? e.message || String(e) : "";
 }
 
 /** The parsed file, `fallback` when there is none. A file that is there
@@ -71,18 +102,18 @@ async function loadFoods() {
 }
 
 async function saveFoods() {
-  if (state.foodsBroken) return;
+  if (state.foodsBroken) throw new Error("foods.json is broken: fix or delete it in the vault first");
   state.foods.sort((a, b) => a.name.localeCompare(b.name));
   await store.write("foods.json", lines(state.foods));
 }
 
 async function loadDay() {
   state.entries = await readJson(`log/${state.day}.json`, []);
-  state.totals[state.day] = sum(state.entries);
+  state.totals[state.day] = kcalSum(state.entries);
 }
 
 async function saveDay() {
-  state.totals[state.day] = sum(state.entries);
+  state.totals[state.day] = kcalSum(state.entries);
   await store.write(`log/${state.day}.json`, lines(state.entries));
 }
 
@@ -96,7 +127,7 @@ async function loadHistory() {
     days.map(async (d) => {
       try {
         const entries = await readJson(`log/${d}.json`, []);
-        state.totals[d] = sum(entries);
+        state.totals[d] = kcalSum(entries);
         for (const e of entries) state.usage[e.name] = (state.usage[e.name] || 0) + 1;
       } catch (e) {
         showError(e);
@@ -108,7 +139,7 @@ async function loadHistory() {
 // ---- screens ----
 
 function renderTotal() {
-  const total = sum(state.entries);
+  const total = kcalSum(state.entries);
   $("sum").textContent = Math.round(total);
   const ratio = state.limit > 0 ? total / state.limit : 0;
   $("fill").style.width = `${Math.min(100, ratio * 100)}%`;
@@ -118,32 +149,83 @@ function renderTotal() {
     state.limit <= 0 ? "" : diff >= 0 ? `${diff} kcal left` : `${-diff} kcal over the limit`;
   $("date").value = state.day;
   if (document.activeElement !== $("limit")) $("limit").value = state.limit;
+  const macros = $("macros");
+  macros.replaceChildren();
+  for (const [key, label] of [["p", "Protein"], ["f", "Fat"], ["c", "Carbs"]]) {
+    const grams = state.entries.reduce((n, e) => n + num(e[key]), 0);
+    macros.append(el("span", {}, `${label} `, el("b", { textContent: r1(grams) }), " g"));
+  }
+}
+
+function renderMeals() {
+  const box = $("meals");
+  box.replaceChildren();
+  for (const [key, label] of MEALS) {
+    box.append(
+      el("button", {
+        textContent: label,
+        onclick: () => {
+          state.meal = key;
+          renderMeals();
+          $("query").focus();
+        },
+      }),
+    );
+    box.lastChild.setAttribute("aria-pressed", String(state.meal === key));
+  }
+}
+
+function logRow(entry, index) {
+  const grams = el("input", {
+    type: "number",
+    min: "1",
+    step: "any",
+    value: entry.grams,
+    ariaLabel: `Grams of ${entry.name}`,
+  });
+  grams.addEventListener("change", () => resizeEntry(index, Number(grams.value)));
+  return el(
+    "li",
+    {},
+    el("span", { className: "name", textContent: entry.name, title: entry.name }),
+    grams,
+    el("span", { className: "muted", textContent: "g" }),
+    el("span", { className: "kcal", textContent: `${entry.kcal} kcal` }),
+    el("button", {
+      className: "x",
+      textContent: "✕",
+      title: "Remove",
+      ariaLabel: `Remove ${entry.name}`,
+      onclick: () => removeEntry(index),
+    }),
+  );
 }
 
 function renderLog() {
-  const list = $("log");
-  list.replaceChildren();
+  const box = $("log");
+  box.replaceChildren();
   if (state.entries.length === 0) {
-    list.append(el("li", { className: "empty", textContent: "Nothing yet for this day." }));
+    box.append(el("p", { className: "muted", textContent: "Nothing yet for this day." }));
+    return;
   }
-  state.entries.forEach((entry, i) => {
-    list.append(
+  const groups = [...MEALS, ["other", "Other"]];
+  for (const [key, label] of groups) {
+    const rows = [];
+    state.entries.forEach((entry, i) => {
+      const known = MEALS.some(([m]) => m === entry.meal);
+      if ((known ? entry.meal : "other") === key) rows.push([entry, i]);
+    });
+    if (rows.length === 0) continue;
+    const total = rows.reduce((n, [e]) => n + num(e.kcal), 0);
+    box.append(
       el(
-        "li",
-        {},
-        el("span", { className: "name", textContent: entry.name, title: entry.name }),
-        el("span", { className: "muted", textContent: `${entry.grams} g` }),
-        el("span", { className: "kcal", textContent: `${entry.kcal} kcal` }),
-        el("button", {
-          className: "x",
-          textContent: "✕",
-          title: "Remove",
-          ariaLabel: `Remove ${entry.name}`,
-          onclick: () => removeEntry(i),
-        }),
+        "div",
+        { className: "meal" },
+        el("div", { className: "meal-head" }, label, el("span", { className: "muted", textContent: `${Math.round(total)} kcal` })),
+        el("ul", { className: "rows" }, ...rows.map(([entry, i]) => logRow(entry, i))),
       ),
     );
-  });
+  }
 }
 
 function matches() {
@@ -179,10 +261,13 @@ function renderResults() {
       value: food.portion,
       ariaLabel: `Grams of ${food.name}`,
     });
-    const preview = el("span", { className: "kcal", textContent: `${kcalOf(food, food.portion)} kcal` });
+    const preview = el("span", {
+      className: "kcal",
+      textContent: `${Math.round((num(food.kcal) * num(food.portion)) / 100)} kcal`,
+    });
     const add = () => addEntry(food, Number(grams.value));
     grams.addEventListener("input", () => {
-      preview.textContent = `${kcalOf(food, Number(grams.value) || 0)} kcal`;
+      preview.textContent = `${Math.round((num(food.kcal) * num(grams.value)) / 100)} kcal`;
     });
     grams.addEventListener("keydown", (e) => {
       if (e.key === "Enter") add();
@@ -196,23 +281,32 @@ function renderResults() {
         grams,
         el("span", { className: "muted", textContent: "g" }),
         preview,
-        el("button", { textContent: "+", title: "Add to this day", ariaLabel: `Add ${food.name}`, onclick: add }),
+        el("button", { textContent: "+", title: `Add to ${mealLabel()}`, ariaLabel: `Add ${food.name}`, onclick: add }),
       ),
     );
   }
 }
+
+const mealLabel = () => MEALS.find(([k]) => k === state.meal)[1].toLowerCase();
 
 function renderBase() {
   $("count").textContent = state.foods.length;
   const list = $("base");
   list.replaceChildren();
   for (const food of state.foods) {
+    const detail = `${food.kcal} kcal · P ${num(food.p)} F ${num(food.f)} C ${num(food.c)} · ${food.portion} g`;
     list.append(
       el(
         "li",
         {},
         el("span", { className: "name", textContent: food.name, title: food.name }),
-        el("span", { className: "muted", textContent: `${food.kcal} kcal/100 g, portion ${food.portion} g` }),
+        el("span", { className: "muted", textContent: detail }),
+        el("button", {
+          className: "edit",
+          textContent: "Edit",
+          ariaLabel: `Edit ${food.name}`,
+          onclick: () => editFood(food),
+        }),
         el("button", {
           className: "x",
           textContent: "✕",
@@ -223,6 +317,8 @@ function renderBase() {
       ),
     );
   }
+  $("nf-add").textContent = state.editing ? "Save" : "Add food";
+  $("nf-cancel").hidden = !state.editing;
 }
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -272,6 +368,7 @@ function renderChart() {
 
 function renderAll() {
   renderTotal();
+  renderMeals();
   renderLog();
   renderResults();
   renderBase();
@@ -292,12 +389,30 @@ async function guarded(action) {
 function addEntry(food, grams) {
   if (!(grams > 0)) return;
   return guarded(async () => {
-    state.entries.push({ name: food.name, grams, kcal: kcalOf(food, grams) });
+    state.entries.push(entryOf(food, grams, state.meal));
     state.usage[food.name] = (state.usage[food.name] || 0) + 1;
     await saveDay();
     $("query").value = "";
     renderAll();
     $("query").focus();
+  });
+}
+
+function resizeEntry(index, grams) {
+  return guarded(async () => {
+    const entry = state.entries[index];
+    if (grams > 0 && grams !== entry.grams) {
+      const k = grams / entry.grams;
+      Object.assign(entry, {
+        grams,
+        kcal: Math.round(num(entry.kcal) * k),
+        p: r1(num(entry.p) * k),
+        f: r1(num(entry.f) * k),
+        c: r1(num(entry.c) * k),
+      });
+      await saveDay();
+    }
+    renderAll();
   });
 }
 
@@ -320,31 +435,92 @@ function openDay(day) {
 function removeFood(name) {
   return guarded(async () => {
     state.foods = state.foods.filter((f) => f.name !== name);
+    if (state.editing === name) clearForm();
     await saveFoods();
     renderAll();
   });
 }
 
+const FIELDS = ["nf-name", "nf-kcal", "nf-p", "nf-f", "nf-c", "nf-portion"];
+
+function clearForm() {
+  state.editing = null;
+  for (const id of FIELDS) $(id).value = "";
+}
+
+function editFood(food) {
+  state.editing = food.name;
+  $("nf-name").value = food.name;
+  $("nf-kcal").value = food.kcal;
+  $("nf-p").value = num(food.p);
+  $("nf-f").value = num(food.f);
+  $("nf-c").value = num(food.c);
+  $("nf-portion").value = food.portion;
+  $("foods").open = true;
+  renderBase();
+  $("nf-name").focus();
+}
+
 function addFood() {
   const name = $("nf-name").value.trim();
-  const kcal = Number($("nf-kcal").value);
-  const portion = Number($("nf-portion").value);
-  if (!name || !(kcal >= 0) || !(portion > 0)) return;
+  const kcal = typed($("nf-kcal").value);
+  const portion = typed($("nf-portion").value);
+  if (!name || !(kcal >= 0) || !(portion > 0)) {
+    showError(new Error("A food needs a name, kcal per 100 g and a portion."));
+    return;
+  }
+  const macro = (id) => {
+    const v = typed($(id).value);
+    return v >= 0 ? v : 0;
+  };
   guarded(async () => {
-    // the same name replaces the food: that is how one is edited
-    state.foods = state.foods.filter((f) => f.name.toLowerCase() !== name.toLowerCase());
-    state.foods.push({ name, kcal, portion });
+    const same = (n) => n.toLowerCase() === name.toLowerCase();
+    // the same name replaces the food, and so does the one being edited
+    state.foods = state.foods.filter((f) => !same(f.name) && f.name !== state.editing);
+    state.foods.push({ name, kcal, p: macro("nf-p"), f: macro("nf-f"), c: macro("nf-c"), portion });
     await saveFoods();
-    for (const id of ["nf-name", "nf-kcal", "nf-portion"]) $(id).value = "";
+    clearForm();
+    renderAll();
+  });
+}
+
+/** `name; kcal; protein; fat; carbs; portion` per line. */
+function importFoods() {
+  const text = $("import-text").value;
+  const found = [];
+  let skipped = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    if (!raw.trim()) continue;
+    const [name, kcal, p, f, c, portion] = raw.split(/;|\t/).map((s) => s.trim());
+    const k = typed(kcal ?? "");
+    if (!name || !(k >= 0)) {
+      skipped += 1;
+      continue;
+    }
+    const m = (v) => (typed(v ?? "") >= 0 ? typed(v) : 0);
+    found.push({ name, kcal: k, p: m(p), f: m(f), c: m(c), portion: typed(portion ?? "") > 0 ? typed(portion) : 100 });
+  }
+  guarded(async () => {
+    for (const food of found) {
+      state.foods = state.foods.filter((x) => x.name.toLowerCase() !== food.name.toLowerCase());
+      state.foods.push(food);
+    }
+    if (found.length > 0) await saveFoods();
+    $("import-result").textContent = `${found.length} imported${skipped ? `, ${skipped} skipped` : ""}.`;
+    if (found.length > 0) $("import-text").value = "";
     renderAll();
   });
 }
 
 $("nf-add").addEventListener("click", addFood);
-for (const id of ["nf-name", "nf-kcal", "nf-portion"]) {
+$("nf-cancel").addEventListener("click", () => {
+  clearForm();
+  renderBase();
+});
+for (const id of FIELDS) {
   $(id).addEventListener("keydown", (e) => e.key === "Enter" && addFood());
 }
-
+$("import-go").addEventListener("click", importFoods);
 $("query").addEventListener("input", renderResults);
 $("prev").addEventListener("click", () => openDay(shift(state.day, -1)));
 $("next").addEventListener("click", () => openDay(shift(state.day, 1)));
