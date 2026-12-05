@@ -5,7 +5,7 @@
   const { h } = CalUI;
   const S = CalStore;
   const App = window.CalApp;
-  const D = { entries: [], phrase: null, meal: null, food: null, addOpen: false, folded: new Set() };
+  const D = { entries: [], phrase: null, meal: null, food: null, panel: null, folded: new Set() };
 
   const root = () => document.getElementById("dashboard");
   const goalOf = () => S.settings.goal;
@@ -65,7 +65,7 @@
     return h("div", { class: "card" },
       h("h3", { class: "title", text: "Get started" }),
       step(!!goal, "Set a daily goal", h("button", { class: "btn btn-primary btn-sm", text: "Set goal", onclick: () => App.show("settings") })),
-      step(S.weights.length > 0, "Log your weight (the water target and BMI use it)", h("button", { class: "btn btn-sm", text: "Log weight", onclick: () => { const i = document.getElementById("weight-input"); if (i) { i.focus(); i.select(); } } })),
+      step(S.weights.length > 0, "Log your weight (the water target and BMI use it)", h("button", { class: "btn btn-sm", text: "Log weight", onclick: () => { D.panel = "weight"; paint(); } })),
       step(D.entries.length > 0, "Add what you ate", h("button", { class: "btn btn-sm", text: "Search foods", onclick: () => openAdd() })));
   }
 
@@ -84,29 +84,41 @@
       h("span", { class: "small macro-fig " + (figClass || "muted"), text: figure }));
   }
 
+  /** The round progress, as on Diaita's home card: it fills round and says the percent. */
+  function ring(progress, color, percent) {
+    const r = 34;
+    const c = 2 * Math.PI * r;
+    const text = CalUI.svg("text", { x: 42, y: 47, "text-anchor": "middle", class: "ring-text" });
+    text.textContent = `${percent}%`;
+    return CalUI.svg("svg", { viewBox: "0 0 84 84", width: 84, height: 84, class: "ring", role: "img", "aria-label": `${percent}% of the day's goal` },
+      CalUI.svg("circle", { cx: 42, cy: 42, r, fill: "none", stroke: "var(--hy-line)", "stroke-width": 8 }),
+      CalUI.svg("circle", { cx: 42, cy: 42, r, fill: "none", stroke: color, "stroke-width": 8, "stroke-linecap": "round", "stroke-dasharray": `${c * Math.min(Math.max(progress, 0), 1)} ${c}`, transform: "rotate(-90 42 42)" }),
+      text);
+  }
+
   function summary() {
     const goal = goalOf();
     const total = Cal.sum(D.entries, "kcal");
-    const card = h("div", { class: "card" });
+    const card = h("div", { class: "card summary-card" });
+    const left = goal ? Math.round(goal.kcal - total) : 0;
+    const band = goal ? Cal.calorieOverBand(total, goal.kcal, goal.maintenance) : "within";
+    const t = tone(band);
+
+    // top: calories, fiber / sugar / salt, weight on the left; the round progress on the right
+    const headline = h("div", { class: "row headline" },
+      h("span", { class: "big " + t, text: String(Math.round(total)) }),
+      h("span", { class: "muted", text: goal ? `/ ${goal.kcal} kcal` : "kcal eaten" }),
+      goal ? h("span", { class: "small " + (t || "muted"), text: left >= 0 ? `${left} left` : `${-left} over` }) : null);
+    const lines = h("div", { class: "top-left" }, headline, microLine(), weightLine());
+    card.append(h("div", { class: "top" }, lines, goal ? ring(total / goal.kcal, CalUI.color(t), Math.round((total / goal.kcal) * 100)) : null));
     if (!goal) {
-      card.append(h("div", { class: "row headline" }, h("span", { class: "big", text: String(Math.round(total)) }), h("span", { class: "muted", text: "kcal eaten" })), h("div", { class: "muted", text: "Set a daily goal to see what is left, the day-part budgets and the macro bars." }));
-      card.append(footer());
+      card.append(h("div", { class: "muted", text: "Set a daily goal in Settings to see the round progress, the day-part budgets and the macro bars." }));
       return card;
     }
+
+    // morning / day / evening
     const today = App.day === Cal.today();
     const now = Cal.minuteOfDay(new Date());
-    const band = Cal.calorieOverBand(total, goal.kcal, goal.maintenance);
-    const left = Math.round(goal.kcal - total);
-    const t = tone(band);
-    card.append(
-      h("div", { class: "row headline" },
-        h("span", { class: "big " + t, text: String(Math.round(total)) }),
-        h("span", { class: "muted", text: `/ ${goal.kcal} kcal` }),
-        h("span", { class: "grow" }),
-        h("span", { class: t, text: left >= 0 ? `${left} kcal left` : `${-left} kcal over` })),
-      CalUI.bar(total / goal.kcal, CalUI.color(t)));
-
-    // morning / day / evening budgets
     const parts = partTotals(D.entries);
     const budgets = Cal.dayPartBudgets(goal.kcal, S.settings.shares, parts, today ? now : 24 * 60, S.settings.bounds, today);
     const currentPart = today ? Cal.partNow(now, S.settings.bounds) : null;
@@ -123,14 +135,15 @@
       seg.append(h("div", { class: "part", style: `flex:${Cal.shareOf(S.settings.shares, p)}` },
         CalUI.bar(b.target > 0 ? parts[p] / b.target : 0, CalUI.color(cls)),
         h("div", { class: "small " + (isCur ? "accent strong" : "muted"), text: label }),
-        h("div", { class: "small " + (cls || "muted") + (isCur ? " strong" : ""), text: text })));
+        h("div", { class: "small " + (cls || "muted") + (isCur ? " strong" : ""), text })));
     }
     card.append(seg);
 
+    // the coach's line
     const coach = coachLine(total, goal, bands);
     if (coach) card.append(coach);
 
-    // macros and water
+    // protein, fat, carbs and water
     const bars = h("div", { class: "macros" });
     const tol = S.settings.tol;
     for (const [key, label, target, tl] of [["p", "Protein", goal.p, tol.p], ["f", "Fat", goal.f, tol.f], ["c", "Carbs", goal.c, tol.c]]) {
@@ -140,7 +153,7 @@
       bars.append(bar(label, st.progress, CalUI.color(st.over ? "warn" : ""), `${Math.round(got)}/${target} g`, st.over ? "warn" : "", st.over ? "⚠" : st.reached ? "✓" : ""));
     }
     bars.append(waterRow());
-    card.append(bars, footer());
+    card.append(bars);
     return card;
   }
 
@@ -150,17 +163,10 @@
     const total = S.water[App.day] || 0;
     const wb = Cal.waterBand(total, target, wt.amber, wt.red);
     const cls = wb === "red" ? "bad" : wb === "amber" ? "warn" : "";
-    const set = CalUI.safe(async (ml) => { await S.setWater(App.day, Math.max(ml, 0)); paint(); });
-    const row = bar("Water", total / target, cls ? CalUI.color(cls) : CalUI.WATER, `${total}/${target} ml`, cls, wb !== "within" ? "⚠" : total >= target ? "✓" : "");
-    row.classList.add("water");
-    row.append(
-      h("button", { class: "btn btn-sm", text: "+250", title: "Add a glass", onclick: () => set(total + 250) }),
-      h("button", { class: "btn btn-sm", text: "+500", title: "Add a bottle", onclick: () => set(total + 500) }),
-      ...(total > 0 ? [h("button", { class: "btn btn-sm", text: "−250", title: "Take a glass off", onclick: () => set(total - 250) })] : []));
-    return row;
+    return bar("Water", total / target, cls ? CalUI.color(cls) : CalUI.WATER, `${total}/${target} ml`, cls, wb !== "within" ? "⚠" : total >= target ? "✓" : "");
   }
 
-  function footer() {
+  function microLine() {
     const spans = [];
     for (const [key, label, limit, tl] of Cal.MICRO) {
       const have = D.entries.filter((e) => e[key] !== undefined && e[key] !== null);
@@ -169,26 +175,19 @@
       const band = Cal.microBand(g, limit, tl);
       spans.push(h("span", { class: band === "within" ? "" : band === "over" ? "warn" : "bad", text: `${label} ${key === "salt" ? Cal.r1(g) : Math.round(g)} g` }));
     }
+    if (!spans.length) return null;
+    return h("div", { class: "row small micro" }, ...spans.flatMap((s, i) => (i ? [h("span", { class: "muted", text: "·" }), s] : [s])));
+  }
+
+  function weightLine() {
     const w = S.weightOn(App.day);
-    let wcls = "muted";
-    if (w !== undefined && heightOf()) {
+    if (w === undefined) return h("div", { class: "small muted", text: "Weight: —" });
+    let cls = "muted";
+    if (heightOf()) {
       const band = Cal.bmiBand(Cal.bmi(w, heightOf()), S.settings.athletic);
-      wcls = band === "normal" ? "ok" : band === "obese" ? "bad" : "warn";
+      cls = band === "normal" ? "ok" : band === "obese" ? "bad" : "warn";
     }
-    const input = CalUI.numInput(w === undefined ? "" : w, { class: "input weight-input", id: "weight-input", placeholder: "—", "aria-label": "Weight in kg", title: "Weight on this day, kg" });
-    const commit = CalUI.safe(async () => {
-      const v = Cal.typed(input.value);
-      if (input.value.trim() === "" || v === w) return;
-      if (!(v >= 20 && v <= 400)) { input.value = w === undefined ? "" : w; return CalUI.error(new Error("Weight in kg, 20 to 400")); }
-      await S.setWeight(App.day, Cal.r1(v));
-      paint();
-    });
-    input.addEventListener("change", commit);
-    input.addEventListener("keydown", (e) => e.key === "Enter" && input.blur());
-    return h("div", { class: "row foot small" },
-      h("span", { class: wcls, text: "Weight" }), input, h("span", { class: "muted", text: "kg" }),
-      h("span", { class: "grow" }),
-      ...spans.flatMap((s, i) => (i ? [h("span", { class: "muted", text: "·" }), s] : [s])));
+    return h("div", { class: "small " + cls, text: `Weight: ${Cal.r1(w)} kg` });
   }
 
   function coachLine(total, goal, bands) {
@@ -206,13 +205,60 @@
 
   // ---- adding food: behind a button, so the screen is not a long list ------------------
   function openAdd() {
-    D.addOpen = true;
+    D.panel = "food";
     paint();
     D.food.focus();
   }
   function closeAdd() {
-    D.addOpen = false;
+    D.panel = null;
     paint();
+  }
+
+  // ---- the three buttons under the summary and what each opens -----------------------
+  function actions() {
+    const btn = (id, label, primary) => h("button", {
+      class: "btn" + (primary ? " btn-primary" : ""), text: label, "aria-pressed": String(D.panel === id),
+      onclick: () => { if (id === "food") return D.panel === "food" ? closeAdd() : openAdd(); D.panel = D.panel === id ? null : id; paint(); },
+    });
+    return h("div", { class: "row actions" }, btn("weight", "Log weight"), btn("water", "Log water"), btn("food", "Log food", true));
+  }
+
+  function panel() {
+    if (D.panel === "food") return D.food.node;
+    if (D.panel === "weight") return weightPanel();
+    if (D.panel === "water") return waterPanel();
+    return null;
+  }
+
+  function weightPanel() {
+    const cur = S.weightOn(App.day) || (S.latestWeight() || {}).kg || "";
+    const input = CalUI.numInput(cur, { class: "input w-24", "aria-label": "Weight in kg" });
+    const save = CalUI.safe(async () => {
+      const v = Cal.typed(input.value);
+      if (!(v >= 20 && v <= 400)) return CalUI.error(new Error("Weight in kg, 20 to 400"));
+      await S.setWeight(App.day, Cal.r1(v));
+      D.panel = null;
+      paint();
+    });
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); if (e.key === "Escape") closeAdd(); });
+    setTimeout(() => { input.focus(); input.select(); });
+    return h("div", { class: "card" }, h("h3", { class: "title", text: `Weight on ${CalUI.dayLabel(App.day)}` }),
+      h("div", { class: "row" }, input, h("span", { class: "muted", text: "kg" }), h("button", { class: "btn btn-primary", text: "Save", onclick: save }), h("button", { class: "btn", text: "Cancel", onclick: closeAdd })));
+  }
+
+  function waterPanel() {
+    const total = S.water[App.day] || 0;
+    const set = CalUI.safe(async (ml) => { await S.setWater(App.day, Math.max(ml, 0)); paint(); });
+    const custom = CalUI.numInput("", { class: "input w-24", placeholder: "ml", "aria-label": "Milliliters" });
+    return h("div", { class: "card" },
+      h("h3", { class: "title", text: `Water on ${CalUI.dayLabel(App.day)}: ${total} ml` }),
+      h("div", { class: "row" },
+        ...[150, 250, 330, 500].map((ml) => h("button", { class: "btn", text: `+${ml}`, onclick: () => set(total + ml) })),
+        custom, h("button", { class: "btn", text: "Add", onclick: () => { const v = Cal.typed(custom.value); if (v > 0) set(total + v); } }),
+        h("span", { class: "grow" }),
+        h("button", { class: "btn", text: "−250", onclick: () => set(total - 250) }),
+        h("button", { class: "btn", text: "Reset", onclick: () => set(0) }),
+        h("button", { class: "btn", text: "Done", onclick: closeAdd })));
   }
 
   function buildFoodCard() {
@@ -254,13 +300,9 @@
   // ---- the diary ---------------------------------------------------------------------------
   function diary() {
     const box = h("div", { class: "card diary" });
-    box.append(h("div", { class: "row" },
-      h("h3", { class: "title grow", text: "Eaten" }),
-      copyButton(null),
-      h("button", { class: "btn btn-primary", text: D.addOpen ? "Close" : "+ Add food", onclick: () => (D.addOpen ? closeAdd() : openAdd()) })));
-    if (D.addOpen) box.append(D.food.node);
+    box.append(h("div", { class: "row" }, h("h3", { class: "title grow", text: "Eaten" }), copyButton(null)));
     if (!D.entries.length) {
-      box.append(h("div", { class: "muted", text: "Nothing logged for this day yet. Press “+ Add food”, or log a preset on the Presets tab." }));
+      box.append(h("div", { class: "muted", text: "Nothing logged for this day yet. Press “Log food”, or log a preset on the Presets tab." }));
       return box;
     }
     for (const meal of [...Cal.MEALS.map((m) => m[0]), ""]) {
@@ -351,7 +393,7 @@
   function paint() {
     if (App.section === "settings") return CalSettings.show();
     if (!D.food) D.food = buildFoodCard();
-    root().replaceChildren(...[dayNav(), checklist(), summary(), diary()].filter(Boolean));
+    root().replaceChildren(...[dayNav(), checklist(), summary(), actions(), panel(), diary()].filter(Boolean));
   }
 
   // keys: ← → step the day, / jumps to the food search

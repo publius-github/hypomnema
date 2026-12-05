@@ -142,3 +142,12 @@ input.icol { text-align: right; }
 .link { font: inherit; font-size: 0.75rem; background: none; border: none; color: var(--hy-content-muted); cursor: pointer; padding: 0; }
 .link:hover { color: var(--hy-content); }
 .goal-now { padding: 0.375rem 0.75rem; border-radius: 0.375rem; border: 1px solid var(--hy-line); background: var(--hy-surface-alt); }
+
+/* the Dashboard's summary, spaced as Diaita's home card: blocks apart, not packed */
+.summary-card { gap: 1.25rem; padding: 0.75rem 1rem; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.top-left { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+.ring { flex: none; }
+.ring-text { fill: var(--hy-content); font-size: 15px; font-weight: 600; }
+.actions .btn { flex: 1; }
+.actions .btn[aria-pressed="true"]:not(.btn-primary) { border-color: var(--hy-accent); color: var(--hy-accent); }
