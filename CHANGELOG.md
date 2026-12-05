@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.0 - 2026-12-05
+
+- Plugins on the desktop: small pages that ship with the app and add one page each to the left bar, for things that should not be part of the app itself. Settings has a new Plugins tab that lists them with a switch for each; a plugin is off until you turn it on, the choice is this device's, and a plugin that is on moves and hides in the left bar like any other page. A plugin runs in a sandbox: it sees nothing of the app but its own colors and a folder of its own in the vault, where it keeps plain files that sync with the rest. This build carries one small example plugin, a note pad; how to write another is in docs/general/PLUGINS.md.
+
 ## 0.153.3 - 2026-12-01
 
 - Maximizing the desktop window no longer leaves the whole app shifted up under the title bar, the rail's top buttons cut off and an empty band along the bottom. In a window short enough to fold the rail's labels away, the hidden labels made the page itself taller than the window, and the window could end up scrolled; now the page has nothing to scroll.
