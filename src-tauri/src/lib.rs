@@ -18,6 +18,7 @@ mod journal;
 mod kb;
 mod metrics;
 mod nav_guard;
+mod plugins;
 #[cfg(desktop)]
 mod oauth;
 mod reminders;
@@ -95,6 +96,9 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build());
     builder
+        .register_uri_scheme_protocol("hyplugin", |ctx, request| {
+            plugins::serve(ctx.app_handle(), request)
+        })
         .setup(|app| {
             if let Ok(dir) = app.path().app_config_dir() {
                 let _ = std::fs::create_dir_all(&dir);
@@ -190,6 +194,7 @@ pub fn run() {
             cmd_vault::log_write,
             device_prefs::device_prefs_get,
             device_prefs::device_pref_set,
+            plugins::plugin_storage_write,
             cmd_vault::diagnostics,
             cmd_vault::log_reveal,
             cmd_vault::vault_use_path,

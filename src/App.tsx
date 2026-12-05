@@ -20,6 +20,7 @@ import Calendar from "./sections/Calendar";
 import History from "./sections/History";
 import Tracker from "./sections/Tracker";
 import MetricPrompt from "./components/MetricPrompt";
+import PluginSpike from "./plugins/PluginSpike";
 import Review from "./sections/Review";
 import Journal from "./sections/Journal";
 import KnowledgeBase from "./sections/KnowledgeBase";
@@ -58,6 +59,8 @@ export default function App() {
   // the task a due toast opened; the live store copy wins while it is
   // in the snapshot, so edits in the dialog show up in it
   const [toastTask, setToastTask] = useState<Task | null>(null);
+  // plugin sandbox spike (Ctrl+Alt+P), see plugins/_spike
+  const [spikeOpen, setSpikeOpen] = useState(false);
   const openToastTask = (id: number) => {
     const live = useAppStore.getState().tasks.find((t) => t.id === id);
     if (live) {
@@ -153,6 +156,11 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const store = useAppStore.getState();
+      if (e.altKey && e.code === "KeyP") {
+        e.preventDefault();
+        setSpikeOpen((open) => !open);
+        return;
+      }
       // Ctrl+1..9 follow the rail: the configured tab order minus the
       // hidden sections, settings last
       const hidden = store.config?.section_hidden ?? [];
@@ -332,6 +340,7 @@ export default function App() {
       </div>
       <DueToasts onOpen={openToastTask} />
       <MetricPrompt />
+      {spikeOpen && <PluginSpike onClose={() => setSpikeOpen(false)} />}
       {toastTask && (
         <TaskModal
           task={tasks.find((t) => t.id === toastTask.id) ?? toastTask}
