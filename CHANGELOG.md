@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.2 - 2026-12-05
+
+- Calories plugin: foods now carry protein, fat and carbs per 100 g (the starting base has them, and a day shows its totals under the calorie sum). What you eat goes into Breakfast, Lunch, Dinner or Snack, chosen above the food search (it starts on the one that fits the time of day), and the day lists each meal with its own subtotal. A food in the base can be edited in place, the amount of a logged item can be changed right in the list, and a list of foods pasted as `name; kcal; protein; fat; carbs; portion` lines can be imported at once. Days logged by the first version still show, under Other.
+
 ## 0.154.1 - 2026-12-05
 
 - A Calories plugin (Settings > Plugins, desktop), an early version. It comes with a starting base of about fifty common foods, with their calories per 100 g, that you can add to and trim. Pick a food, set the grams and add it: the day shows its total against a daily limit you set, what was eaten, and a chart of the last 30 days with the limit marked and over-limit days in a warning color; a click on a bar opens that day. It keeps its data as plain files in the vault (`.hypomnema/plugins-data/calories/`), so it syncs. Not here yet: editing a food in place, meals, protein/fat/carbs and importing a list.
