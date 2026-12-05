@@ -34,6 +34,13 @@ section_order: Array<string>,
  */
 section_hidden: Array<string>, 
 /**
+ * Bundled plugins this device has switched on (their folder names
+ * under `plugins/`). Each one also has a `plugin:<id>` entry in
+ * `section_order`, which is how it gets its place in the left bar;
+ * switching one off drops that entry with it.
+ */
+plugins_enabled: Array<string>, 
+/**
  * Dashboard shows a single Today column instead of the week grid.
  */
 dashboard_today_only: boolean, 

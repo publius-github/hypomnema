@@ -64,6 +64,54 @@ describe("Settings smoke", () => {
     expect(screen.getByText("Day and list columns")).toBeTruthy();
   });
 
+  it("lists the bundled plugins on the Plugins tab and switches one on", async () => {
+    seed();
+    useAppStore.setState({
+      plugins: [
+        {
+          id: "calories",
+          name: "Calories",
+          description: "Food and calories",
+          version: "1.0.0",
+          icon: "chart",
+          entry: "index.html",
+          permissions: ["storage"],
+          error: null,
+        },
+        {
+          id: "broken",
+          name: "broken",
+          description: "",
+          version: "",
+          icon: "grid",
+          entry: "index.html",
+          permissions: [],
+          error: "manifest.json is missing",
+        },
+      ],
+    });
+    render(<Settings />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Plugins" }));
+    expect(screen.getByText("Food and calories")).toBeTruthy();
+    expect(screen.getByText("Asks for: storage")).toBeTruthy();
+    expect(screen.getByText(/manifest.json is missing/)).toBeTruthy();
+
+    // one that cannot be used does not switch on
+    fireEvent.click(screen.getByLabelText(/^broken/));
+    expect(invokeMock).not.toHaveBeenCalledWith(
+      "config_update",
+      expect.anything(),
+    );
+
+    fireEvent.click(screen.getByLabelText(/^Calories 1.0.0/));
+    await waitFor(() =>
+      expect(invokeMock).toHaveBeenCalledWith("config_update", {
+        patch: { plugins_enabled: ["calories"] },
+      }),
+    );
+  });
+
   it("offers Google sign-in on the Sync tab and signs in", async () => {
     dispatchCommands(
       invokeMock,

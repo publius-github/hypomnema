@@ -1,0 +1,13 @@
+h1 { font-size: 1.25rem; margin: 0 0 8px; }
+.muted { color: var(--hy-content-muted); font-size: 0.85rem; }
+textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  color: inherit;
+  background: var(--hy-surface-alt);
+  border: 1px solid var(--hy-line);
+  border-radius: 6px;
+  font: inherit;
+}
+textarea:focus { outline: 2px solid var(--hy-accent); }

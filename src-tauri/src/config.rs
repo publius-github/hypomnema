@@ -42,6 +42,11 @@ pub struct AppConfig {
     /// app should not carry the other half's icons. Settings can never
     /// be hidden - it is the way back.
     pub section_hidden: Vec<String>,
+    /// Bundled plugins this device has switched on (their folder names
+    /// under `plugins/`). Each one also has a `plugin:<id>` entry in
+    /// `section_order`, which is how it gets its place in the left bar;
+    /// switching one off drops that entry with it.
+    pub plugins_enabled: Vec<String>,
     /// Dashboard shows a single Today column instead of the week grid.
     pub dashboard_today_only: bool,
     /// How many list columns are visible at once in the dashboard list
@@ -803,6 +808,7 @@ impl Default for AppConfig {
                 "review".into(),
                 "tracker".into(),
             ],
+            plugins_enabled: Vec::new(),
             dashboard_today_only: true,
             list_columns: 4,
             kb_line_numbers: true,
@@ -1212,13 +1218,50 @@ impl AppConfig {
             }
             order
         };
-        self.section_order = sanitize_order(&self.section_order, SECTIONS);
+        // a plugin is on once, under a name that can be a folder
+        self.plugins_enabled = {
+            let mut kept: Vec<String> = Vec::new();
+            for id in &self.plugins_enabled {
+                if crate::plugins::is_valid_id(id) && !kept.contains(id) {
+                    kept.push(id.clone());
+                }
+            }
+            kept
+        };
+        // the left bar's `plugin:<id>` entries are known while their
+        // plugin is on, and only then: switching one off removes its
+        // entry from both lists
+        let plugin_sections: Vec<String> = self
+            .plugins_enabled
+            .iter()
+            .map(|id| format!("{}{id}", crate::plugins::SECTION_PREFIX))
+            .collect();
+        let known_sections: Vec<&str> = SECTIONS
+            .iter()
+            .copied()
+            .chain(
+                plugin_sections
+                    .iter()
+                    .filter(|name| self.section_order.contains(name))
+                    .map(String::as_str),
+            )
+            .collect();
+        self.section_order = sanitize_order(&self.section_order, &known_sections);
+        // a plugin that is on and has no place yet (just switched on, or
+        // an order reset to the default) goes to the end of the bar
+        for name in &plugin_sections {
+            if !self.section_order.contains(name) {
+                self.section_order.push(name.clone());
+            }
+        }
         // hidden is a set, not an order: unknown names go, duplicates go,
         // and missing ones stay missing (the default is "nothing hidden")
         self.section_hidden = {
             let mut kept: Vec<String> = Vec::new();
             for name in &self.section_hidden {
-                if SECTIONS.contains(&name.as_str()) && !kept.contains(name) {
+                if (SECTIONS.contains(&name.as_str()) || plugin_sections.contains(name))
+                    && !kept.contains(name)
+                {
                     kept.push(name.clone());
                 }
             }
@@ -1288,6 +1331,7 @@ impl AppConfig {
             ("kb_path", self.kb_path.clone()),
             ("section_order", self.section_order.join(",")),
             ("section_hidden", self.section_hidden.join(",")),
+            ("plugins_enabled", self.plugins_enabled.join(",")),
             (
                 "dashboard_today_only",
                 self.dashboard_today_only.to_string(),

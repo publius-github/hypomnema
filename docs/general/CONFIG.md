@@ -20,6 +20,7 @@ The app keeps its working files in a hidden `.hypomnema` folder inside the vault
     config/               # your YAML config files (see below), synced
     tasks/                # Markdown mirror of manual tasks (editable both ways)
     backups/              # daily database snapshot + copies of configs before overwrite
+    plugins-data/<id>/    # what a bundled plugin keeps (docs/general/PLUGINS.md), synced
 ```
 
 The `tasks/` mirror (enabled in Settings) holds one file per list plus `scheduled.md`: edit tasks in bulk in any text editor and the changes are imported back.
@@ -67,7 +68,7 @@ birthdays:
 | `colors.yml` | The color scheme, edited in Notes > Config; absent means the defaults | yes |
 | `shared.yml` | Retention, catch-up and the other task rules, written by their Settings controls | yes |
 | `cards.yml` | Settings > Tasks (how tasks show), used only while Sync task card settings is on for that device | yes |
-| `../settings/app.yml` | This device's app settings and fine-tuning without a Settings control | no |
+| `../settings/app.yml` | This device's app settings and fine-tuning without a Settings control (`plugins_enabled`: the bundled plugins switched on here) | no |
 
 ## Engine rules
 

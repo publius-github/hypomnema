@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { useAppStore } from "../store";
 import { errorMessage, invoke } from "../lib/ipc";
-import type { Section, SyncActivity, SyncStanding } from "../types";
+import type { PluginInfo, Section, SyncActivity, SyncStanding } from "../types";
+import { isPluginSection, pluginIdOf } from "../plugins/url";
 import type { IconName } from "./icons";
-import Icon from "./icons";
+import Icon, { isIconName } from "./icons";
 import AboutModal from "./AboutModal";
 
 const TABS: Record<string, { id: Section; label: string; icon: IconName }> = {
@@ -22,9 +23,35 @@ const TABS: Record<string, { id: Section; label: string; icon: IconName }> = {
   kb: { id: "kb", label: "Notes", icon: "notes" },
 };
 
-/** A section's name as the rail shows it. */
-export function sectionLabel(id: Section): string {
-  return id === "settings" ? "Settings" : (TABS[id]?.label ?? id);
+/** A section's name as the rail shows it; a plugin's page is named by
+ *  its manifest, so the plugins loaded so far are asked for it. */
+export function sectionLabel(id: Section, plugins: PluginInfo[] = []): string {
+  if (id === "settings") return "Settings";
+  if (isPluginSection(id)) {
+    const pluginId = pluginIdOf(id);
+    return plugins.find((p) => p.id === pluginId)?.name ?? pluginId;
+  }
+  return TABS[id]?.label ?? id;
+}
+
+type Tab = { id: Section; label: string; icon: IconName };
+
+/** A rail entry for a section id: a built-in page, or a plugin that is
+ *  on here and whose manifest is sound (anything else has none). */
+function tabFor(
+  id: string,
+  plugins: PluginInfo[],
+  enabled: string[],
+): Tab | undefined {
+  if (!isPluginSection(id)) return TABS[id];
+  const pluginId = pluginIdOf(id);
+  const plugin = plugins.find((p) => p.id === pluginId);
+  if (!plugin || plugin.error || !enabled.includes(pluginId)) return undefined;
+  return {
+    id,
+    label: plugin.name,
+    icon: isIconName(plugin.icon) ? plugin.icon : "grid",
+  };
 }
 
 const DEFAULT_ORDER = [
@@ -245,25 +272,31 @@ export default function TabBar() {
   const section = useAppStore((s) => s.section);
   const setSection = useAppStore((s) => s.setSection);
   const config = useAppStore((s) => s.config);
+  const plugins = useAppStore((s) => s.plugins);
   const [aboutOpen, setAboutOpen] = useState(false);
 
   // hidden sections (Settings > Views) leave the rail entirely
   const order = config?.section_order ?? DEFAULT_ORDER;
   const hidden = useMemo(() => config?.section_hidden ?? [], [config]);
+  const enabled = useMemo(() => config?.plugins_enabled ?? [], [config]);
   const visible = useMemo(
     () =>
       order
         .filter((id) => !hidden.includes(id))
-        .map((id) => TABS[id])
-        .filter(Boolean),
-    [order, hidden],
+        .map((id) => tabFor(id, plugins, enabled))
+        .filter((tab): tab is Tab => tab !== undefined),
+    [order, hidden, plugins, enabled],
   );
 
   // hiding the section you are standing in would leave the window on a
   // page with no way back to it; step to the first one still shown
+  // - and so would switching off the plugin whose page is open
   useEffect(() => {
-    if (section === "settings" || !hidden.includes(section)) return;
-    setSection(visible[0]?.id ?? "settings");
+    if (section === "settings") return;
+    const gone = isPluginSection(section)
+      ? !visible.some((tab) => tab.id === section)
+      : hidden.includes(section);
+    if (gone) setSection(visible[0]?.id ?? "settings");
   }, [section, hidden, visible, setSection]);
 
   // the sections plus Search, Sync, About and Settings

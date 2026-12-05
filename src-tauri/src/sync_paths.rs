@@ -88,6 +88,10 @@ pub fn is_synced_with(path: &str, user_ignore: &[String]) -> bool {
         // manifest). Uploading it would put one device's record of the
         // vault inside the vault.
         "sync" => false,
+        // What a plugin keeps (plugins.rs): the user's own entries, like
+        // the journal, so they travel to the other devices. Whether a
+        // plugin is switched on stays per device (app.yml).
+        "plugins-data" => true,
         // Unknown newcomer: keep it local. See the module note.
         _ => false,
     }
@@ -104,7 +108,7 @@ pub fn is_synced_with(path: &str, user_ignore: &[String]) -> bool {
 /// space it would silently strip, are refused for the same reason: the
 /// file written would not be the file named. Such a path stays on the
 /// device that has it, the same as an ignored one.
-fn is_portable_name(part: &str) -> bool {
+pub(crate) fn is_portable_name(part: &str) -> bool {
     if part.is_empty()
         || part.ends_with(['.', ' '])
         || part
@@ -161,6 +165,13 @@ mod tests {
         assert!(!is_synced_with("notes/.trash/x.md", &[]));
         assert!(!is_synced_with("journal/.2026-10-15.md.1234-0.tmp", &[]));
         assert!(is_synced_with("journal/2026-10-15.md", &[]));
+    }
+
+    #[test]
+    fn what_plugins_keep_travels_but_not_their_staging_files() {
+        assert!(is_synced(".hypomnema/plugins-data/calories/foods.yml"));
+        assert!(is_synced(".hypomnema/plugins-data/calories/log/2026-12-05.yml"));
+        assert!(!is_synced(".hypomnema/plugins-data/calories/.foods.yml.1-0.tmp"));
     }
 
     #[test]

@@ -17,6 +17,7 @@ import { useAppStore } from "../../store";
 export default function GeneralTab() {
   const config = useAppStore((s) => s.config);
   const updateConfig = useAppStore((s) => s.updateConfig);
+  const plugins = useAppStore((s) => s.plugins);
   const move = (index: number, delta: number) => {
     if (!config) return;
     const order = [...config.section_order];
@@ -96,7 +97,7 @@ export default function GeneralTab() {
                 <span
                   className={`min-w-0 flex-1 ${hidden ? "text-content-muted line-through" : ""}`}
                 >
-                  {sectionLabel(id as Section)}
+                  {sectionLabel(id as Section, plugins)}
                 </span>
                 <button
                   className="btn-ghost px-2 py-0.5 text-xs"

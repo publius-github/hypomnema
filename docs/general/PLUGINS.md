@@ -1,0 +1,65 @@
+# Plugins
+
+A plugin adds one page to the left bar: a small web page that keeps its own data in the vault. Plugins live in this repository under `plugins/<id>/`, ship inside the installer and are switched on per device in Settings > Plugins. They cannot be installed from outside the build: a new plugin arrives through a pull request and a release.
+
+This is the desktop only; the phone has no plugins.
+
+## A plugin's folder
+
+```
+plugins/calories/
+  manifest.json
+  index.html        # the page; any other files it loads sit beside it
+  app.js style.css
+```
+
+`plugins/example/` is the smallest working one (a note kept in its folder); copy it to start another. Folders starting with `_` (`_sdk`) belong to the build and are not plugins.
+
+`manifest.json`:
+
+| Field | |
+| --- | --- |
+| `id` | The folder name: lowercase letters, digits and `-`, starting with a letter or digit, 40 characters at most. |
+| `name` | The page's name in the left bar and Settings. |
+| `description`, `version` | Shown in Settings > Plugins. |
+| `apiVersion` | The plugin API the page is written for (1 today). A build with an older API lists the plugin with the reason and will not switch it on. |
+| `icon` | One of the app's icons (`src/components/icons.tsx`, e.g. `chart`, `list`, `pencil`); anything else falls back to `grid`. |
+| `entry` | The page, `index.html` by default. |
+| `permissions` | What the page asks for. `storage` is the only one in API 1; an unknown one marks the manifest broken. |
+
+A manifest that cannot be used is still listed in Settings > Plugins, with what is wrong with it.
+
+## What the page can do
+
+The page runs in an `<iframe sandbox="allow-scripts">` served from `hyplugin://` with its own Content-Security-Policy: its own scripts and styles only, no network, no frames, no `eval`, no cookies or `localStorage`. It has an opaque origin, so it cannot read the app's page. Tauri injects its IPC object into every frame, so `window.__TAURI_INTERNALS__` exists in a plugin page, but a command called through it never reaches the core; do not rely on it either way. The one way out is `postMessage` to the host, wrapped by the SDK:
+
+```html
+<script src="/_sdk/sdk.js"></script>
+```
+
+```js
+await hypomnema.storage.read("foods.yml");       // text, or null when there is no such file
+await hypomnema.storage.write("foods.yml", text);
+await hypomnema.storage.list("log");             // ["2026-12-05.yml", "old/"]  ("" = the root)
+await hypomnema.storage.remove("foods.yml");
+await hypomnema.theme.get();                     // { dark, colors, fontFamily, fontSize }
+hypomnema.theme.onChange((theme) => { /* ... */ });
+await hypomnema.host.info();                     // { apiVersion, locale }
+```
+
+Every call rejects with an `Error` that carries the reason when it is refused.
+
+**Storage** is the plugin's own folder, `.hypomnema/plugins-data/<id>/` of the vault, and works only while the plugin is switched on and declares `storage`. A path is made of plain names (no `..`, drive letters, backslashes or names starting with a dot) with the extension `.yml`, `.yaml`, `.md`, `.json`, `.txt` or `.csv`; a file is at most 1 MiB and a plugin holds at most 2000 of them. Writes are atomic.
+
+The folder syncs with the vault. Merging two devices' edits of one file is line-wise, so keep what changes often in many small files (one per day, one per entry) rather than in one large one. Whether a plugin is switched on does not sync (`plugins_enabled` in this device's `app.yml`), the data does.
+
+**Theme.** The SDK paints the page in the app's colors: the CSS variables `--hy-surface`, `--hy-surface-alt`, `--hy-content`, `--hy-content-muted`, `--hy-accent`, `--hy-line`, `--hy-danger` and `--hy-warn` on `:root`, the font in `--hy-font`, a body that uses them and the app's base font size, all kept current when the theme or the colors change. A page may ignore them.
+
+## How it is wired
+
+- `src-tauri/src/plugins.rs`: the `hyplugin://` scheme (files inside `plugins/` only, symlinks included; WebView2 reaches it as `http://hyplugin.localhost`), `plugin_list` (reads the manifests) and the four `plugin_storage_*` commands behind `storage.*`, which re-check that the plugin is on in this vault and has the permission.
+- `src/plugins/`: `PluginPanel.tsx` (the iframe; it hears only its own frame's window), `bridge.ts` (the message router: ignores what is not a well-formed request, enforces the permission, answers refusals with a reason), `theme.ts`, `url.ts`.
+- A plugin that is on has `plugin:<id>` in `section_order` (`AppConfig::sanitized` adds it at the end of the bar and drops it again when the plugin goes off), so it moves and hides like any page. The Plugins tab is `src/sections/settings/PluginsTab.tsx`.
+- `plugins/` goes into the installer as a resource (`bundle.resources` in `tauri.conf.json`); a dev build reads the repository's folder directly.
+
+The API is small on purpose: whatever the SDK offers has to keep working for as long as a plugin uses it, so a method is added only when a plugin needs it, and a changed meaning is a new `apiVersion`.

@@ -90,6 +90,7 @@ export const defaultConfig: AppConfig = {
     "kb",
   ],
   section_hidden: [],
+  plugins_enabled: [],
   dashboard_today_only: false,
   list_columns: 4,
   kb_line_numbers: true,

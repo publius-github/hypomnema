@@ -20,7 +20,8 @@ import Calendar from "./sections/Calendar";
 import History from "./sections/History";
 import Tracker from "./sections/Tracker";
 import MetricPrompt from "./components/MetricPrompt";
-import PluginSpike from "./plugins/PluginSpike";
+import { PluginPage } from "./plugins/PluginPanel";
+import { isPluginSection, pluginIdOf } from "./plugins/url";
 import Review from "./sections/Review";
 import Journal from "./sections/Journal";
 import KnowledgeBase from "./sections/KnowledgeBase";
@@ -56,11 +57,11 @@ export default function App() {
   const clearError = useAppStore((s) => s.clearError);
   const configErrors = useAppStore((s) => s.configErrors);
   const tasks = useAppStore((s) => s.tasks);
+  const plugins = useAppStore((s) => s.plugins);
+  const loadPlugins = useAppStore((s) => s.loadPlugins);
   // the task a due toast opened; the live store copy wins while it is
   // in the snapshot, so edits in the dialog show up in it
   const [toastTask, setToastTask] = useState<Task | null>(null);
-  // plugin sandbox spike (Ctrl+Alt+P), see plugins/_spike
-  const [spikeOpen, setSpikeOpen] = useState(false);
   const openToastTask = (id: number) => {
     const live = useAppStore.getState().tasks.find((t) => t.id === id);
     if (live) {
@@ -82,6 +83,11 @@ export default function App() {
       .then(setIsMobile)
       .catch(() => setIsMobile(/Android/i.test(navigator.userAgent)));
   }, [init]);
+
+  // the bundled plugins are read once the vault is open; the phone has none
+  useEffect(() => {
+    if (vaultPath && isMobile === false) void loadPlugins();
+  }, [vaultPath, isMobile, loadPlugins]);
 
   // The safe-area floors reach CSS through the document root rather than
   // a wrapper's inline style: the screens that need them include
@@ -156,11 +162,6 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const store = useAppStore.getState();
-      if (e.altKey && e.code === "KeyP") {
-        e.preventDefault();
-        setSpikeOpen((open) => !open);
-        return;
-      }
       // Ctrl+1..9 follow the rail: the configured tab order minus the
       // hidden sections, settings last
       const hidden = store.config?.section_hidden ?? [];
@@ -296,7 +297,7 @@ export default function App() {
         </div>
         {/* the page's one top heading, for screen readers: the rail
             already shows which section is open */}
-        <h1 className="sr-only">{sectionLabel(section)}</h1>
+        <h1 className="sr-only">{sectionLabel(section, plugins)}</h1>
         {section === "dashboard" && <Dashboard />}
         {section === "lists" && <Lists key="lists" />}
         {section === "checklists" && <Lists key="checklists" kind="checklist" />}
@@ -310,6 +311,9 @@ export default function App() {
         {section === "journal" && <Journal />}
         {section === "kb" && <KnowledgeBase />}
         {section === "settings" && <Settings />}
+        {isPluginSection(section) && (
+          <PluginPage key={section} id={pluginIdOf(section)} />
+        )}
       </main>
       {searchOpen && (
         <SearchPalette
@@ -340,7 +344,6 @@ export default function App() {
       </div>
       <DueToasts onOpen={openToastTask} />
       <MetricPrompt />
-      {spikeOpen && <PluginSpike onClose={() => setSpikeOpen(false)} />}
       {toastTask && (
         <TaskModal
           task={tasks.find((t) => t.id === toastTask.id) ?? toastTask}

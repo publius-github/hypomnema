@@ -1,0 +1,95 @@
+// Hypomnema plugin SDK, API 1. A plugin page loads it with
+//   <script src="/_sdk/sdk.js"></script>
+// and gets `window.hypomnema`:
+//
+//   await hypomnema.storage.read("foods.yml")      -> text, or null
+//   await hypomnema.storage.write("foods.yml", s)  -> void
+//   await hypomnema.storage.list("log")            -> ["2026-12-05.yml", "old/"]
+//   await hypomnema.storage.remove("foods.yml")    -> void
+//   await hypomnema.theme.get()                    -> { dark, colors, fontFamily, fontSize }
+//   hypomnema.theme.onChange((theme) => ...)
+//   await hypomnema.host.info()                    -> { apiVersion, locale }
+//
+// Storage is the plugin's own folder in the vault (synced with it) and
+// needs "storage" in the manifest's permissions. Every call rejects with
+// an Error carrying the host's message when it is refused.
+//
+// The SDK also paints the page in the app's colors: CSS variables
+// --hy-surface, --hy-surface-alt, --hy-content, --hy-content-muted,
+// --hy-accent, --hy-line, --hy-danger and --hy-warn on :root, a body that
+// uses them, and the app's font. A page that wants its own look can
+// ignore all of it.
+(() => {
+  const CHANNEL = "hypomnema-plugin";
+  const pending = new Map();
+  const listeners = new Set();
+  let seq = 0;
+  let current = null;
+
+  function paint(theme) {
+    current = theme;
+    const root = document.documentElement;
+    const names = {
+      surface: "--hy-surface",
+      surfaceAlt: "--hy-surface-alt",
+      content: "--hy-content",
+      contentMuted: "--hy-content-muted",
+      accent: "--hy-accent",
+      line: "--hy-line",
+      danger: "--hy-danger",
+      warn: "--hy-warn",
+    };
+    for (const [key, name] of Object.entries(names)) {
+      if (theme.colors[key]) root.style.setProperty(name, theme.colors[key]);
+    }
+    root.style.colorScheme = theme.dark ? "dark" : "light";
+    root.style.setProperty("--hy-font", theme.fontFamily);
+    root.style.fontSize = theme.fontSize;
+    listeners.forEach((fn) => fn(theme));
+  }
+
+  window.addEventListener("message", (event) => {
+    const m = event.data;
+    if (event.source !== parent || !m || m.channel !== CHANNEL) return;
+    if (m.type === "theme") {
+      paint(m.theme);
+    } else if (pending.has(m.id)) {
+      const { resolve, reject } = pending.get(m.id);
+      pending.delete(m.id);
+      if (m.ok) resolve(m.result);
+      else reject(new Error(m.error || "refused"));
+    }
+  });
+
+  function call(method, args) {
+    return new Promise((resolve, reject) => {
+      const id = ++seq;
+      pending.set(id, { resolve, reject });
+      parent.postMessage({ channel: CHANNEL, id, method, args: args || {} }, "*");
+    });
+  }
+
+  const style = document.createElement("style");
+  style.textContent =
+    "body{margin:0;padding:16px;background:var(--hy-surface,#1e1e1e);" +
+    "color:var(--hy-content,#ddd);font-family:var(--hy-font,system-ui,sans-serif);}";
+  document.head.appendChild(style);
+
+  window.hypomnema = {
+    storage: {
+      read: (path) => call("storage.read", { path }),
+      write: (path, content) => call("storage.write", { path, content }),
+      list: (dir) => call("storage.list", { dir: dir || "" }),
+      remove: (path) => call("storage.remove", { path }),
+    },
+    theme: {
+      get: () => (current ? Promise.resolve(current) : call("theme.get")),
+      onChange: (fn) => {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+    },
+    host: { info: () => call("host.info") },
+  };
+  call("theme.get").then(paint, () => {});
+})();

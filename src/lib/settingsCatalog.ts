@@ -27,6 +27,8 @@ export const SETTINGS_TABS = [
   { id: "capture", label: "Capture & alerts" },
   { id: "data", label: "Data" },
   { id: "sync", label: "Sync" },
+  // a page of its own, not groups of fields: always shown
+  { id: "plugins", label: "Plugins", page: true },
 ] as const;
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number]["id"];
@@ -223,6 +225,10 @@ const IN_APP_YML =
  */
 export const EXCLUDED_KEYS: { key: keyof AppConfig; why: string }[] = [
   {
+    key: "plugins_enabled",
+    why: "switched plugin by plugin on the Plugins tab, which lists what this build carries",
+  },
+  {
     key: "settings_advanced",
     why: "the page's own Show advanced settings switch, at the top of the page rather than in a group it would hide",
   },
@@ -307,6 +313,7 @@ export const EXCLUDED_KEYS: { key: keyof AppConfig; why: string }[] = [
  * per-device inset floors are this machine's, not a look or a behavior.
  */
 export const RESET_ALL_KEEPS: (keyof AppConfig)[] = [
+  "plugins_enabled",
   "kb_path",
   "mobile_safe_area_top",
   "mobile_safe_area_bottom",
@@ -332,6 +339,7 @@ export function tabShowsWithoutAdvanced(
   tab: SettingsTab,
   inUse: (id: SettingsGroupId) => boolean,
 ): boolean {
+  if (SETTINGS_TABS.some((t) => t.id === tab && "page" in t)) return true;
   return (Object.entries(SETTINGS_GROUPS) as [SettingsGroupId, GroupDef][]).some(
     ([id, g]) => g.tab === tab && (!g.advanced || inUse(id)),
   );

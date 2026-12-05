@@ -21,6 +21,7 @@ import RecurringTab from "./settings/RecurringTab";
 import CaptureTab from "./settings/CaptureTab";
 import DataTab from "./settings/DataTab";
 import SyncTab from "./settings/SyncTab";
+import PluginsTab from "./settings/PluginsTab";
 
 /**
  * A short page by design: General (theme, fonts, left bar), Tasks,
@@ -150,6 +151,7 @@ export default function Settings() {
           {shownTab === "capture" && <CaptureTab />}
           {shownTab === "data" && <DataTab />}
           {shownTab === "sync" && <SyncTab />}
+          {shownTab === "plugins" && <PluginsTab />}
           {/* the rest is in the files: say where, one click away */}
           <p className="border-t border-line pt-3 text-xs text-content-muted">
             Shared by your devices:{" "}

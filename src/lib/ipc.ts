@@ -40,6 +40,7 @@ import type {
   LockState,
   NewTask,
   OutlookEvent,
+  PluginInfo,
   RecurringResult,
   RecurringRule,
   RemindersOverview,
@@ -88,6 +89,13 @@ export interface Commands {
   diagnostics: { args: void; result: string };
   device_prefs_get: { args: void; result: Record<string, unknown> };
   device_pref_set: { args: { key: string; value: string }; result: void };
+  plugin_list: { args: void; result: PluginInfo[] };
+  plugin_storage_list: { args: { id: string; dir: string }; result: string[] };
+  plugin_storage_read: {
+    args: { id: string; path: string };
+    result: string | null;
+  };
+  plugin_storage_remove: { args: { id: string; path: string }; result: void };
   plugin_storage_write: {
     args: { id: string; path: string; content: string };
     result: void;

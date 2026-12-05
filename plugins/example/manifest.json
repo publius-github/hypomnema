@@ -1,0 +1,9 @@
+{
+  "id": "example",
+  "name": "Example",
+  "description": "A scratchpad that keeps one note in its own folder. The smallest working plugin: copy it to start another.",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "icon": "pencil",
+  "permissions": ["storage"]
+}

@@ -50,7 +50,8 @@ describe("the settings catalog", () => {
   it("leaves no tab without groups", () => {
     const used = new Set(Object.values(SETTINGS_GROUPS).map((g) => g.tab));
     for (const tab of SETTINGS_TABS) {
-      expect(used.has(tab.id)).toBe(true);
+      // a page tab (Plugins) draws itself instead of groups of fields
+      expect(used.has(tab.id) || "page" in tab).toBe(true);
     }
   });
 

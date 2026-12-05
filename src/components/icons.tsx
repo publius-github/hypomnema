@@ -239,6 +239,11 @@ const PATHS: Record<string, ReactNode> = {
 
 export type IconName = keyof typeof PATHS;
 
+/** Whether a name (a plugin manifest's `icon`) is one of the icons above. */
+export function isIconName(name: string): name is IconName {
+  return Object.prototype.hasOwnProperty.call(PATHS, name);
+}
+
 export default function Icon({
   name,
   className = "h-[18px] w-[18px]",

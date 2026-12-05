@@ -446,3 +446,39 @@ fn partial_yaml_falls_back_to_defaults() {
     assert_eq!(config.theme, "light");
     assert_eq!(config.grid_columns, 2);
 }
+
+#[test]
+fn a_plugin_has_its_left_bar_entry_only_while_it_is_on() {
+    let on = AppConfig {
+        plugins_enabled: vec!["calories".into(), "Bad Id".into(), "calories".into()],
+        section_order: vec!["plugin:calories".into(), "plugin:other".into(), "kb".into()],
+        section_hidden: vec!["plugin:calories".into(), "plugin:other".into()],
+        ..AppConfig::default()
+    }
+    .sanitized();
+    // the id with a space and the repeat go; the entry of a plugin that
+    // is not on goes too, the one that is on keeps its place
+    assert_eq!(on.plugins_enabled, vec!["calories"]);
+    assert_eq!(on.section_order[..2], ["plugin:calories", "kb"]);
+    assert!(!on.section_order.iter().any(|s| s == "plugin:other"));
+    assert_eq!(on.section_hidden, vec!["plugin:calories"]);
+
+    // switched on with no place yet: the end of the bar
+    let fresh = AppConfig {
+        plugins_enabled: vec!["calories".into()],
+        ..AppConfig::default()
+    }
+    .sanitized();
+    assert_eq!(fresh.section_order.last().map(String::as_str), Some("plugin:calories"));
+
+    // switched off: nothing of it is left in either list
+    let off = AppConfig {
+        plugins_enabled: vec![],
+        section_order: on.section_order.clone(),
+        section_hidden: on.section_hidden.clone(),
+        ..AppConfig::default()
+    }
+    .sanitized();
+    assert!(!off.section_order.iter().any(|s| s.starts_with("plugin:")));
+    assert!(off.section_hidden.is_empty());
+}

@@ -51,6 +51,7 @@ export type { KbNode } from "./bindings/KbNode";
 export type { KbStatus } from "./bindings/KbStatus";
 export type { KbSearchHit } from "./bindings/KbSearchHit";
 export type { List } from "./bindings/List";
+export type { PluginInfo } from "./bindings/PluginInfo";
 export type { ListGroup } from "./bindings/ListGroup";
 export type { OutlookEvent } from "./bindings/OutlookEvent";
 export type { RecurringResult } from "./bindings/RecurringResult";
@@ -84,7 +85,9 @@ export type Section =
   | "review"
   | "journal"
   | "kb"
-  | "settings";
+  | "settings"
+  /** a plugin's page, `plugin:<id>` */
+  | `plugin:${string}`;
 
 export interface NewTask {
   title: string;
