@@ -2,6 +2,9 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.11 - 2026-12-06
+
+- Calories plugin: the Eaten block looks like a day column in Days: a grey plate with a header, and each meal named once in the accent colour over its rows. Log food is green and Log water is blue. Charts has one period switch on top for both charts, in the same segmented form as Metrics, more room around the axis text, and BMI as a number over its four bands with a mark where you stand. Presets switches Dishes / Custom / Foods with the same segmented switch. Plugin Settings follow the app's Settings: groups under a ruled heading, closed until you press Customize, open by themselves when a value differs from its default, with reset.
 ## 0.154.10 - 2026-12-05
 
 - Calories plugin: the Eaten list on the Dashboard is just a list now: the meals have no fold marks and no buttons of their own. Copying from yesterday moved into one "Copy from yesterday" menu at the right end of the day bar (the whole day, or one meal).
