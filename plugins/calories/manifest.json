@@ -1,9 +1,11 @@
 {
   "id": "calories",
   "name": "Calories",
-  "description": "Pick a food from your own base, see the day's calories against a limit and a chart of the last 30 days. Proof of concept.",
-  "version": "0.1.0",
+  "description": "Food diary with a daily goal, day-part budgets, macros, water and weight. Dashboard, Presets (dishes, your own presets, foods) and Charts, ported from the Diaita app.",
+  "version": "0.2.0",
   "apiVersion": 1,
   "icon": "chart",
-  "permissions": ["storage"]
+  "permissions": [
+    "storage"
+  ]
 }

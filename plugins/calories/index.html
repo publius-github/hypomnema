@@ -1,77 +1,29 @@
 <!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>Calories</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <header>
-      <div class="daynav">
-        <button id="prev" aria-label="Previous day">‹</button>
-        <input id="date" type="date" aria-label="Day" />
-        <button id="next" aria-label="Next day">›</button>
-        <button id="today">Today</button>
-      </div>
-      <div class="total">
-        <span id="sum" class="big"></span>
-        <span class="muted">of</span>
-        <input id="limit" type="number" min="0" step="50" aria-label="Daily limit, kcal" />
-        <span class="muted">kcal</span>
-      </div>
-      <div class="bar"><div id="fill"></div></div>
-      <div id="left" class="muted"></div>
-      <div id="macros" class="macros"></div>
-    </header>
-
-    <section>
-      <h2>Add to</h2>
-      <div id="meals" class="meals" role="group" aria-label="Meal"></div>
-      <input id="query" type="search" placeholder="Find a food..." autocomplete="off" />
-      <ul id="results" class="rows"></ul>
-    </section>
-
-    <section>
-      <h2>Eaten</h2>
-      <div id="log"></div>
-    </section>
-
-    <section>
-      <h2>Last 30 days</h2>
-      <svg id="chart" viewBox="0 0 600 170" role="img" aria-label="Calories per day against the limit"></svg>
-    </section>
-
-    <details id="foods">
-      <summary>Food base (<span id="count"></span>)</summary>
-      <p class="muted">Per 100 g. The same name replaces a food.</p>
-      <!-- not a <form>: the sandbox has no allow-forms, a submit never happens -->
-      <div id="newfood">
-        <input id="nf-name" placeholder="Name" aria-label="Name" />
-        <input id="nf-kcal" type="number" min="0" step="any" placeholder="kcal" aria-label="kcal per 100 g" />
-        <input id="nf-p" type="number" min="0" step="any" placeholder="protein" aria-label="Protein per 100 g" />
-        <input id="nf-f" type="number" min="0" step="any" placeholder="fat" aria-label="Fat per 100 g" />
-        <input id="nf-c" type="number" min="0" step="any" placeholder="carbs" aria-label="Carbs per 100 g" />
-        <input id="nf-portion" type="number" min="1" step="any" placeholder="portion, g" aria-label="Portion, g" />
-        <button id="nf-add">Add food</button>
-        <button id="nf-cancel" hidden>Cancel</button>
-      </div>
-      <ul id="base" class="rows"></ul>
-    </details>
-
-    <details id="import">
-      <summary>Import foods from a list</summary>
-      <p class="muted">
-        One food per line, separated by <code>;</code> or a tab, per 100 g:
-        <code>name; kcal; protein; fat; carbs; portion</code>. Only name and
-        kcal are needed, portion defaults to 100 g.
-      </p>
-      <textarea id="import-text" rows="6" placeholder="Pelmeni; 275; 11; 12; 29; 200"></textarea>
-      <div class="row"><button id="import-go">Import</button><span id="import-result" class="muted"></span></div>
-    </details>
-
-    <p id="error" class="error"></p>
-    <script src="/_sdk/sdk.js"></script>
-    <script src="seed.js"></script>
-    <script src="app.js"></script>
-  </body>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Calories</title>
+  <link rel="stylesheet" href="/_sdk/base.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="/_sdk/sdk.js"></script>
+</head>
+<body>
+  <div class="page">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="error" class="error" role="alert"></div>
+    <section id="dashboard" class="stack"></section>
+    <section id="presets" class="stack" hidden></section>
+    <section id="charts" class="stack" hidden></section>
+  </div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="data/seed.js"></script>
+  <script src="data/coach.js"></script>
+  <script src="core.js"></script>
+  <script src="store.js"></script>
+  <script src="ui.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="presets.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
 </html>

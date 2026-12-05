@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import source from "../../plugins/calories/core.js?raw";
+
+// plugins/calories/core.js is a plain browser script: run it the way the page does
+const scope: Record<string, unknown> = {};
+new Function("window", "globalThis", source)(scope, scope);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const Cal = scope.Cal as any;
+
+describe("calories core (ported from Diaita)", () => {
+  it("works out the goal from the body stats, with the safe minimum", () => {
+    const r = Cal.wizardResult({
+      male: false,
+      age: 30,
+      height: 165,
+      weight: 60,
+      work: "SEDENTARY",
+      exercise: "NONE",
+      plan: "LOSE_STEADY",
+    });
+    expect({ ...r }).toEqual({
+      bmr: 1320,
+      tdee: 1584,
+      target: 1200,
+      raisedToMinimum: true,
+    });
+    expect(
+      Cal.wizardResult({
+        male: true,
+        age: 5,
+        height: 180,
+        weight: 80,
+        work: "SEDENTARY",
+        exercise: "NONE",
+        plan: "MAINTAIN",
+      }),
+    ).toBeNull();
+  });
+
+  it("carries what is left of a finished day part into the next, never on a past day", () => {
+    const eaten = { morning: 400, day: 0, evening: 0 };
+    const shares = { morning: 30, day: 40 };
+    const live = Cal.dayPartBudgets(
+      2000,
+      shares,
+      eaten,
+      13 * 60,
+      Cal.DEFAULT_BOUNDS,
+      true,
+    );
+    expect({ ...live.day }).toEqual({
+      base: 800,
+      target: 1000,
+      carriedIn: 200,
+    });
+    const past = Cal.dayPartBudgets(
+      2000,
+      shares,
+      eaten,
+      13 * 60,
+      Cal.DEFAULT_BOUNDS,
+      false,
+    );
+    expect(past.day.target).toBe(800);
+  });
+
+  it("bands an overshoot by the slack and by whether the day is blown", () => {
+    expect(Cal.dayPartBand(700, 600, 10, false)).toBe("medium");
+    expect(Cal.dayPartBand(650, 600, 10, true)).toBe("small");
+    expect(Cal.dayPartBand(700, 600, 10, true)).toBe("large");
+    expect(Cal.calorieOverBand(2100, 2000, 2400)).toBe("goal");
+    expect(Cal.calorieOverBand(2500, 2000, 2400)).toBe("maintenance");
+    expect(Cal.calorieZone(2200, 2000, 2400)).toBe("between");
+    expect(Cal.calorieZone(2600, 2500, 2000)).toBe("on");
+  });
+
+  it("trends the weight and projects the target date", () => {
+    const pts = [
+      { date: "2026-11-01", kg: 80 },
+      { date: "2026-11-29", kg: 78 },
+    ];
+    expect(Cal.r1(Cal.ratePerWeek(pts))).toBe(-0.5);
+    expect(Cal.projectedDate(pts, 76)).toBe("2026-12-27");
+    expect(
+      Cal.ratePerWeek([
+        { date: "2026-11-01", kg: 80 },
+        { date: "2026-11-03", kg: 79 },
+      ]),
+    ).toBeNull();
+  });
+
+  it("scales a dish portion by eaten over cooked weight", () => {
+    expect(Cal.dishFactor(3000, 300)).toBe(0.1);
+    expect(Cal.dishFactor(null, 300)).toBeNull();
+    expect(Cal.waterTarget(70, 30, 20)).toBe(1700);
+  });
+});
