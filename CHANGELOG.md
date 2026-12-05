@@ -2,6 +2,9 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.8 - 2026-12-05
+
+- Calories plugin: Settings is laid out like the app's own Settings: groups under a ruled heading (Work out my goal, Type the numbers yourself, Coach, Day parts, Limits, Water and body), and one setting per block with its name, a hint and the field under it, instead of fields in rows. Typing the numbers yourself is folded away until you ask for it.
 ## 0.154.7 - 2026-12-05
 
 - Calories plugin: adding food is behind a "+ Add food" button in the Eaten block instead of an always-open search with a long list; it opens a search (also with the / key), shows your most-eaten foods as small chips until you type, lists at most a few matches at a time and closes with Done or Esc. The "Copy from yesterday" buttons are drawn as buttons, and each meal in the diary has the app's zone plate: bold name and count, a rule, a fold mark.
