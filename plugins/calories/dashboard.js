@@ -5,7 +5,7 @@
   const { h } = CalUI;
   const S = CalStore;
   const App = window.CalApp;
-  const D = { entries: [], phrase: null, meal: null, food: null };
+  const D = { entries: [], phrase: null, meal: null, food: null, addOpen: false, folded: new Set() };
 
   const root = () => document.getElementById("dashboard");
   const goalOf = () => S.settings.goal;
@@ -66,7 +66,7 @@
       h("h3", { class: "title", text: "Get started" }),
       step(!!goal, "Set a daily goal", h("button", { class: "btn btn-primary btn-sm", text: "Set goal", onclick: () => App.show("settings") })),
       step(S.weights.length > 0, "Log your weight (the water target and BMI use it)", h("button", { class: "btn btn-sm", text: "Log weight", onclick: () => { const i = document.getElementById("weight-input"); if (i) { i.focus(); i.select(); } } })),
-      step(D.entries.length > 0, "Add what you ate", h("button", { class: "btn btn-sm", text: "Search foods", onclick: () => D.food && D.food.focus() })));
+      step(D.entries.length > 0, "Add what you ate", h("button", { class: "btn btn-sm", text: "Search foods", onclick: () => openAdd() })));
   }
 
   // ---- the summary ----------------------------------------------------------------------
@@ -156,7 +156,7 @@
     row.append(
       h("button", { class: "btn btn-sm", text: "+250", title: "Add a glass", onclick: () => set(total + 250) }),
       h("button", { class: "btn btn-sm", text: "+500", title: "Add a bottle", onclick: () => set(total + 500) }),
-      total > 0 ? h("button", { class: "btn btn-sm quiet", text: "−250", title: "Take a glass off", onclick: () => set(total - 250) }) : null);
+      ...(total > 0 ? [h("button", { class: "btn btn-sm", text: "−250", title: "Take a glass off", onclick: () => set(total - 250) })] : []));
     return row;
   }
 
@@ -204,20 +204,29 @@
     return D.phrase.text ? h("div", { class: "small coach " + (mood === "over" ? "bad" : mood === "warn" ? "warn" : "muted"), text: D.phrase.text }) : null;
   }
 
-  // ---- adding food (one card, always there, so five breakfast items go in a row) -------
+  // ---- adding food: behind a button, so the screen is not a long list ------------------
+  function openAdd() {
+    D.addOpen = true;
+    paint();
+    D.food.focus();
+  }
+  function closeAdd() {
+    D.addOpen = false;
+    paint();
+  }
+
   function buildFoodCard() {
     let picked = null;
-    D.meal = D.meal || null;
-    const title = h("h3", { class: "title" });
     const detail = h("div", { class: "row picked" });
-    const search = CalUI.foodSearch(pick, { usage: () => S.settings.usage || {} });
+    const search = CalUI.foodSearch(pick, { usage: () => S.settings.usage || {}, chips: true, placeholder: "Search a food to add" });
     search.input.id = "food-search";
-    const card = h("div", { class: "card food-card" }, title, h("div", { class: "row" }, search.input, h("span", { class: "muted small kbd", text: "press /" })), detail, search.list);
+    search.input.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAdd(); });
+    const done = h("button", { class: "btn", text: "Done", onclick: closeAdd });
+    const panel = h("div", { class: "addfood" }, h("div", { class: "row" }, search.input, done), detail, search.list);
     function pick(f) { picked = f; renderDetail(); }
     function renderDetail() {
       if (!picked) return detail.replaceChildren();
-      const meal = D.meal || Cal.mealAt(Cal.minuteOfDay(new Date()));
-      let chosen = meal;
+      let chosen = D.meal || Cal.mealAt(Cal.minuteOfDay(new Date()));
       const grams = CalUI.numInput(picked.serving || 100, { class: "input w-20", "aria-label": "Grams" });
       const add = CalUI.safe(async () => {
         const g = Cal.typed(grams.value);
@@ -239,23 +248,34 @@
       grams.focus();
       grams.select();
     }
-    return { node: card, title, focus: () => search.input.focus(), refresh: () => search.render() };
+    return { node: panel, focus: () => setTimeout(() => { search.render(); search.input.focus(); }) };
   }
 
   // ---- the diary ---------------------------------------------------------------------------
   function diary() {
     const box = h("div", { class: "card diary" });
-    box.append(h("div", { class: "row" }, h("h3", { class: "title grow", text: "Eaten" }), copyButton(null)));
+    box.append(h("div", { class: "row" },
+      h("h3", { class: "title grow", text: "Eaten" }),
+      copyButton(null),
+      h("button", { class: "btn btn-primary", text: D.addOpen ? "Close" : "+ Add food", onclick: () => (D.addOpen ? closeAdd() : openAdd()) })));
+    if (D.addOpen) box.append(D.food.node);
     if (!D.entries.length) {
-      box.append(h("div", { class: "muted", text: "Nothing logged for this day yet. Search a food above, or log a preset on the Presets tab." }));
+      box.append(h("div", { class: "muted", text: "Nothing logged for this day yet. Press “+ Add food”, or log a preset on the Presets tab." }));
       return box;
     }
     for (const meal of [...Cal.MEALS.map((m) => m[0]), ""]) {
       const list = D.entries.filter((e) => (meal ? e.meal === meal : !Cal.MEALS.some((m) => m[0] === e.meal)));
       if (!list.length) continue;
-      box.append(
-        h("div", { class: "row meal-head" }, h("span", { class: "title grow", text: Cal.mealName(meal) }), h("span", { class: "muted small", text: `${Math.round(Cal.sum(list, "kcal"))} kcal` }), meal ? copyButton(meal) : null),
-        ...Cal.groupRows(list).map(entryRow));
+      const folded = D.folded.has(meal);
+      const toggle = () => { folded ? D.folded.delete(meal) : D.folded.add(meal); paint(); };
+      // the plate, as the app marks a zone: bold name · count, a rule, a fold mark
+      box.append(h("div", { class: "plate", title: folded ? "Show the meal" : "Fold the meal" },
+        h("span", { class: "plate-name", text: Cal.mealName(meal), onclick: toggle }),
+        h("span", { class: "plate-count", text: `· ${Math.round(Cal.sum(list, "kcal"))} kcal`, onclick: toggle }),
+        h("span", { class: "rule", onclick: toggle }),
+        meal ? copyButton(meal) : null,
+        h("button", { class: "plate-fold", "aria-label": folded ? "Show the meal" : "Fold the meal", text: folded ? "▸" : "▾", onclick: toggle })));
+      if (!folded) box.append(...Cal.groupRows(list).map(entryRow));
     }
     box.append(h("div", { class: "muted small total", text: `Total ${Math.round(Cal.sum(D.entries, "kcal"))} kcal · protein ${Cal.r1(Cal.sum(D.entries, "p"))} g · fat ${Cal.r1(Cal.sum(D.entries, "f"))} g · carbs ${Cal.r1(Cal.sum(D.entries, "c"))} g` }));
     return box;
@@ -264,7 +284,7 @@
   function copyButton(meal) {
     const from = Cal.shift(App.day, -1);
     return h("button", {
-      class: "btn btn-sm quiet", text: meal ? "Copy from yesterday" : "Copy day from yesterday",
+      class: "btn btn-sm", text: meal ? "Copy from yesterday" : "Copy day from yesterday",
       title: `Adds ${meal ? Cal.mealName(meal).toLowerCase() : "everything"} of ${CalUI.dayLabel(from)} to this day`,
       onclick: CalUI.safe(async () => {
         const src = (await S.readDay(from)).filter((e) => !meal || e.meal === meal);
@@ -331,8 +351,7 @@
   function paint() {
     if (App.section === "settings") return CalSettings.show();
     if (!D.food) D.food = buildFoodCard();
-    D.food.title.textContent = `Add food to ${CalUI.dayLabel(App.day)}`;
-    root().replaceChildren(...[dayNav(), checklist(), summary(), D.food.node, diary()].filter(Boolean));
+    root().replaceChildren(...[dayNav(), checklist(), summary(), diary()].filter(Boolean));
   }
 
   // keys: ← → step the day, / jumps to the food search
@@ -342,7 +361,7 @@
     if (t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA")) return;
     if (e.key === "ArrowLeft") { App.setDay(Cal.shift(App.day, -1)); e.preventDefault(); }
     else if (e.key === "ArrowRight") { App.setDay(Cal.shift(App.day, 1)); e.preventDefault(); }
-    else if (e.key === "/" && D.food) { D.food.focus(); e.preventDefault(); }
+    else if (e.key === "/" && D.food) { openAdd(); e.preventDefault(); }
   });
 
   window.CalDashboard = { show: refresh };

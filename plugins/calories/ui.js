@@ -109,6 +109,13 @@
     }
     function render() {
       const q = input.value.trim();
+      if (!q && opts && opts.chips) {
+        // nothing typed: the foods eaten most as small chips, not a list
+        list.className = "chips";
+        const top = CalStore.foods.filter((f) => usage()[f.key]).sort((a, b) => usage()[b.key] - usage()[a.key]).slice(0, 8);
+        return list.replaceChildren(...top.map((f) => h("button", { class: "chip", type: "button", text: f.name, onclick: () => onPick(f) })));
+      }
+      list.className = "results";
       const found = q ? rank(q).slice(0, 30) : CalStore.foods.filter((f) => usage()[f.key]).sort((a, b) => usage()[b.key] - usage()[a.key]).slice(0, 12);
       const rowsOut = found.map((f) =>
         h(

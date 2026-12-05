@@ -118,3 +118,14 @@ input.icol { text-align: right; }
 /* the app's toast: DueToasts is max-w-sm, rounded-lg, border, surface-alt, shadow */
 .toast { max-width: 24rem; border-radius: 0.5rem; }
 .menu > summary.btn { color: var(--hy-content); font-size: 1rem; line-height: 1rem; padding: 0.125rem 0.5rem; letter-spacing: 0.1em; }
+
+/* a zone's plate, as the app draws it: bold name · count, a rule, a fold mark, on the neutral plate */
+.plate { display: flex; align-items: center; gap: 0.375rem; width: 100%; border-radius: 0.25rem; padding: 0.125rem 0.375rem; font-weight: 700; background: color-mix(in srgb, var(--hy-line) 55%, var(--hy-surface-alt)); color: var(--hy-content); margin-top: 0.5rem; }
+.plate-name, .plate-count, .plate .rule { cursor: pointer; }
+.plate-count { font-weight: 400; font-variant-numeric: tabular-nums; }
+.plate .rule { flex: 1; height: 1px; background: currentColor; opacity: 0.3; align-self: center; }
+.plate-fold { font: inherit; font-weight: 400; background: none; border: none; color: inherit; opacity: 0.7; cursor: pointer; padding: 0 0.25rem; }
+.plate .btn { font-weight: 400; background: var(--hy-surface-alt); }
+.addfood { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; border: 1px solid var(--hy-line); border-radius: 0.5rem; background: var(--hy-surface); }
+.chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.results { max-height: 12rem; }

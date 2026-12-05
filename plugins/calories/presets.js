@@ -41,7 +41,7 @@
     const pop = h("div", { class: "menu-pop" },
       h("button", { class: "menu-item", text: "Edit", onclick: onEdit }),
       h("button", { class: "menu-item bad", text: "Delete", onclick: onDelete }));
-    return h("details", { class: "menu" }, h("summary", { class: "btn btn-sm quiet", title: "More", "aria-label": "More" }, "…"), pop);
+    return h("details", { class: "menu" }, h("summary", { class: "btn btn-sm", title: "More", "aria-label": "More" }, "…"), pop);
   }
   document.addEventListener("click", (e) => {
     for (const d of document.querySelectorAll("details.menu[open]")) if (!d.contains(e.target)) d.removeAttribute("open");
@@ -83,7 +83,7 @@
     const out = [];
     for (const [m, label] of [...Cal.MEALS, ["", "Any meal"]]) {
       const g = items.filter((p) => (p.meal || "") === m);
-      if (g.length) out.push(h("div", { class: "group-title muted small", text: label }), ...g.map(presetRow));
+      if (g.length) out.push(h("div", { class: "plate", style: "margin-top:.75rem" }, h("span", { class: "plate-name", text: label }), h("span", { class: "rule" })), ...g.map(presetRow));
     }
     return out;
   }
