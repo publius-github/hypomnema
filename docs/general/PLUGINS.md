@@ -31,7 +31,7 @@ A manifest that cannot be used is still listed in Settings > Plugins, with what 
 
 ## What the page can do
 
-The page runs in an `<iframe sandbox="allow-scripts">` served from `hyplugin://` with its own Content-Security-Policy: its own scripts and styles only, no network, no frames, no `eval`, no cookies or `localStorage`. It has an opaque origin, so it cannot read the app's page. Tauri injects its IPC object into every frame, so `window.__TAURI_INTERNALS__` exists in a plugin page, but a command called through it never reaches the core; do not rely on it either way. The one way out is `postMessage` to the host, wrapped by the SDK:
+The page runs in an `<iframe sandbox="allow-scripts">` served from `hyplugin://` with its own Content-Security-Policy: its own scripts and styles only, no network, no frames, no `eval`, no cookies or `localStorage`. It has an opaque origin, so it cannot read the app's page. The sandbox also has no `allow-forms`, `allow-modals` or `allow-popups`: a `<form>` never submits (use click and Enter handlers), and `alert`, `confirm` and `window.open` do nothing. Tauri injects its IPC object into every frame, so `window.__TAURI_INTERNALS__` exists in a plugin page, but a command called through it never reaches the core; do not rely on it either way. The one way out is `postMessage` to the host, wrapped by the SDK:
 
 ```html
 <script src="/_sdk/sdk.js"></script>

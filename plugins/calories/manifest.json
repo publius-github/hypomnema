@@ -1,0 +1,9 @@
+{
+  "id": "calories",
+  "name": "Calories",
+  "description": "Pick a food from your own base, see the day's calories against a limit and a chart of the last 30 days. Proof of concept.",
+  "version": "0.1.0",
+  "apiVersion": 1,
+  "icon": "chart",
+  "permissions": ["storage"]
+}

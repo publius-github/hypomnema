@@ -1,0 +1,59 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Calories</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="daynav">
+        <button id="prev" aria-label="Previous day">‹</button>
+        <input id="date" type="date" aria-label="Day" />
+        <button id="next" aria-label="Next day">›</button>
+        <button id="today">Today</button>
+      </div>
+      <div class="total">
+        <span id="sum" class="big"></span>
+        <span class="muted">of</span>
+        <input id="limit" type="number" min="0" step="50" aria-label="Daily limit, kcal" />
+        <span class="muted">kcal</span>
+      </div>
+      <div class="bar"><div id="fill"></div></div>
+      <div id="left" class="muted"></div>
+    </header>
+
+    <section>
+      <h2>Add</h2>
+      <input id="query" type="search" placeholder="Find a food..." autocomplete="off" />
+      <ul id="results" class="rows"></ul>
+    </section>
+
+    <section>
+      <h2>Eaten</h2>
+      <ul id="log" class="rows"></ul>
+    </section>
+
+    <section>
+      <h2>Last 30 days</h2>
+      <svg id="chart" viewBox="0 0 600 170" role="img" aria-label="Calories per day against the limit"></svg>
+    </section>
+
+    <details id="foods">
+      <summary>Food base (<span id="count"></span>)</summary>
+      <!-- not a <form>: the sandbox has no allow-forms, a submit never happens -->
+      <div id="newfood">
+        <input id="nf-name" placeholder="Name" />
+        <input id="nf-kcal" type="number" min="0" step="any" placeholder="kcal / 100 g" />
+        <input id="nf-portion" type="number" min="1" step="any" placeholder="portion, g" />
+        <button id="nf-add">Add food</button>
+      </div>
+      <ul id="base" class="rows"></ul>
+    </details>
+
+    <p id="error" class="error"></p>
+    <script src="/_sdk/sdk.js"></script>
+    <script src="seed.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
