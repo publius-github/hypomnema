@@ -128,9 +128,13 @@
     return names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : "");
   };
 
-  /** Small word tags after a name: "mine" in the accent, then the kind. */
-  U.tag = (text, cls) => h("span", { class: "tag" + (cls ? " " + cls : ""), text });
-  U.tags = (kind, mine) => h("span", { class: "tags" }, mine ? U.tag("mine", "mine") : null, kind === "recipe" ? U.tag("recipe") : kind === "set" ? U.tag("set") : null);
+  /** The user's own tags of a preset, as small words after its name; nothing when it has none. */
+  U.tags = (tags) => (tags && tags.length ? h("span", { class: "tags" }, tags.map((t) => h("span", { class: "tag", text: t }))) : null);
+  /** Does every word of the query sit in the name or in one of the tags? */
+  U.matches = (words, name, tags) => {
+    const hay = [name, ...(tags || [])].map((s) => s.toLowerCase());
+    return words.every((w) => hay.some((s) => s.includes(w)));
+  };
   /** A food of the user's own (added, or a built-in one they changed). */
   U.ownFood = (f) => CalStore.ownFoods.some((o) => o.key === f.key && !o.deleted);
 
@@ -153,7 +157,7 @@
     const input = h("input", { class: "input grow", type: "search", placeholder: opts.placeholder || "Search foods", oninput: render });
     function pool() {
       const out = CalStore.foods.map((f) => ({ kind: "food", food: f, name: f.name, key: f.key, mine: U.ownFood(f) }));
-      if (opts.presets) for (const p of CalStore.presets) if (p.items.length) out.unshift({ kind: U.kindOf(p), preset: p, name: p.name, key: p.key, mine: !p.builtIn });
+      if (opts.presets) for (const p of CalStore.presets) if (p.items.length) out.unshift({ kind: U.kindOf(p), preset: p, name: p.name, key: p.key, mine: !p.builtIn, tags: p.tags || [] });
       return out;
     }
     function rank(q) {
@@ -162,7 +166,7 @@
       const out = [];
       for (const x of pool()) {
         const name = x.name.toLowerCase();
-        if (!words.every((w) => name.includes(w))) continue;
+        if (!U.matches(words, x.name, x.tags)) continue;
         const starts = name.startsWith(words[0] || "") ? 0 : 1;
         out.push([starts, -(u[x.key] || 0), x.mine ? 0 : 1, name.length, x]);
       }
@@ -178,14 +182,14 @@
       const q = input.value.trim();
       if (!q && opts.chips) {
         list.className = "chips";
-        return list.replaceChildren(...top(8).map((x) => h("button", { class: "chip" + (x.mine ? " mine" : ""), type: "button", title: U.describe(x), onclick: () => onPick(x) }, x.name)));
+        return list.replaceChildren(...top(8).map((x) => h("button", { class: "chip", type: "button", title: U.describe(x), onclick: () => onPick(x) }, x.name)));
       }
       list.className = "results";
       if (!q && opts.lazy) return list.replaceChildren();
       const found = q ? rank(q).slice(0, 30) : top(12);
       const rowsOut = found.map((x) =>
         h("button", { class: "item", type: "button", onclick: () => onPick(x) },
-          h("div", { class: "row" }, h("span", { class: "name", text: x.name }), U.tags(x.kind, x.mine)),
+          h("div", { class: "row" }, h("span", { class: "name", text: x.name }), U.tags(x.tags)),
           h("div", { class: "muted small name", text: U.describe(x) })));
       if (!found.length) {
         rowsOut.push(h("div", { class: "row empty" },

@@ -27,6 +27,7 @@
   });
 
   function startEdit(p) {
+    p.tags = p.tags || [];
     P.editing = p;
     P.snapshot = JSON.stringify(p);
     P.discard = false;
@@ -37,7 +38,7 @@
   function row(x, tools) {
     return h("div", { class: "item" }, h("div", { class: "row" },
       h("button", { class: "open grow", type: "button", title: "Open", onclick: x.open },
-        h("span", { class: "row" }, h("span", { class: "pname", text: x.name }), CalUI.tags(x.kind, x.mine)),
+        h("span", { class: "row" }, h("span", { class: "pname", text: x.name }), CalUI.tags(x.tags)),
         h("span", { class: "muted small name", text: x.info })),
       tools));
   }
@@ -55,8 +56,8 @@
     });
     // a copy of yours to change; a built-in one edited in place also becomes yours
     const copy = () => { const c = JSON.parse(JSON.stringify(p)); delete c.key; delete c.builtIn; c.name = p.builtIn ? p.name : `${p.name} (copy)`; c.isNew = true; startEdit(c); paint(); };
-    return row({ name: p.name, kind, mine: !p.builtIn, info, open: edit },
-      menu([["Edit", edit], [p.builtIn ? "Copy to mine" : "Duplicate", copy], [p.builtIn ? "Hide" : "Delete", remove, "bad"]]));
+    return row({ name: p.name, tags: p.tags, info, open: edit },
+      menu([["Edit", edit], [p.builtIn ? "Copy to yours" : "Duplicate", copy], [p.builtIn ? "Hide" : "Delete", remove, "bad"]]));
   }
 
   function foodRow(f) {
@@ -70,7 +71,7 @@
       CalUI.toast(`${builtIn ? "Hid" : "Deleted"} ${f.name}`, "Undo", async () => { if (builtIn && !mine) await S.restoreFood(f.key); else await S.saveFood(backup); paint(); });
     });
     const info = `${Math.round(f.kcal)} kcal · protein ${f.p} · fat ${f.f} · carbs ${f.c} per 100 g${f.serving ? ` · portion ${f.serving} g` : ""}`;
-    return row({ name: f.name, kind: "food", mine, info, open: edit }, menu([["Edit", edit], [builtIn ? "Hide" : "Delete", remove, "bad"]]));
+    return row({ name: f.name, info, open: edit }, menu([["Edit", edit], [builtIn ? "Hide" : "Delete", remove, "bad"]]));
   }
 
   /** A folded group: its heading opens it. */
@@ -86,8 +87,8 @@
     const q = P.query.trim().toLowerCase();
     if (q) {
       const words = q.split(/\s+/);
-      const hit = (name) => words.every((w) => name.toLowerCase().includes(w));
-      const presets = S.presets.filter((p) => hit(p.name)).sort((a, b) => (a.builtIn ? 1 : 0) - (b.builtIn ? 1 : 0) || byUse(a, b));
+      const hit = (name, tags) => CalUI.matches(words, name, tags);
+      const presets = S.presets.filter((p) => hit(p.name, p.tags)).sort((a, b) => (a.builtIn ? 1 : 0) - (b.builtIn ? 1 : 0) || byUse(a, b));
       const foods = S.foods.filter((f) => hit(f.name)).sort((a, b) => (CalUI.ownFood(a) ? 0 : 1) - (CalUI.ownFood(b) ? 0 : 1) || byUse(a, b));
       const out = [...presets.map(presetRow), ...foods.slice(0, 60).map(foodRow)];
       return out.length ? out : [h("div", { class: "row muted" }, h("span", { class: "grow", text: "Nothing found." }), h("button", { class: "btn btn-sm", onclick: () => { P.editingFood = emptyFood(P.query.trim()); paint(); } }, CalUI.icon("plus"), `Create food “${P.query.trim()}”`))];
@@ -99,7 +100,7 @@
     const hiddenFoods = S.ownFoods.filter((o) => o.deleted).length;
     const restore = (n, fn) => (n ? h("div", { class: "row muted small pad" }, h("span", { class: "grow", text: `${n} hidden` }), h("button", { class: "link", text: "Show them again", onclick: CalUI.safe(async () => { await fn(); paint(); }) })) : null);
     return [
-      h("div", { class: "cat" }, h("span", { text: "Mine" }), h("span", { class: "count", text: String(mine.length + myFoods.length) })),
+      h("div", { class: "cat" }, h("span", { text: "Yours" }), h("span", { class: "count", text: String(mine.length + myFoods.length) })),
       ...(mine.length || myFoods.length ? [...mine.map(presetRow), ...myFoods.map(foodRow)]
         : [h("div", { class: "muted pad", text: "Your sets and dishes go here. The quickest way to make a set: log a meal once, then press “Save as set” over it in Eaten." })]),
       ...fold("Built-in dishes", built.length, P.openBuilt, () => { P.openBuilt = !P.openBuilt; paint(); }, () => [...built.map(presetRow), restore(hiddenDishes, S.restorePresets)]),
@@ -178,7 +179,13 @@
       if (!p.items.length) return CalUI.error(new Error("Add at least one food"));
       if (p.items.some((it) => !(it.g > 0))) return CalUI.error(new Error("Every food needs its grams"));
       if (isDish && !(Number(p.cooked) > 0)) return CalUI.error(new Error("Weigh the whole pot when cooked and type its weight"));
-      await S.savePreset({ key: p.key, name: p.name.trim(), meal: p.meal || "", cooked: isDish ? Number(p.cooked) : null, items: p.items.map((it) => ({ food: it.food, g: it.g })) });
+      const tags = p.tags || [];
+      await S.savePreset({ key: p.key, name: p.name.trim(), meal: p.meal || "", cooked: isDish ? Number(p.cooked) : null, items: p.items.map((it) => ({ food: it.food, g: it.g })), ...(tags.length ? { tags } : {}) });
+      // the tags just used go to the front of the suggestions, at most five kept
+      if (tags.length) {
+        S.settings.recentTags = [...tags, ...(S.settings.recentTags || []).filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase()))].slice(0, 5);
+        S.saveSettings();
+      }
       P.editing = null;
       paint();
     });
@@ -196,11 +203,33 @@
     return h("div", { class: "card editor" },
       h("div", { class: "row" }, h("h3", { class: "h-card grow", text: p.isNew || !p.key ? "New set or dish" : "Edit" }), sum),
       h("div", { class: "row" }, name, CalUI.select([["", "Any meal"], ...Cal.MEALS], p.meal || "", (v) => (p.meal = v), "w-32")),
+      tagField(p),
       h("label", { class: "row check" }, whole, h("span", { text: "Cooked as a whole: I weigh the pot and log what is on my plate" })),
       isDish ? h("div", { class: "row" }, h("span", { class: "muted", text: "Weight of the whole pot:" }), cooked, h("span", { class: "muted", text: "g (when you log it you can change it for a new batch)" })) : null,
       h("div", { class: "cat" }, h("span", { text: isDish ? "Ingredients, raw weight" : "Foods" })), table,
       h("div", { class: "row" }, search.input), search.list,
       actions);
+  }
+
+  /** Tags of your own: type one and press Enter (or a comma); the last five you used are offered. */
+  function tagField(p) {
+    const box = h("div", { class: "row tagfield" });
+    const input = h("input", { class: "input tag-input", type: "text", placeholder: "Add a tag", "aria-label": "Add a tag", maxlength: "24" });
+    const has = (t) => p.tags.some((x) => x.toLowerCase() === t.toLowerCase());
+    const add = (t) => { t = t.trim().replace(/,/g, ""); if (t && !has(t)) p.tags.push(t); input.value = ""; render(); input.focus(); };
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(input.value); }
+      else if (e.key === "Backspace" && !input.value && p.tags.length) { p.tags.pop(); render(); input.focus(); }
+    });
+    function render() {
+      const offer = (S.settings.recentTags || []).filter((t) => !has(t));
+      box.replaceChildren(
+        ...p.tags.map((t, i) => h("span", { class: "tag tag-edit" }, t, h("button", { class: "tag-x", type: "button", title: `Remove ${t}`, "aria-label": `Remove ${t}`, onclick: () => { p.tags.splice(i, 1); render(); } }, CalUI.icon("close")))),
+        input,
+        ...offer.map((t) => h("button", { class: "chip chip-sm", type: "button", title: "Add this tag", onclick: () => add(t) }, `+ ${t}`)));
+    }
+    render();
+    return box;
   }
 
   let list;
