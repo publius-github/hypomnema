@@ -2,6 +2,13 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.12 - 2026-12-06
+
+- Calories plugin, Dashboard: the ring now says how many calories are left (or over) instead of repeating the percent. Bars are blue while filling, green once a target is reached and amber or red past it. Every figure reads "eaten / target". Water has its own row with +150 / +250 / +330 / +500 beside its bar, and the weight line is pressed to log or change the day's weight, so the three big buttons are gone. Log food and Copy from yesterday sit in the Eaten header, and the search opens right there. In the list the delete cross shows only on the row under the pointer, and the totals line is gone (the header has the day's total).
+- Calories plugin, Presets: Dishes and Custom are renamed Recipes and Sets. Each row's Log is a plain button now (the one blue button is Add), the ⋯ menu is an icon, and the editor's food list shows only once you type.
+- Calories plugin, Charts: each chart opens with its key figures (days logged, average, within goal; latest weight, trend, target). A single weigh-in no longer draws an empty chart. BMI is a row in the Weight card, and only your own band is coloured.
+- Calories plugin, Settings: Daily goal shows the goal as figures with a Change goal button. Changing it switches between Work it out and Type the numbers, and related fields share a row.
+- Plugins: the SDK has the app's icons (/_sdk/icons.js) and shared ghost and icon buttons, list rows, menus, headings and figures. Toasts sit at the bottom right like the app's own.
 ## 0.154.11 - 2026-12-06
 
 - Calories plugin: the Eaten block looks like a day column in Days: a grey plate with a header, and each meal named once in the accent colour over its rows. Log food is green and Log water is blue. Charts has one period switch on top for both charts, in the same segmented form as Metrics, more room around the axis text, and BMI as a number over its four bands with a mark where you stand. Presets switches Dishes / Custom / Foods with the same segmented switch. Plugin Settings follow the app's Settings: groups under a ruled heading, closed until you press Customize, open by themselves when a value differs from its default, with reset.
