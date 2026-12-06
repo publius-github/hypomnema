@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.13 - 2026-12-06
+
+- Calories plugin: Log food on the Dashboard now finds your sets and the recipes as well as foods. Each match says what pressing it will do: a set is logged at once, a recipe asks what you weighed on your plate and the pot's weight (a new batch of your own recipe remembers its pot for next time), a food asks its grams. Your own things carry a "mine" tag, sets and recipes are tagged as such, and what you log often comes first. Every add can be undone from the toast. Over each meal in Eaten, "Save as set" turns what you ate into a set. When a search finds nothing, "Create food" opens a new food with that name, and once saved it comes back ready to log.
+- Calories plugin: Presets is now Library, and nothing is logged from it any more. Your own sets, dishes and foods are on top, with the built-in dishes and the food base folded below; a row opens when pressed. One search covers all of them. A new set or dish is one form with "Cooked as a whole" to tick for a pot dish. A built-in dish can be copied to yours, and hidden built-ins can be shown again.
+
 ## 0.154.12 - 2026-12-06
 
 - Calories plugin, Dashboard: the ring now says how many calories are left (or over) instead of repeating the percent. Bars are blue while filling, green once a target is reached and amber or red past it. Every figure reads "eaten / target". Water has its own row with +150 / +250 / +330 / +500 beside its bar, and the weight line is pressed to log or change the day's weight, so the three big buttons are gone. Log food and Copy from yesterday sit in the Eaten header, and the search opens right there. In the list the delete cross shows only on the row under the pointer, and the totals line is gone (the header has the day's total).
