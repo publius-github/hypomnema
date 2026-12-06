@@ -24,14 +24,16 @@
   }
   const save = () => S.writeDay(App.day, D.entries);
 
-  /** Adds entries to a day (backfilling another day gets that day at the current time). */
-  App.addEntries = async (day, entries) => {
+  /** Adds entries to a day (backfilling another day gets that day at the current time).
+   *  `presetKey` counts the preset as used too, so the search ranks it. */
+  App.addEntries = async (day, entries, presetKey) => {
     const list = day === App.day ? D.entries : await S.readDay(day);
     list.push(...entries);
     await S.writeDay(day, list);
     if (day === App.day) D.entries = list;
     const usage = { ...(S.settings.usage || {}) };
     for (const e of entries) if (e.food) usage[e.food] = (usage[e.food] || 0) + 1;
+    if (presetKey) usage[presetKey] = (usage[presetKey] || 0) + 1;
     S.settings.usage = usage;
     S.saveSettings();
     if (App.section === "dashboard") paint();
@@ -246,34 +248,88 @@
     paint();
   }
 
+  /** Logs entries to the shown day with Undo in the toast. */
+  async function logWithUndo(entries, label, presetKey) {
+    if (!entries.length) return CalUI.error(new Error("Its foods are gone from the food base"));
+    const before = D.entries.slice();
+    await App.addEntries(App.day, entries, presetKey);
+    CalUI.toast(`Added ${label}`, "Undo", async () => { D.entries = before; await save(); paint(); });
+  }
+
+  /** The search finds foods, recipes and sets. A set logs at once; a food asks its grams;
+   *  a recipe asks what you weighed on the plate and the pot it came from. */
   function buildFoodCard() {
     let picked = null;
     const detail = h("div", { class: "row picked" });
-    const search = CalUI.foodSearch(pick, { usage: () => S.settings.usage || {}, chips: true, placeholder: "Search a food to add" });
+    const search = CalUI.foodSearch((x) => pick(x), {
+      usage: () => S.settings.usage || {}, chips: true, presets: true, placeholder: "Search foods, recipes and sets",
+      // a food made from "Create food" comes back picked, its grams waiting
+      onCreate: (name) => CalPresets.newFood(name, async (food) => {
+        await App.show("dashboard");
+        if (food) { openAdd(); setTimeout(() => pick({ kind: "food", food, name: food.name, key: food.key })); }
+      }),
+    });
     search.input.id = "food-search";
     search.input.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAdd(); });
     const panel = h("div", { class: "addfood" }, h("div", { class: "row" }, search.input), detail, search.list);
-    function pick(f) { picked = f; renderDetail(); }
+    const mealNow = () => D.meal || Cal.mealAt(Cal.minuteOfDay(new Date()));
+    function reset() {
+      picked = null;
+      search.input.value = "";
+      search.render();
+      renderDetail();
+      search.input.focus();
+    }
+    const pick = CalUI.safe(async (x) => {
+      if (x.kind === "set") {
+        await logWithUndo(CalUI.portion(x.preset, 1, x.preset.meal || mealNow(), App.atFor(App.day)), x.preset.name, x.preset.key);
+        return reset();
+      }
+      picked = x;
+      renderDetail();
+    });
     function renderDetail() {
       if (!picked) return detail.replaceChildren();
-      let chosen = D.meal || Cal.mealAt(Cal.minuteOfDay(new Date()));
-      const grams = CalUI.numInput(picked.serving || 100, { class: "input w-20", "aria-label": "Grams" });
+      let chosen = picked.kind === "recipe" && picked.preset.meal ? picked.preset.meal : mealNow();
+      const meal = CalUI.select(Cal.MEALS, chosen, (v) => (chosen = v), "w-28");
+      if (picked.kind === "recipe") {
+        const p = picked.preset;
+        const t = CalUI.totals(p);
+        const grams = CalUI.numInput("", { class: "input w-20", placeholder: "plate", "aria-label": "Grams on your plate" });
+        const pot = CalUI.numInput(p.cooked, { class: "input w-20", "aria-label": "Weight of the whole pot, g", title: "The whole pot when cooked; change it when this batch weighs differently" });
+        const hint = h("span", { class: "muted small" });
+        const factor = () => Cal.dishFactor(Cal.typed(pot.value), Cal.typed(grams.value));
+        const update = () => { const f = factor(); hint.textContent = f === null ? "" : `≈ ${Math.round(t.kcal * f)} kcal`; };
+        const add = CalUI.safe(async () => {
+          const f = factor();
+          if (f === null) return CalUI.error(new Error("Weigh your plate and type its grams (and the pot's, if it changed)"));
+          const cooked = Cal.typed(pot.value);
+          // a new batch of your own recipe: remember its pot for next time
+          if (!p.builtIn && cooked !== p.cooked) await S.savePreset({ ...p, cooked });
+          D.meal = chosen;
+          await logWithUndo(CalUI.portion(p, f, chosen, App.atFor(App.day)), p.name, p.key);
+          reset();
+        });
+        for (const i of [grams, pot]) { i.addEventListener("input", update); i.addEventListener("keydown", (e) => e.key === "Enter" && add()); }
+        detail.replaceChildren(
+          h("strong", { class: "grow name", text: p.name }),
+          grams, h("span", { class: "muted", text: "g of" }), pot, h("span", { class: "muted", text: "g pot" }), hint, meal,
+          h("button", { class: "btn btn-primary", text: "Add", onclick: add }));
+        grams.focus();
+        return;
+      }
+      const food = picked.food;
+      const grams = CalUI.numInput(food.serving || 100, { class: "input w-20", "aria-label": "Grams" });
       const add = CalUI.safe(async () => {
         const g = Cal.typed(grams.value);
         if (!(g > 0)) return CalUI.error(new Error("Type the grams eaten"));
         D.meal = chosen;
-        await App.addEntries(App.day, [{ id: S.newId(), food: picked.key, ...Cal.entryOf(picked, g, chosen, App.atFor(App.day)) }]);
-        CalUI.toast(`Added ${picked.name}`);
-        picked = null;
-        search.input.value = "";
-        search.render();
-        renderDetail();
-        search.input.focus();
+        await logWithUndo([{ id: S.newId(), food: food.key, ...Cal.entryOf(food, g, chosen, App.atFor(App.day)) }], food.name);
+        reset();
       });
       grams.addEventListener("keydown", (e) => e.key === "Enter" && add());
       detail.replaceChildren(
-        h("strong", { class: "grow name", text: picked.name }), grams, h("span", { class: "muted", text: "g" }),
-        CalUI.select(Cal.MEALS, chosen, (v) => (chosen = v), "w-28"),
+        h("strong", { class: "grow name", text: food.name }), grams, h("span", { class: "muted", text: "g" }), meal,
         h("button", { class: "btn btn-primary", text: "Add", onclick: add }));
       grams.focus();
       grams.select();
@@ -292,19 +348,29 @@
       h("span", { class: "grow" }),
       copyMenu(),
       D.adding ? h("button", { class: "btn btn-sm", text: "Done", onclick: closeAdd })
-        : h("button", { class: "btn btn-primary btn-sm", title: "Search the food base (/)", onclick: openAdd }, CalUI.icon("plus"), "Log food")));
+        : h("button", { class: "btn btn-primary btn-sm", title: "Search foods, recipes and sets (/)", onclick: openAdd }, CalUI.icon("plus"), "Log food")));
     if (D.adding) box.append(D.food.node);
     if (!D.entries.length) {
-      box.append(h("div", { class: "muted pad", text: "Nothing logged for this day yet. Press “Log food”, or log a preset on the Presets tab." }));
+      box.append(h("div", { class: "muted pad", text: "Nothing logged for this day yet. Press “Log food”: it finds foods, recipes and your sets." }));
       return box;
     }
     for (const meal of [...Cal.MEALS.map((m) => m[0]), ""]) {
       const list = D.entries.filter((e) => (meal ? e.meal === meal : !Cal.MEALS.some((m) => m[0] === e.meal)));
       if (!list.length) continue;
-      box.append(h("div", { class: "cat" }, h("span", { text: Cal.mealName(meal) }), h("span", { class: "count", text: `${Math.round(Cal.sum(list, "kcal"))} kcal` })));
+      box.append(h("div", { class: "cat" },
+        h("span", { class: "grow", text: Cal.mealName(meal) }),
+        h("button", { class: "link cat-tool", title: "Make a set of this meal, to log it again with one press", onclick: () => saveAsSet(meal, list) }, "Save as set"),
+        h("span", { class: "count", text: `${Math.round(Cal.sum(list, "kcal"))} kcal` })));
       box.append(...Cal.groupRows(list).map(entryRow));
     }
     return box;
+  }
+
+  /** A meal as it was logged becomes a new set, opened in the Library to name and save. */
+  function saveAsSet(meal, list) {
+    const items = list.filter((e) => e.food && S.foodByKey(e.food) && e.grams > 0).map((e) => ({ food: e.food, g: e.grams }));
+    if (!items.length) return CalUI.toast("Nothing in this meal comes from the food base");
+    CalPresets.create({ name: "", meal: meal || "", cooked: null, items });
   }
 
   /** "Copy from yesterday": the whole day, or one meal of it. */

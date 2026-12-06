@@ -59,7 +59,22 @@
 .results .empty { padding: 0.375rem 0.5rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 
-/* ---- presets ---------------------------------------------------------------------------- */
+/* ---- tags: "mine" in the accent, the kind (set, recipe) muted ---------------------------- */
+.tags { display: inline-flex; gap: 0.25rem; flex: none; }
+.tag { font-size: 0.6875rem; line-height: 1rem; padding: 0 0.375rem; border-radius: 999px; border: 1px solid var(--hy-line); color: var(--hy-content-muted); white-space: nowrap; }
+.tag.mine { border-color: color-mix(in srgb, var(--hy-accent) 60%, transparent); color: var(--hy-accent); }
+.chip.mine { border-color: color-mix(in srgb, var(--hy-accent) 60%, transparent); }
+.results .item > .row { gap: 0.375rem; }
+/* "Save as set" over a meal in Eaten: shows with the pointer on the meal's heading */
+.cat-tool { opacity: 0; transition: opacity 0.1s; font-weight: 400; }
+.cat:hover .cat-tool, .cat-tool:focus-visible { opacity: 1; }
+
+/* ---- library ---------------------------------------------------------------------------- */
+.open { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.open > .row { flex-wrap: nowrap; gap: 0.375rem; }
+button.cat.fold { font-family: inherit; background: none; border: none; width: 100%; cursor: pointer; text-align: left; }
+button.cat.fold .row { gap: 0.25rem; }
+.check { gap: 0.5rem; cursor: pointer; }
 .plist { display: flex; flex-direction: column; }
 .plist > .muted { padding: 0.5rem; }
 .pname { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

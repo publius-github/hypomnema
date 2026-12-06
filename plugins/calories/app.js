@@ -1,10 +1,10 @@
 "use strict";
-// Calories: three sections (Dashboard, Presets, Charts) over one shared day.
+// Calories: four sections (Dashboard, Library, Charts, Settings) over one shared day.
 (async function () {
   const App = window.CalApp;
   const SECTIONS = [
     ["dashboard", "Dashboard", () => CalDashboard.show()],
-    ["presets", "Presets", () => CalPresets.show()],
+    ["presets", "Library", () => CalPresets.show()],
     ["charts", "Charts", () => CalCharts.show()],
     ["settings", "Settings", () => CalSettings.show()],
   ];

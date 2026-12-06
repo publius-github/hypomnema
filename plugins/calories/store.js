@@ -116,6 +116,20 @@
     return queued(() => store.write("presets.json", lines(S.ownPresets)));
   };
 
+  /** Brings back hidden built-ins: one by key, or all of a kind. */
+  S.restoreFood = (key) => S.restoreFoods([key]);
+  S.restoreFoods = (keys) => {
+    S.ownFoods = S.ownFoods.filter((o) => !(o.deleted && (!keys || keys.includes(o.key))));
+    S.foods = merged(seedFoods(), S.ownFoods);
+    return queued(() => store.write("foods.json", lines(S.ownFoods)));
+  };
+  S.restorePreset = (key) => S.restorePresets([key]);
+  S.restorePresets = (keys) => {
+    S.ownPresets = S.ownPresets.filter((o) => !(o.deleted && (!keys || keys.includes(o.key))));
+    S.presets = merged(seedDishes(), S.ownPresets);
+    return queued(() => store.write("presets.json", lines(S.ownPresets)));
+  };
+
   // ---- the diary ---------------------------------------------------------
   const logPath = (day) => `log/${day}.json`;
   S.readDay = (day) => readJson(logPath(day), []);

@@ -1,7 +1,7 @@
 {
   "id": "calories",
   "name": "Calories",
-  "description": "Food diary with a daily goal, day-part budgets, macros, water and weight. Dashboard, Presets (dishes, your own presets, foods) and Charts, ported from the Diaita app.",
+  "description": "Food diary with a daily goal, day-part budgets, macros, water and weight. Dashboard, a Library (your sets and dishes, built-in dishes, foods) and Charts, ported from the Diaita app.",
   "version": "0.2.0",
   "apiVersion": 1,
   "icon": "chart",

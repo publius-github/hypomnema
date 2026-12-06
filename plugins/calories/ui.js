@@ -97,43 +97,101 @@
     return s;
   };
 
-  /** Food search: a field and a list of matches; `onPick(food)` when one is clicked.
-   *  opts.chips: with nothing typed, the foods eaten most as chips; opts.lazy: with
-   *  nothing typed, no list at all. */
+  // ---- presets: what they hold and what logging one does ------------------------------
+  /** "recipe" (cooked as a whole: you log what you weighed on the plate) or "set" (logged as is). */
+  U.kindOf = (p) => (p.cooked ? "recipe" : "set");
+  /** kcal and macros of a preset's items (raw weights), for the whole thing. */
+  U.totals = (preset) => {
+    const t = { kcal: 0, p: 0, f: 0, c: 0 };
+    for (const it of preset.items) {
+      const food = CalStore.foodByKey(it.food);
+      if (!food) continue;
+      const k = (Number(it.g) || 0) / 100;
+      t.kcal += food.kcal * k; t.p += food.p * k; t.f += food.f * k; t.c += food.c * k;
+    }
+    return t;
+  };
+  /** The entries of a preset scaled by `factor` (a recipe: eaten / cooked weight), as one group. */
+  U.portion = (preset, factor, meal, at) => {
+    const group = CalStore.newId();
+    const out = [];
+    for (const it of preset.items) {
+      const food = CalStore.foodByKey(it.food);
+      if (!food) continue;
+      out.push({ id: CalStore.newId(), food: food.key, ...Cal.entryOf(food, it.g * factor, meal, at), group, preset: preset.name });
+    }
+    return out;
+  };
+  /** The foods a set holds, as a short line: "Oats, Milk, Banana +2". */
+  U.contents = (preset) => {
+    const names = preset.items.map((it) => (CalStore.foodByKey(it.food) || {}).name).filter(Boolean);
+    return names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : "");
+  };
+
+  /** Small word tags after a name: "mine" in the accent, then the kind. */
+  U.tag = (text, cls) => h("span", { class: "tag" + (cls ? " " + cls : ""), text });
+  U.tags = (kind, mine) => h("span", { class: "tags" }, mine ? U.tag("mine", "mine") : null, kind === "recipe" ? U.tag("recipe") : kind === "set" ? U.tag("set") : null);
+  /** A food of the user's own (added, or a built-in one they changed). */
+  U.ownFood = (f) => CalStore.ownFoods.some((o) => o.key === f.key && !o.deleted);
+
+  /** One line under a name: what a press on it will log. */
+  U.describe = (x) => {
+    if (x.kind === "food") return `${Math.round(x.food.kcal)} kcal / 100 g`;
+    const t = U.totals(x.preset);
+    if (x.kind === "recipe") return `${Math.round((t.kcal / x.preset.cooked) * 100)} kcal / 100 g cooked · weigh your plate`;
+    return `${U.contents(x.preset)} · ${Math.round(t.kcal)} kcal · logs at once`;
+  };
+
+  /** Search: a field and a list of matches; `onPick(x)` with x = {kind, food|preset, name, key}.
+   *  opts.presets: presets too, not only foods; opts.chips: with nothing typed, the most
+   *  used as chips; opts.lazy: with nothing typed, no list at all; opts.onCreate(name):
+   *  "Nothing found" offers to create a food of that name. */
   U.foodSearch = (onPick, opts) => {
+    opts = opts || {};
     const list = h("div", { class: "results" });
-    const usage = () => ((opts && typeof opts.usage === "function" && opts.usage()) || {});
-    const input = h("input", { class: "input grow", type: "search", placeholder: (opts && opts.placeholder) || "Search foods", oninput: render });
+    const usage = () => ((typeof opts.usage === "function" && opts.usage()) || {});
+    const input = h("input", { class: "input grow", type: "search", placeholder: opts.placeholder || "Search foods", oninput: render });
+    function pool() {
+      const out = CalStore.foods.map((f) => ({ kind: "food", food: f, name: f.name, key: f.key, mine: U.ownFood(f) }));
+      if (opts.presets) for (const p of CalStore.presets) if (p.items.length) out.unshift({ kind: U.kindOf(p), preset: p, name: p.name, key: p.key, mine: !p.builtIn });
+      return out;
+    }
     function rank(q) {
       const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+      const u = usage();
       const out = [];
-      for (const f of CalStore.foods) {
-        const name = f.name.toLowerCase();
+      for (const x of pool()) {
+        const name = x.name.toLowerCase();
         if (!words.every((w) => name.includes(w))) continue;
         const starts = name.startsWith(words[0] || "") ? 0 : 1;
-        out.push([starts, -(usage()[f.key] || 0), name.length, f]);
+        out.push([starts, -(u[x.key] || 0), x.mine ? 0 : 1, name.length, x]);
       }
-      return out.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map((x) => x[3]);
+      return out.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]).map((r) => r[4]);
+    }
+    /** Nothing typed: the most used; before anything is used, the user's own presets. */
+    function top(n) {
+      const u = usage();
+      const used = pool().filter((x) => u[x.key]).sort((a, b) => u[b.key] - u[a.key]);
+      return (used.length ? used : pool().filter((x) => x.mine && x.kind !== "food")).slice(0, n);
     }
     function render() {
       const q = input.value.trim();
-      if (!q && opts && opts.chips) {
-        // nothing typed: the foods eaten most as small chips, not a list
+      if (!q && opts.chips) {
         list.className = "chips";
-        const top = CalStore.foods.filter((f) => usage()[f.key]).sort((a, b) => usage()[b.key] - usage()[a.key]).slice(0, 8);
-        return list.replaceChildren(...top.map((f) => h("button", { class: "chip", type: "button", text: f.name, onclick: () => onPick(f) })));
+        return list.replaceChildren(...top(8).map((x) => h("button", { class: "chip" + (x.mine ? " mine" : ""), type: "button", title: U.describe(x), onclick: () => onPick(x) }, x.name)));
       }
       list.className = "results";
-      if (!q && opts && opts.lazy) return list.replaceChildren();
-      const found = q ? rank(q).slice(0, 30) : CalStore.foods.filter((f) => usage()[f.key]).sort((a, b) => usage()[b.key] - usage()[a.key]).slice(0, 12);
-      const rowsOut = found.map((f) =>
-        h(
-          "button",
-          { class: "item", type: "button", onclick: () => onPick(f) },
-          h("div", { class: "row" }, h("span", { class: "grow name", text: f.name }), h("span", { class: "muted small", text: `${Math.round(f.kcal)} kcal / 100 g` })),
-        ),
-      );
-      if (!found.length) rowsOut.push(h("div", { class: "muted small empty", text: q ? "Nothing found. Add it on the Presets > Foods tab." : "Type a name. Foods you eat often will show here." }));
+      if (!q && opts.lazy) return list.replaceChildren();
+      const found = q ? rank(q).slice(0, 30) : top(12);
+      const rowsOut = found.map((x) =>
+        h("button", { class: "item", type: "button", onclick: () => onPick(x) },
+          h("div", { class: "row" }, h("span", { class: "name", text: x.name }), U.tags(x.kind, x.mine)),
+          h("div", { class: "muted small name", text: U.describe(x) })));
+      if (!found.length) {
+        rowsOut.push(h("div", { class: "row empty" },
+          h("span", { class: "muted small grow", text: q ? "Nothing found." : "Type a name. What you log often will show here." }),
+          q && opts.onCreate ? h("button", { class: "btn btn-sm", type: "button", onclick: () => opts.onCreate(q) }, U.icon("plus"), `Create food “${q}”`) : null));
+      }
       list.replaceChildren(...rowsOut);
     }
     render();
