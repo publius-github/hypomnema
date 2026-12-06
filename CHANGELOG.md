@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.14 - 2026-12-06
+
+- Calories plugin: the "mine", "set" and "recipe" tags are gone from the search and the Library. A set or dish can carry tags of your own instead: type one under its name and press Enter, and the last five tags you used are offered as chips to add with a press. Tags show after the name, and searching for a tag finds what carries it. The Library's top group is called Yours.
+
 ## 0.154.13 - 2026-12-06
 
 - Calories plugin: Log food on the Dashboard now finds your sets and the recipes as well as foods. Each match says what pressing it will do: a set is logged at once, a recipe asks what you weighed on your plate and the pot's weight (a new batch of your own recipe remembers its pot for next time), a food asks its grams. Your own things carry a "mine" tag, sets and recipes are tagged as such, and what you log often comes first. Every add can be undone from the toast. Over each meal in Eaten, "Save as set" turns what you ate into a set. When a search finds nothing, "Create food" opens a new food with that name, and once saved it comes back ready to log.
