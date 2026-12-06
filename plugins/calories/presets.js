@@ -1,7 +1,8 @@
 "use strict";
-// Calories > Presets: dishes (a recipe plus its cooked weight: you log what you
-// weighed on the plate), your own presets (a fixed set of foods you log with one
-// press) and the food base they are built from.
+// Calories > Presets: recipes (the ingredients plus the cooked weight: you log what
+// you weighed on the plate), sets (a fixed set of foods you log with one press) and
+// the food base they are built from. (In the files a recipe is a "dish" and a set a
+// "custom" preset.)
 (function () {
   const { h } = CalUI;
   const S = CalStore;
@@ -9,7 +10,8 @@
   const P = { tab: "dishes", query: "", editing: null, editingFood: null, open: null, snapshot: "", discard: false };
 
   const root = () => document.getElementById("presets");
-  const SUBTABS = [["dishes", "Dishes"], ["custom", "Custom"], ["foods", "Foods"]];
+  const SUBTABS = [["dishes", "Recipes"], ["custom", "Sets"], ["foods", "Foods"]];
+  const NOUN = { dishes: "recipe", custom: "set", foods: "food" };
 
   /** kcal and macros of a preset's items (raw weights), per whole recipe. */
   function totals(preset) {
@@ -36,12 +38,12 @@
     return out;
   }
 
-  /** A "…" button with Edit and Delete, so a row carries one main action. */
+  /** A ⋯ button with Edit and Delete, so a row carries one main action. */
   function menu(onEdit, onDelete) {
     const pop = h("div", { class: "menu-pop" },
       h("button", { class: "menu-item", text: "Edit", onclick: onEdit }),
       h("button", { class: "menu-item bad", text: "Delete", onclick: onDelete }));
-    return h("details", { class: "menu" }, h("summary", { class: "btn btn-sm", title: "More", "aria-label": "More" }, "…"), pop);
+    return h("details", { class: "menu" }, h("summary", { class: "btn btn-ghost btn-icon btn-sm", title: "More", "aria-label": "More" }, CalUI.icon("more")), pop);
   }
   document.addEventListener("click", (e) => {
     for (const d of document.querySelectorAll("details.menu[open]")) if (!d.contains(e.target)) d.removeAttribute("open");
@@ -49,15 +51,15 @@
 
   // ---- lists ------------------------------------------------------------------------
   function header() {
-    const search = h("input", { class: "input grow", type: "search", placeholder: P.tab === "foods" ? "Search foods" : "Search presets", value: P.query, "aria-label": "Search", oninput: (e) => { P.query = e.target.value; list.replaceChildren(...rows()); } });
+    const search = h("input", { class: "input grow", type: "search", placeholder: `Search ${NOUN[P.tab]}s`, value: P.query, "aria-label": "Search", oninput: (e) => { P.query = e.target.value; list.replaceChildren(...rows()); } });
     const add = h("button", {
-      class: "btn btn-primary", text: P.tab === "foods" ? "+ Add food" : P.tab === "dishes" ? "+ Add dish" : "+ Add preset",
+      class: "btn btn-primary",
       onclick: () => {
         if (P.tab === "foods") P.editingFood = { name: "", kcal: "", p: "", f: "", c: "", fiber: "", sugar: "", salt: "", serving: "" };
         else startEdit({ name: "", meal: "", cooked: P.tab === "dishes" ? "" : null, items: [], isNew: true });
         paint();
       },
-    });
+    }, CalUI.icon("plus"), `Add ${NOUN[P.tab]}`);
     return h("div", { class: "row" }, search, add);
   }
 
@@ -72,18 +74,18 @@
     if (P.tab === "foods") {
       if (!q) return [h("div", { class: "muted", text: `${S.foods.length} foods. Search by name. Your own are kept in the vault; built-in ones can be edited or hidden.` })];
       const found = S.foods.filter((f) => f.name.toLowerCase().includes(q));
-      return found.length ? found.slice(0, 60).map(foodRow) : [h("div", { class: "muted", text: "No such food. Add it with “+ Add food”." })];
+      return found.length ? found.slice(0, 60).map(foodRow) : [h("div", { class: "muted", text: "No such food. Add it with “Add food”." })];
     }
     const dish = P.tab === "dishes";
     const items = S.presets.filter((p) => (p.cooked ? true : false) === dish && p.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
     if (!items.length) {
-      return [h("div", { class: "muted", text: q ? "Nothing found." : dish ? "No dishes yet. A dish is a recipe plus the weight of the finished pot; you then log what you weighed on the plate." : "No presets yet. A preset is a fixed set of foods, like your usual breakfast, that you log with one press." })];
+      return [h("div", { class: "muted", text: q ? "Nothing found." : dish ? "No recipes yet. A recipe is its raw ingredients plus the weight of the finished pot; you then log what you weighed on the plate." : "No sets yet. A set is a fixed set of foods, like your usual breakfast, that you log with one press." })];
     }
     if (dish) return items.map(presetRow);
     const out = [];
     for (const [m, label] of [...Cal.MEALS, ["", "Any meal"]]) {
       const g = items.filter((p) => (p.meal || "") === m);
-      if (g.length) out.push(h("div", { class: "cat" }, h("span", { text: label })), ...g.map(presetRow));
+      if (g.length) out.push(h("div", { class: "cat" }, h("span", { text: label }), h("span", { class: "count", text: String(g.length) })), ...g.map(presetRow));
     }
     return out;
   }
@@ -92,7 +94,7 @@
     const t = totals(p);
     const isDish = !!p.cooked;
     const info = isDish ? `${Math.round((t.kcal / p.cooked) * 100)} kcal per 100 g · pot ${Math.round(p.cooked)} g` : `${Math.round(t.kcal)} kcal · protein ${Math.round(t.p)} · fat ${Math.round(t.f)} · carbs ${Math.round(t.c)} g`;
-    const el = h("div", { class: "prow" });
+    const el = h("div", { class: "item" });
     const logNow = CalUI.safe(async (meal, factor) => {
       const entries = portion(p, factor, meal);
       if (!entries.length) return CalUI.error(new Error("Its foods are gone from the food base"));
@@ -103,7 +105,7 @@
     });
     el.append(h("div", { class: "row" },
       h("div", { class: "grow" }, h("div", { class: "pname", text: p.name }), h("div", { class: "muted small", text: info })),
-      h("button", { class: "btn" + (P.open === p.key ? "" : " btn-primary"), text: isDish && P.open === p.key ? "Close" : "▶ Log", onclick: () => { if (isDish) { P.open = P.open === p.key ? null : p.key; paint(); } else logNow(p.meal || Cal.mealAt(Cal.minuteOfDay(new Date())), 1); } }),
+      h("button", { class: "btn btn-sm" + (P.open === p.key ? " btn-ghost" : ""), text: isDish && P.open === p.key ? "Close" : "Log", title: isDish ? "Weigh your portion and log it" : `Log it to ${CalUI.dayLabel(App.day)}`, onclick: () => { if (isDish) { P.open = P.open === p.key ? null : p.key; paint(); } else logNow(p.meal || Cal.mealAt(Cal.minuteOfDay(new Date())), 1); } }),
       menu(() => { startEdit(JSON.parse(JSON.stringify(p))); paint(); }, CalUI.safe(async () => {
         const backup = JSON.parse(JSON.stringify(p));
         await S.deletePreset(p.key);
@@ -131,7 +133,7 @@
   }
 
   function foodRow(f) {
-    return h("div", { class: "prow" }, h("div", { class: "row" },
+    return h("div", { class: "item" }, h("div", { class: "row" },
       h("div", { class: "grow" }, h("div", { class: "pname", text: f.name }), h("div", { class: "muted small", text: `${Math.round(f.kcal)} kcal · protein ${f.p} · fat ${f.f} · carbs ${f.c} per 100 g${f.serving ? ` · portion ${f.serving} g` : ""}` })),
       menu(() => { P.editingFood = { ...f }; paint(); }, CalUI.safe(async () => {
         const backup = { ...f };
@@ -147,7 +149,7 @@
     const fields = {};
     const mk = (key, label) => {
       fields[key] = CalUI.numInput(f[key] === undefined || f[key] === null ? "" : f[key], { class: "input" });
-      return h("label", { class: "field" }, h("span", { class: "small muted", text: label }), fields[key]);
+      return h("label", { class: "sfield" }, h("span", { class: "sname", text: label }), fields[key]);
     };
     const name = h("input", { class: "input", type: "text", value: f.name, placeholder: "Name" });
     const save = CalUI.safe(async () => {
@@ -163,9 +165,9 @@
     });
     setTimeout(() => name.focus());
     return h("div", { class: "card" },
-      h("div", null, h("h3", { class: "title", text: f.key ? "Edit food" : "New food" }), h("div", { class: "muted small", text: "All numbers are per 100 g." })),
-      h("label", { class: "field" }, h("span", { class: "small muted", text: "Name" }), name),
-      h("div", { class: "grid" }, mk("kcal", "Calories"), mk("p", "Protein, g"), mk("f", "Fat, g"), mk("c", "Carbs, g"), mk("fiber", "Fiber, g"), mk("sugar", "Sugar, g"), mk("salt", "Salt, g"), mk("serving", "Usual portion, g")),
+      h("div", null, h("h3", { class: "h-card", text: f.key ? "Edit food" : "New food" }), h("div", { class: "shint", text: "All numbers are per 100 g." })),
+      h("label", { class: "sfield" }, h("span", { class: "sname", text: "Name" }), name),
+      h("div", { class: "sfields" }, mk("kcal", "Calories"), mk("p", "Protein, g"), mk("f", "Fat, g"), mk("c", "Carbs, g"), mk("fiber", "Fiber, g"), mk("sugar", "Sugar, g"), mk("salt", "Salt, g"), mk("serving", "Usual portion, g")),
       h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Save", onclick: save }), h("button", { class: "btn", text: "Cancel", onclick: () => { P.editingFood = null; paint(); } })));
   }
 
@@ -173,7 +175,7 @@
     const p = P.editing;
     const isDish = p.cooked !== null;
     const dirty = () => JSON.stringify(p) !== P.snapshot;
-    const name = h("input", { class: "input grow", type: "text", value: p.name, placeholder: isDish ? "Dish name" : "Preset name", "aria-label": "Name", oninput: (e) => (p.name = e.target.value) });
+    const name = h("input", { class: "input grow", type: "text", value: p.name, placeholder: isDish ? "Recipe name" : "Set name", "aria-label": "Name", oninput: (e) => (p.name = e.target.value) });
     const cooked = CalUI.numInput(p.cooked || "", { class: "input w-24", "aria-label": "Cooked weight in grams", oninput: (e) => (p.cooked = Cal.typed(e.target.value) || "") });
     const sum = h("div", { class: "summary" });
     const table = h("div", { class: "items" });
@@ -183,19 +185,19 @@
       sum.replaceChildren(h("span", { class: "big-sm", text: `${Math.round(t.kcal)} kcal` }), h("span", { class: "muted", text: ` protein ${Math.round(t.p)} · fat ${Math.round(t.f)} · carbs ${Math.round(t.c)} g${per}` }));
     };
     const renderItems = () => {
-      table.replaceChildren(
+      table.replaceChildren(...[
         p.items.length ? h("div", { class: "irow ihead small muted" }, h("span", { class: "grow", text: "Food" }), h("span", { class: "icol", text: isDish ? "Raw g" : "Grams" }), h("span", { class: "icol", text: "kcal" }), h("span", { class: "ix" })) : null,
         ...p.items.map((it, i) => {
           const food = S.foodByKey(it.food);
           const kc = h("span", { class: "icol muted", text: food ? String(Math.round((food.kcal * (Number(it.g) || 0)) / 100)) : "" });
           const g = CalUI.numInput(it.g, { class: "input icol", "aria-label": `Grams of ${food ? food.name : "food"}` });
           g.addEventListener("input", () => { it.g = Cal.typed(g.value) || 0; if (food) kc.textContent = String(Math.round((food.kcal * it.g) / 100)); sumUp(); });
-          return h("div", { class: "irow" }, h("span", { class: "grow name", text: food ? food.name : "(removed food)" }), g, kc, h("button", { class: "x", title: "Remove", "aria-label": "Remove", text: "✕", onclick: () => { p.items.splice(i, 1); renderItems(); } }));
+          return h("div", { class: "item" }, h("div", { class: "row" }, h("span", { class: "grow name", text: food ? food.name : "(removed food)" }), g, kc, h("span", { class: "ix" }, CalUI.iconButton("close", `Remove ${food ? food.name : "food"}`, () => { p.items.splice(i, 1); renderItems(); }, "danger"))));
         }),
-        !p.items.length ? h("div", { class: "muted", text: "No foods yet. Search below and press a food to add it." }) : null);
+        !p.items.length ? h("div", { class: "muted small", text: "No foods yet. Search below and press a food to add it." }) : null].flat().filter(Boolean));
       sumUp();
     };
-    const search = CalUI.foodSearch((f) => { p.items.push({ food: f.key, g: f.serving || 100 }); renderItems(); search.input.value = ""; search.render(); search.input.focus(); }, { usage: () => S.settings.usage || {}, placeholder: "Search a food to add" });
+    const search = CalUI.foodSearch((f) => { p.items.push({ food: f.key, g: f.serving || 100 }); renderItems(); search.input.value = ""; search.render(); search.input.focus(); }, { usage: () => S.settings.usage || {}, placeholder: "Search a food to add", lazy: true });
     const save = CalUI.safe(async () => {
       if (!p.name.trim()) return CalUI.error(new Error("Give it a name"));
       if (!p.items.length) return CalUI.error(new Error("Add at least one food"));
@@ -216,10 +218,10 @@
     renderItems();
     showActions();
     return h("div", { class: "card editor" },
-      h("div", { class: "row" }, h("h3", { class: "title grow", text: p.isNew ? (isDish ? "New dish" : "New preset") : isDish ? "Edit dish" : "Edit preset" }), sum),
+      h("div", { class: "row" }, h("h3", { class: "h-card grow", text: p.isNew ? (isDish ? "New recipe" : "New set") : isDish ? "Edit recipe" : "Edit set" }), sum),
       h("div", { class: "row" }, name, CalUI.select([["", "Any meal"], ...Cal.MEALS], p.meal || "", (v) => (p.meal = v), "w-32")),
       isDish ? h("div", { class: "row" }, h("span", { class: "muted", text: "Weight of the finished pot:" }), cooked, h("span", { class: "muted", text: "g (you will log what you weighed on the plate)" })) : null,
-      h("div", { class: "title", text: isDish ? "Ingredients, raw weight" : "Foods" }), table,
+      h("div", { class: "cat" }, h("span", { text: isDish ? "Ingredients, raw weight" : "Foods" })), table,
       h("div", { class: "row" }, search.input), search.list,
       actions);
   }

@@ -42,14 +42,20 @@
 
   /** Colors by band, as CSS classes of base.css. */
   U.tone = { under: "", small: "", medium: "warn", large: "bad", within: "", goal: "warn", maintenance: "bad", on: "ok", between: "warn", off: "bad" };
-  // the app's palette: done-green for on plan, warn for a recoverable overshoot,
-  // danger for a blown one, info-blue for water; accent stays for the controls
-  U.color = (cls) => (cls === "bad" ? "var(--hy-danger)" : cls === "warn" ? "var(--hy-warn)" : "var(--hy-done, #2a9d5c)");
+  // what a color says, the same everywhere: the accent for plain progress, done-green
+  // for a target reached, warn for a recoverable overshoot, danger for a blown one;
+  // info-blue is water's own color
+  U.color = (cls) => (cls === "bad" ? "var(--hy-danger)" : cls === "warn" ? "var(--hy-warn)" : cls === "ok" ? "var(--hy-done, #2a9d5c)" : "var(--hy-accent)");
   U.WATER = "var(--hy-info, #38bdf8)";
 
-  /** The app's Chevron: a 1em drawn stroke (‹ for -1, › for 1, ⌄ for 0). */
-  U.chevron = (dir) =>
-    U.svg("svg", { viewBox: "0 0 24 24", width: "1em", height: "1em", fill: "none", stroke: "currentColor", "stroke-width": 2.5, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, U.svg("path", { d: dir < 0 ? "m15 18-6-6 6-6" : dir > 0 ? "m9 18 6-6-6-6" : "m6 9 6 6 6-6" }));
+  /** The app's outline icons (from /_sdk/icons.js). */
+  U.icon = (name, size) => window.hyIcon(name, size);
+  /** ‹ for -1, › for 1, ⌄ for 0. */
+  U.chevron = (dir) => U.icon(dir < 0 ? "chevronLeft" : dir > 0 ? "chevronRight" : "chevronDown");
+  /** A square ghost button carrying one icon; `title` is its name for the pointer and screen readers. */
+  U.iconButton = (name, title, onclick, cls) => h("button", { class: "btn btn-ghost btn-icon btn-sm" + (cls ? " " + cls : ""), title, "aria-label": title, onclick }, U.icon(name));
+  /** A label over a figure. */
+  U.stat = (label, value, cls) => h("div", { class: "stat" }, h("span", { class: "stat-label", text: label }), h("span", { class: "stat-value" + (cls ? " " + cls : ""), text: value }));
   /** A thin progress bar: progress 0..1, a color, an optional track color. */
   U.bar = (progress, color, track) =>
     h(
@@ -66,7 +72,7 @@
     if (actionLabel) box.append(h("button", { class: "btn btn-sm", text: actionLabel, onclick: () => { box.hidden = true; action(); } }));
     box.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => (box.hidden = true), 7000);
+    toastTimer = setTimeout(() => (box.hidden = true), actionLabel ? 7000 : 4000);
   };
   U.error = (e) => {
     const box = document.getElementById("error");
@@ -91,7 +97,9 @@
     return s;
   };
 
-  /** Food search: a field and a list of matches; `onPick(food)` when one is clicked. */
+  /** Food search: a field and a list of matches; `onPick(food)` when one is clicked.
+   *  opts.chips: with nothing typed, the foods eaten most as chips; opts.lazy: with
+   *  nothing typed, no list at all. */
   U.foodSearch = (onPick, opts) => {
     const list = h("div", { class: "results" });
     const usage = () => ((opts && typeof opts.usage === "function" && opts.usage()) || {});
@@ -116,16 +124,16 @@
         return list.replaceChildren(...top.map((f) => h("button", { class: "chip", type: "button", text: f.name, onclick: () => onPick(f) })));
       }
       list.className = "results";
+      if (!q && opts && opts.lazy) return list.replaceChildren();
       const found = q ? rank(q).slice(0, 30) : CalStore.foods.filter((f) => usage()[f.key]).sort((a, b) => usage()[b.key] - usage()[a.key]).slice(0, 12);
       const rowsOut = found.map((f) =>
         h(
           "button",
-          { class: "result", type: "button", onclick: () => onPick(f) },
-          h("span", { class: "grow name", text: f.name }),
-          h("span", { class: "muted small", text: `${Math.round(f.kcal)} kcal / 100 g` }),
+          { class: "item", type: "button", onclick: () => onPick(f) },
+          h("div", { class: "row" }, h("span", { class: "grow name", text: f.name }), h("span", { class: "muted small", text: `${Math.round(f.kcal)} kcal / 100 g` })),
         ),
       );
-      if (!found.length) rowsOut.push(h("div", { class: "muted", text: q ? "Nothing found. Add it on the Presets > Foods tab." : "Type a name. Foods you eat often will show here." }));
+      if (!found.length) rowsOut.push(h("div", { class: "muted small empty", text: q ? "Nothing found. Add it on the Presets > Foods tab." : "Type a name. Foods you eat often will show here." }));
       list.replaceChildren(...rowsOut);
     }
     render();

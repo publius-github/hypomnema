@@ -4,7 +4,7 @@
 (function () {
   const { h } = CalUI;
   const S = CalStore;
-  const ST = { open: {} };
+  const ST = { open: {}, editing: false, mode: "calc" };
   const root = () => document.getElementById("settings");
   const kg = (n) => `${Cal.r1(n)} kg`;
   const goalOf = () => S.settings.goal;
@@ -42,25 +42,48 @@
   const choice = (options, value, onchange) => CalUI.select(options, value, CalUI.safe(async (v) => { onchange(v); await S.saveSettings(); paint(); }));
 
   // ---- the goal ------------------------------------------------------------------------
-  function goalNow() {
+  /** The goal as figures; "Change goal" opens the two ways of setting it, as a switch. */
+  function goalGroup() {
     const g = goalOf();
-    return g
-      ? setting("Current goal", h("div", { class: "goal-now", text: `${g.kcal} kcal · protein ${g.p} g · fat ${g.f} g · carbs ${g.c} g${g.weightTarget ? ` · target weight ${g.weightTarget} kg` : ""}` }))
-      : h("div", { class: "shint", text: "No goal yet. Work one out below, or type your own numbers." });
+    const editing = ST.editing || !g;
+    const stat = CalUI.stat;
+    const out = [];
+    if (g) {
+      out.push(h("div", { class: "stats" },
+        stat("Calories", `${g.kcal} kcal`), stat("Protein", `${g.p} g`), stat("Fat", `${g.f} g`), stat("Carbs", `${g.c} g`),
+        g.weightTarget ? stat("Target weight", kg(g.weightTarget)) : null,
+        g.maintenance ? stat("Maintenance", `${g.maintenance} kcal`) : null));
+    } else out.push(h("div", { class: "shint", text: "No goal yet. Work one out from your body and plan, or type your own numbers." }));
+    const drift = S.settings.wizard && S.latestWeight() && Math.abs(S.latestWeight().kg - S.settings.wizard.weight) >= 2;
+    if (drift && !editing) {
+      out.push(h("div", { class: "row small" },
+        h("span", { class: "warn", text: `Your weight went from ${kg(S.settings.wizard.weight)} to ${kg(S.latestWeight().kg)} since the goal was worked out.` }),
+        h("button", { class: "link accent", text: "Recalculate", onclick: () => { ST.editing = true; ST.mode = "calc"; paint(); } })));
+    }
+    if (!editing) {
+      out.push(h("div", { class: "row" }, h("button", { class: "btn", text: "Change goal", onclick: () => { ST.editing = true; paint(); } })));
+      return group("goal", "Daily goal", { always: true }, () => out);
+    }
+    out.push(h("div", { class: "seg", role: "group", "aria-label": "How to set the goal" },
+      [["calc", "Work it out"], ["manual", "Type the numbers"]].map(([id, label]) => h("button", { "aria-pressed": String(ST.mode === id), text: label, onclick: () => { ST.mode = id; paint(); } }))));
+    out.push(...(ST.mode === "manual" ? manualFields(g) : wizardFields(g)));
+    return group("goal", "Daily goal", { always: true }, () => out);
   }
 
-  function wizardGroup() {
+  const cancelButton = (g) => (g ? h("button", { class: "btn", text: "Cancel", onclick: () => { ST.editing = false; paint(); } }) : null);
+
+  function wizardFields(g) {
     const w = { male: false, age: "", height: "", weight: "", work: "SEDENTARY", exercise: "NONE", plan: "MAINTAIN", ...(S.settings.wizard || {}) };
     if (S.latestWeight()) w.weight = S.latestWeight().kg;
     const split = { ...S.settings.split };
-    const out = h("div", { class: "shint" });
+    const result = h("div", { class: "shint" });
     const age = CalUI.numInput(w.age, { class: "input" });
     const height = CalUI.numInput(w.height, { class: "input" });
     const weight = CalUI.numInput(w.weight, { class: "input" });
     const read = () => ({ male: w.male, age: Cal.typed(age.value), height: Cal.typed(height.value), weight: Cal.typed(weight.value), work: w.work, exercise: w.exercise, plan: w.plan });
     const calc = () => {
       const r = Cal.wizardResult(read());
-      out.textContent = r ? `Resting ${r.bmr} kcal · maintenance ${r.tdee} kcal · goal ${r.target} kcal${r.raisedToMinimum ? " (raised to the safe minimum)" : ""}` : "Fill in age (10-100), height (cm) and weight (kg) to see the numbers.";
+      result.textContent = r ? `Resting ${r.bmr} kcal · maintenance ${r.tdee} kcal · goal ${r.target} kcal${r.raisedToMinimum ? " (raised to the safe minimum)" : ""}` : "Fill in age (10-100), height (cm) and weight (kg) to see the numbers.";
       return r;
     };
     [age, height, weight].forEach((i) => i.addEventListener("input", calc));
@@ -72,28 +95,26 @@
       S.settings.wizard = { ...read(), age: Math.trunc(read().age) };
       S.settings.split = split;
       await S.saveSettings();
+      ST.editing = false;
       CalUI.toast("Goal saved");
       paint();
     });
     const sel = (opts, key) => CalUI.select(opts.map((o) => [o[0], o[1]]), w[key], (v) => { w[key] = v; calc(); });
     const splitIndex = Math.max(Cal.SPLITS.findIndex((x) => x.protein === split.protein && x.fat === split.fat), 0);
     const splitSel = CalUI.select(Cal.SPLITS.map((x, i) => [String(i), `Protein ${x.protein}% · fat ${x.fat}% · carbs ${100 - x.protein - x.fat}%`]), String(splitIndex), (v) => Object.assign(split, Cal.SPLITS[+v]));
-    const drift = S.settings.wizard && S.latestWeight() && Math.abs(S.latestWeight().kg - S.settings.wizard.weight) >= 2;
-    const el = group("goal", "Daily goal", { always: true }, () => [
-      goalNow(),
-      drift ? h("div", { class: "shint warn", text: `Your weight went from ${kg(S.settings.wizard.weight)} to ${kg(S.latestWeight().kg)} since the goal was calculated. Recalculate.` }) : null,
-      setting("Sex", CalUI.select([["f", "Female"], ["m", "Male"]], w.male ? "m" : "f", (v) => { w.male = v === "m"; calc(); })),
-      setting("Age", age), setting("Height, cm", height), setting("Weight, kg", weight, "your latest weigh-in, if there is one"),
-      setting("Work", sel(Cal.WORK, "work")), setting("Exercise", sel(Cal.EXERCISE, "exercise")), setting("Plan", sel(Cal.PLANS, "plan")),
-      setting("Protein, fat and carbs", splitSel, "how the calories are shared out"),
-      out,
-      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Work it out and use it", onclick: apply }))]);
     calc();
-    return el;
+    return [
+      h("div", { class: "sfields" },
+        setting("Sex", CalUI.select([["f", "Female"], ["m", "Male"]], w.male ? "m" : "f", (v) => { w.male = v === "m"; calc(); })),
+        setting("Age", age), setting("Height, cm", height), setting("Weight, kg", weight)),
+      h("div", { class: "sfields" }, setting("Work", sel(Cal.WORK, "work")), setting("Exercise", sel(Cal.EXERCISE, "exercise"))),
+      h("div", { class: "sfields" }, setting("Plan", sel(Cal.PLANS, "plan")), setting("Protein, fat and carbs", splitSel)),
+      result,
+      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Use this goal", onclick: apply }), cancelButton(g))];
   }
 
-  function manualGroup() {
-    const g = goalOf() || { kcal: "", p: "", f: "", c: "", weightTarget: "", maintenance: "" };
+  function manualFields(g0) {
+    const g = g0 || { kcal: "", p: "", f: "", c: "", weightTarget: "", maintenance: "" };
     const mk = (v) => CalUI.numInput(v === null || v === undefined ? "" : v, { class: "input" });
     const fields = { kcal: mk(g.kcal), p: mk(g.p), f: mk(g.f), c: mk(g.c), weightTarget: mk(g.weightTarget), maintenance: mk(g.maintenance) };
     const save = CalUI.safe(async () => {
@@ -101,20 +122,21 @@
       if (![v.kcal, v.p, v.f, v.c].every((n) => n > 0)) return CalUI.error(new Error("Calories, protein, fat and carbs need positive numbers"));
       S.settings.goal = { kcal: Math.round(v.kcal), p: Math.round(v.p), f: Math.round(v.f), c: Math.round(v.c), weightTarget: v.weightTarget > 0 ? Cal.r1(v.weightTarget) : null, maintenance: v.maintenance > 0 ? Math.round(v.maintenance) : null };
       await S.saveSettings();
+      ST.editing = false;
       CalUI.toast("Goal saved");
       paint();
     });
     const split = () => {
       const kcal = Cal.typed(fields.kcal.value);
-      if (!(kcal > 0)) return;
+      if (!(kcal > 0)) return CalUI.error(new Error("Type the calories first"));
       const gr = Cal.splitGrams(S.settings.split, kcal);
       fields.p.value = gr.p; fields.f.value = gr.f; fields.c.value = gr.c;
     };
-    return group("manual", "Type the numbers yourself", { noReset: true }, () => [
-      setting("Calories", fields.kcal), setting("Protein, g", fields.p), setting("Fat, g", fields.f), setting("Carbs, g", fields.c),
-      setting("Target weight, kg", fields.weightTarget, "optional"),
-      setting("Maintenance calories", fields.maintenance, "optional; the second line in Charts"),
-      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Save goal", onclick: save }), h("button", { class: "btn", text: "Split calories into P / F / C", onclick: split }))]);
+    return [
+      h("div", { class: "sfields" }, setting("Calories", fields.kcal), setting("Protein, g", fields.p), setting("Fat, g", fields.f), setting("Carbs, g", fields.c)),
+      h("div", { class: "row" }, h("button", { class: "link accent", text: "Fill protein, fat and carbs from the calories", title: "Uses the split chosen under “Work it out”", onclick: split })),
+      h("div", { class: "sfields" }, setting("Target weight, kg", fields.weightTarget, "optional"), setting("Maintenance calories", fields.maintenance, "optional; a second line in Charts")),
+      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Save goal", onclick: save }), cancelButton(g0))];
   }
 
   // ---- preferences ----------------------------------------------------------------------
@@ -142,24 +164,27 @@
   function partsGroup() {
     const s = S.settings;
     const evening = 100 - s.shares.morning - s.shares.day;
-    const preview = h("div", { class: "parts-preview" }, Cal.PARTS.map(([p, label]) => h("div", { class: "pp", style: `flex:${Cal.shareOf(s.shares, p)}`, text: `${label} ${Math.round(Cal.shareOf(s.shares, p) * 100)}%` })));
+    // drawn as the Dashboard draws the parts, so the setting looks like what it changes
+    const preview = h("div", { class: "parts" }, Cal.PARTS.map(([p, label]) => h("div", { class: "part", style: `flex:${Cal.shareOf(s.shares, p)}` }, CalUI.bar(1, "var(--hy-accent)"), h("div", { class: "small muted", text: `${label} ${Math.round(Cal.shareOf(s.shares, p) * 100)}%` }))));
     return group("parts", "Day parts", { keys: ["shares", "bounds", "amber"] }, () => [
       h("div", { class: "shint", text: "The day's calories are split into three budgets. What is left of a finished part moves to the next one." }),
       preview,
-      setting("Morning share, %", pref(() => s.shares.morning, (v) => (s.shares = Cal.sanitizeShares(v, s.shares.day)), 10, 60)),
-      setting("Day share, %", pref(() => s.shares.day, (v) => (s.shares = Cal.sanitizeShares(s.shares.morning, v)), 10, 80)),
-      setting("Evening share, %", h("div", { class: "input static", text: String(evening) }), "what is left of the two above"),
-      setting("Morning ends at", timeField("morningEnd")),
-      setting("Day ends at", timeField("dayEnd")),
+      h("div", { class: "sfields" },
+        setting("Morning share, %", pref(() => s.shares.morning, (v) => (s.shares = Cal.sanitizeShares(v, s.shares.day)), 10, 60)),
+        setting("Day share, %", pref(() => s.shares.day, (v) => (s.shares = Cal.sanitizeShares(s.shares.morning, v)), 10, 80)),
+        h("div", { class: "sfield" }, h("span", { class: "sname", text: "Evening share, %" }), h("div", { class: "static-value", text: String(evening) }), h("span", { class: "shint", text: "what is left" }))),
+      h("div", { class: "sfields" }, setting("Morning ends at", timeField("morningEnd")), setting("Day ends at", timeField("dayEnd"))),
       setting("Slack before a part turns amber, %", pref(() => s.amber, (v) => (s.amber = v), 0, 100), "how far past its budget a part may go and still read green")]);
   }
 
   function limitsGroup() {
     const s = S.settings;
     return group("limits", "Limits", { keys: ["tol"] }, () => [
-      setting("Protein, % over the target", pref(() => s.tol.p, (v) => (s.tol.p = v), 0, 100), "past this the bar turns amber"),
-      setting("Fat, % over the target", pref(() => s.tol.f, (v) => (s.tol.f = v), 0, 100)),
-      setting("Carbs, % over the target", pref(() => s.tol.c, (v) => (s.tol.c = v), 0, 100))]);
+      h("div", { class: "shint", text: "How far over its target a macro may go before its bar turns amber, in %." }),
+      h("div", { class: "sfields" },
+        setting("Protein", pref(() => s.tol.p, (v) => (s.tol.p = v), 0, 100)),
+        setting("Fat", pref(() => s.tol.f, (v) => (s.tol.f = v), 0, 100)),
+        setting("Carbs", pref(() => s.tol.c, (v) => (s.tol.c = v), 0, 100)))]);
   }
 
   function waterGroup() {
@@ -171,7 +196,7 @@
   }
 
   function paint() {
-    root().replaceChildren(wizardGroup(), manualGroup(), coachGroup(), partsGroup(), limitsGroup(), waterGroup());
+    root().replaceChildren(goalGroup(), coachGroup(), partsGroup(), limitsGroup(), waterGroup());
   }
 
   window.CalSettings = { show: paint };

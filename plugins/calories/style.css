@@ -1,172 +1,97 @@
-﻿/* Calories: only what base.css does not already give. */
-.stack { display: flex; flex-direction: column; gap: 1rem; }
-.center { text-align: center; }
-.strong { font-weight: 600; }
+﻿/* Calories: only what /_sdk/base.css does not already give. Buttons, rows, headings,
+   menus, figures and the toast are the SDK's; nothing here draws a control of its own. */
 .w-20 { width: 5rem; } .w-24 { width: 6rem; } .w-28 { width: 7rem; } .w-32 { width: 8rem; }
-.clickable { cursor: pointer; }
+.small-input { padding: 0.125rem 0.5rem; }
+.pad { padding: 0.25rem 0.5rem 0.5rem; }
 
-.headline { align-items: baseline; }
-.big { font-size: 1.875rem; line-height: 2.25rem; font-weight: 600; }
-
+/* ---- progress bars: the Dashboard's and the Settings preview of the day parts ---------- */
 .pbar { height: 6px; border-radius: 3px; background: var(--hy-line); overflow: hidden; width: 100%; }
 .pfill { height: 100%; border-radius: 3px; transition: width 0.2s; }
-.accent { color: var(--hy-accent); }
 .parts { display: flex; gap: 6px; }
 .part { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .part > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.macros { display: flex; flex-direction: column; gap: 6px; }
-.macro { display: flex; align-items: center; gap: 8px; }
-.macro-label { width: 3rem; }
-.macro-mark { width: 1.25rem; text-align: center; }
-.macro-fig { width: 5.5rem; text-align: right; white-space: nowrap; }
-.coach { font-style: italic; }
 
-.meal-head { margin-top: 0.5rem; border-bottom: 1px solid var(--hy-line); padding-bottom: 0.25rem; }
-.diary { display: flex; flex-direction: column; gap: 0.25rem; }
-.entry { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0; flex-wrap: wrap; }
-.entry > .row { width: 100%; }
-.entry .name, .row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.entry .kcal { width: 5rem; text-align: right; color: var(--hy-content-muted); }
-.small-input { padding: 0.125rem 0.5rem; }
-.sub { width: 100%; padding-left: 1rem; }
-.total { margin-top: 0.5rem; }
+/* ---- the day bar ------------------------------------------------------------------------- */
+.daynav { gap: 0.25rem; flex-wrap: nowrap; }
+.daynav .h-card { margin-left: 0.5rem; }
+.datepick { padding: 0.125rem 0.375rem; font-size: 0.75rem; line-height: 1rem; } /* = DatePick: px-1.5 py-0.5 text-xs */
 
-.results { display: flex; flex-direction: column; max-height: 16rem; overflow-y: auto; }
-.result { display: flex; gap: 0.5rem; align-items: center; text-align: left; font: inherit; color: inherit; background: none; border: none; border-bottom: 1px solid var(--hy-line); padding: 0.375rem 0.25rem; cursor: pointer; }
-.result:hover { background: color-mix(in srgb, var(--hy-line) 20%, transparent); }
-.result .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.group { margin-top: 0.5rem; }
-
-.settings-group { display: flex; flex-direction: column; gap: 0.5rem; }
-details > summary { cursor: pointer; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.5rem 1rem; }
-.field { display: flex; flex-direction: column; gap: 2px; }
-.field .input { width: 100%; }
-.static { color: var(--hy-content-muted); }
-
-.chart { width: 100%; height: auto; }
-.chart .axis { fill: var(--hy-content-muted); font-size: 11px; }
-.bar-hit { cursor: pointer; }
-
-.toast { position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; align-items: center; gap: 0.75rem; background: var(--hy-surface-alt); border: 1px solid var(--hy-line); border-radius: 0.5rem; padding: 0.5rem 0.75rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
-
-/* day bar */
-.tight-gap { gap: 0.25rem; flex-wrap: nowrap; }
-.daytitle { font-size: 1rem; font-weight: 600; }
-.text-sm { font-size: 0.875rem; }
-.datepick { padding: 0.125rem 0.375rem; font-size: 0.75rem; line-height: 1rem; }
-
-/* summary */
-.foot { border-top: 1px solid var(--hy-line); padding-top: 0.5rem; margin-top: 0.25rem; }
-.weight-input { width: 4.5rem; padding: 0.125rem 0.375rem; }
-.water .btn-sm { margin-left: 0; }
-.step { padding: 0.125rem 0; }
-.food-card .kbd { white-space: nowrap; }
-
-/* quiet controls: present, but not shouting */
-.quiet { border-color: transparent; color: var(--hy-content-muted); }
-.quiet:hover:not(:disabled) { border-color: var(--hy-line); }
-.x { font: inherit; background: none; border: none; color: var(--hy-content-muted); cursor: pointer; padding: 0.125rem 0.375rem; border-radius: 0.375rem; opacity: 0.6; }
-.x:hover { color: var(--hy-danger); opacity: 1; }
-.plain { font: inherit; background: none; border: none; color: inherit; cursor: pointer; padding: 0.125rem 0.375rem; border-radius: 0.375rem; text-align: right; }
-.plain:hover { background: color-mix(in srgb, var(--hy-line) 40%, transparent); }
-.groupname { text-align: left; display: flex; align-items: center; gap: 0.25rem; padding-left: 0; }
-.chev { display: inline-flex; transition: transform 0.15s; color: var(--hy-content-muted); }
-.chev.open { transform: rotate(180deg); }
-.tight { padding: 0.125rem 0.375rem; }
-.entry { border-bottom: 1px solid var(--hy-line); padding: 0.25rem 0; }
-.entry > .row:hover { background: color-mix(in srgb, var(--hy-line) 20%, transparent); border-radius: 0.375rem; }
-
-/* presets */
-.plist { display: flex; flex-direction: column; }
-.prow { border-bottom: 1px solid var(--hy-line); padding: 0.5rem 0.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
-.pname { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.group-title { text-transform: uppercase; letter-spacing: 0.04em; padding: 0.75rem 0.25rem 0.25rem; }
-.portion { padding-left: 0.25rem; }
-.menu { position: relative; }
-.menu > summary { list-style: none; cursor: pointer; }
-.menu > summary::-webkit-details-marker { display: none; }
-.menu-pop { position: absolute; right: 0; top: calc(100% + 2px); z-index: 5; min-width: 7rem; display: flex; flex-direction: column; background: var(--hy-surface-alt); border: 1px solid var(--hy-line); border-radius: 0.5rem; padding: 0.25rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
-.menu-item { font: inherit; text-align: left; background: none; border: none; color: inherit; padding: 0.375rem 0.5rem; border-radius: 0.375rem; cursor: pointer; }
-.menu-item:hover { background: var(--hy-line); }
-
-/* the preset editor */
-.editor .summary { text-align: right; }
-.big-sm { font-weight: 600; font-size: 1rem; }
-.items { display: flex; flex-direction: column; gap: 0.25rem; }
-.irow { display: flex; align-items: center; gap: 0.5rem; }
-.icol { width: 5rem; text-align: right; flex: none; }
-input.icol { text-align: right; }
-.ix { width: 1.75rem; flex: none; }
-.ihead { border-bottom: 1px solid var(--hy-line); padding-bottom: 0.25rem; }
-
-/* settings */
-.stack-sm { display: flex; flex-direction: column; gap: 0.5rem; }
-.fold > summary { cursor: pointer; padding: 0.25rem 0; }
-.fold[open] > summary { margin-bottom: 0.5rem; }
-.grid { align-items: start; }
-.parts-preview { display: flex; gap: 4px; }
-.pp { text-align: center; font-size: 0.75rem; line-height: 1rem; padding: 0.375rem 0; border-radius: 0.375rem; background: var(--hy-surface-alt); border: 1px solid var(--hy-line); white-space: nowrap; overflow: hidden; }
-.field .input.static { display: block; }
-
-/* the app's toast: DueToasts is max-w-sm, rounded-lg, border, surface-alt, shadow */
-.toast { max-width: 24rem; border-radius: 0.5rem; }
-.menu > summary.btn { color: var(--hy-content); font-size: 1rem; line-height: 1rem; padding: 0.125rem 0.5rem; letter-spacing: 0.1em; }
-
-.addfood { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem; border: 1px solid var(--hy-line); border-radius: 0.5rem; background: var(--hy-surface); }
-.chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
-.results { max-height: 12rem; }
-
-/* settings, as the app's own: a ruled group heading, one setting per block */
-#settings { gap: 1.25rem; }
-.sgroup { display: flex; flex-direction: column; gap: 0.75rem; }
-.sgroup-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid var(--hy-line); padding-bottom: 0.25rem; margin-top: 0.5rem; }
-.sgroup-title { font-size: 0.875rem; font-weight: 600; }
-.sfield { display: flex; flex-direction: column; gap: 0.25rem; }
-.sfield .input { width: 100%; }
-.sname { font-size: 0.875rem; font-weight: 500; }
-.shint { font-size: 0.75rem; line-height: 1rem; color: var(--hy-content-muted); }
-.shint.warn { color: var(--hy-warn); }
-.link { font: inherit; font-size: 0.75rem; background: none; border: none; color: var(--hy-content-muted); cursor: pointer; padding: 0; }
-.link:hover { color: var(--hy-content); }
-.goal-now { padding: 0.375rem 0.75rem; border-radius: 0.375rem; border: 1px solid var(--hy-line); background: var(--hy-surface-alt); }
-
-/* the Dashboard's summary, spaced as Diaita's home card: blocks apart, not packed */
+/* ---- the summary: blocks apart, not packed (as Diaita's home card) ----------------------- */
 .summary-card { gap: 1.25rem; padding: 0.75rem 1rem; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .top-left { display: flex; flex-direction: column; gap: 0.375rem; min-width: 0; }
+.headline { align-items: baseline; }
+.big { font-size: 1.875rem; line-height: 2.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ring { flex: none; }
-.ring-text { fill: var(--hy-content); font-size: 15px; font-weight: 600; }
-.actions .btn { flex: 1; }
-.actions .btn[aria-pressed="true"]:not(.btn-primary) { border-color: var(--hy-accent); color: var(--hy-accent); }
-.daynav .menu > summary.btn { font-size: 0.75rem; line-height: 1rem; letter-spacing: 0; padding: 0.125rem 0.5rem; color: inherit; }
-.daynav .menu-pop { min-width: 10rem; }
+.ring-big { fill: var(--hy-content); font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ring-sub { fill: var(--hy-content-muted); font-size: 10px; }
+.coach { font-style: italic; }
+.macros { display: flex; flex-direction: column; gap: 6px; }
+.macro { display: flex; align-items: center; gap: 8px; }
+.macro-label { width: 3rem; flex: none; }
+.macro-mark { width: 1rem; flex: none; display: inline-flex; justify-content: center; }
+.macro-fig { width: 6.5rem; flex: none; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.water { display: flex; flex-direction: column; gap: 0.5rem; }
+.water-tools { gap: 0.375rem; padding-left: calc(3rem + 8px); }
+.weight-edit { gap: 0.375rem; }
+.weight-input { width: 4.5rem; padding: 0.125rem 0.375rem; font-size: 0.75rem; line-height: 1rem; }
+/* a figure that changes when pressed: plain text until the pointer is on it */
+.amount { font: inherit; background: none; border: none; color: inherit; cursor: pointer; padding: 0 0.25rem; border-radius: 0.25rem; text-decoration: underline dotted transparent; text-underline-offset: 3px; font-variant-numeric: tabular-nums; }
+.amount:hover { text-decoration-color: currentColor; background: color-mix(in srgb, var(--hy-line) 40%, transparent); }
 
-/* the Eaten block as a day column in Days: grey plate, a header, the category name in the accent */
-.diary { gap: 0; padding: 0 0.5rem 0.5rem; }
-.col-title { font-size: 1rem; line-height: 1.5rem; font-weight: 600; padding: 0.5rem 0.125rem; }
-.col-pad { padding: 0.25rem 0.125rem; }
-.cat { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.5rem 0.125rem; font-size: 0.875rem; font-weight: 700; color: var(--hy-accent); }
-.cat-count { font-weight: 400; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-.diary .entry { border-bottom: 1px solid color-mix(in srgb, var(--hy-line) 40%, transparent); }
-.plist .cat { padding-top: 0.75rem; }
-.page-gap { height: 0.25rem; }
+/* ---- the diary, as a day column in Days ------------------------------------------------- */
+.diary { gap: 0; padding: 0.375rem 0.5rem 0.5rem; }
+.diary-head { padding: 0.125rem 0.125rem 0.25rem 0.375rem; flex-wrap: nowrap; }
+.diary .item { padding-left: 0.5rem; padding-right: 0.25rem; }
+.diary .item:last-child { border-bottom: none; }
+.kcal { width: 5rem; flex: none; text-align: right; color: var(--hy-content-muted); font-variant-numeric: tabular-nums; }
+.group-toggle { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center; gap: 0.375rem; text-align: left; }
+.chev { display: inline-flex; transition: transform 0.15s; color: var(--hy-content-muted); }
+.chev.open { transform: rotate(180deg); }
+.sub { padding-left: 1.25rem; }
+.addfood { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem 0.375rem 0.75rem; margin-bottom: 0.25rem; border-bottom: 1px solid var(--hy-line); }
+.picked { flex-wrap: nowrap; }
+.picked .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* BMI: the number, then the four bands with a mark where you stand */
-.bmi-tile { display: flex; align-items: center; gap: 1.5rem; padding: 0.75rem 1rem; border: 1px solid var(--hy-line); border-radius: 0.5rem; background: var(--hy-surface); margin-top: 0.25rem; }
+/* ---- food search ------------------------------------------------------------------------- */
+.results { display: flex; flex-direction: column; max-height: 14rem; overflow-y: auto; }
+.results:empty { display: none; }
+.results .empty { padding: 0.375rem 0.5rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+
+/* ---- presets ---------------------------------------------------------------------------- */
+.plist { display: flex; flex-direction: column; }
+.plist > .muted { padding: 0.5rem; }
+.pname { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portion { flex-wrap: wrap; padding-bottom: 0.25rem; }
+.editor .summary { text-align: right; }
+.big-sm { font-weight: 600; font-size: 1rem; }
+.items { display: flex; flex-direction: column; }
+.irow { display: flex; align-items: center; gap: 0.5rem; padding: 0 0.5rem; }
+.ihead { border-bottom: 1px solid var(--hy-line); padding-bottom: 0.25rem; }
+.icol { width: 5rem; text-align: right; flex: none; }
+input.icol { text-align: right; padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.ix { width: 1.75rem; flex: none; display: inline-flex; justify-content: center; }
+
+/* ---- charts ------------------------------------------------------------------------------ */
+.chart-card { gap: 0.75rem; padding: 0.75rem 1rem; }
+.chart { width: 100%; height: auto; }
+.chart .axis { fill: var(--hy-content-muted); font-size: 12px; }
+.bar-hit { cursor: pointer; }
+/* BMI: the number, then the four bands; only the band you are in wears its color */
+.bmi { display: flex; align-items: center; gap: 1.5rem; }
 .bmi-head { display: flex; align-items: baseline; gap: 0.5rem; flex: none; }
-.bmi-num { font-size: 1.75rem; line-height: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bmi-num { font-size: 1.5rem; line-height: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bmi-body { flex: 1; position: relative; padding-bottom: 1.125rem; min-width: 8rem; }
-.bmi-scale { position: relative; display: flex; gap: 2px; height: 0.5rem; }
-.bmi-band { border-radius: 2px; opacity: 0.35; }
-.bmi-band.here { opacity: 1; }
-.bmi-band.under, .bmi-band.over { background: var(--hy-warn); }
-.bmi-band.normal { background: var(--hy-done); }
-.bmi-band.obese { background: var(--hy-danger); }
-.bmi-mark { position: absolute; top: -0.25rem; width: 3px; height: 1rem; margin-left: -1.5px; border-radius: 2px; background: var(--hy-content); }
-.bmi-ticks { position: absolute; left: 0; right: 0; top: 0.875rem; font-size: 0.6875rem; color: var(--hy-content-muted); }
+.bmi-scale { position: relative; display: flex; gap: 2px; height: 0.375rem; }
+.bmi-band { border-radius: 2px; background: var(--hy-line); }
+.bmi-band.here.under, .bmi-band.here.over { background: var(--hy-warn); }
+.bmi-band.here.normal { background: var(--hy-done); }
+.bmi-band.here.obese { background: var(--hy-danger); }
+.bmi-mark { position: absolute; top: -0.3125rem; width: 3px; height: 1rem; margin-left: -1.5px; border-radius: 2px; background: var(--hy-content); }
+.bmi-ticks { position: absolute; left: 0; right: 0; top: 0.75rem; font-size: 0.6875rem; color: var(--hy-content-muted); }
 .bmi-ticks span { position: absolute; transform: translateX(-50%); }
-.chart .axis { font-size: 12px; }
-.sgroup-links { display: flex; align-items: baseline; gap: 0.75rem; }
-.diary .entry { padding-left: 0.5rem; padding-right: 0.25rem; }
+
+/* ---- settings ---------------------------------------------------------------------------- */
+#settings { gap: 1.25rem; }
+.static-value { padding: 0.375rem 0; border: 1px solid transparent; font-variant-numeric: tabular-nums; }

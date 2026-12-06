@@ -89,21 +89,22 @@
   function calorieSection() {
     const logged = C.days.filter((d) => d.kcal > 0);
     const goal = C.goal;
-    const box = h("div", { class: "card" });
-    box.append(h("h3", { class: "title", text: "Calories" }));
-    box.append(calorieChart());
+    const box = h("div", { class: "card chart-card" });
+    box.append(h("h3", { class: "h-card", text: "Calories" }));
     if (!logged.length) {
       box.append(h("div", { class: "muted", text: "Nothing logged in this period. Log food on the Dashboard and the bars appear here." }));
       return box;
     }
     const avg = Cal.sum(logged, "kcal") / logged.length;
-    const stat = [`${logged.length} days logged`, `average ${Math.round(avg)} kcal${C.bucket > 1 ? " per day (weeks averaged)" : ""}`];
+    const stats = h("div", { class: "stats" },
+      CalUI.stat(C.bucket > 1 ? "Weeks logged" : "Days logged", `${logged.length} of ${C.days.length}`),
+      CalUI.stat(C.bucket > 1 ? "Average a day (by weeks)" : "Average a day", `${Math.round(avg)} kcal`));
     if (goal) {
       const mk = goal.maintenance && goal.maintenance !== goal.kcal ? goal.maintenance : null;
       const on = logged.filter((d) => Cal.calorieZone(d.kcal, goal.kcal, mk) === "on").length;
-      stat.push(`${on} of ${logged.length} within the goal`);
-    } else stat.push("set a goal on the Dashboard to see the zones");
-    box.append(h("div", { class: "muted small", text: stat.join(" · ") }));
+      stats.append(CalUI.stat("Within the goal", `${on} of ${logged.length} ${C.bucket > 1 ? "weeks" : "days"}`, on === logged.length ? "ok" : ""));
+    } else stats.append(CalUI.stat("Zones", "set a goal in Settings"));
+    box.append(stats, calorieChart());
     if (C.selected !== null && C.days[C.selected]) {
       const d = C.days[C.selected];
       const zone = goal ? Cal.calorieZone(d.kcal, goal.kcal, goal.maintenance && goal.maintenance !== goal.kcal ? goal.maintenance : null) : null;
@@ -150,7 +151,7 @@
     const pct = (v) => `${((Math.min(Math.max(v, lo), hi) - lo) / (hi - lo)) * 100}%`;
     const scale = h("div", { class: "bmi-scale" }, names.map((n, i) => h("div", { class: "bmi-band " + n + (n === band ? " here" : ""), style: `flex:${edges[i + 1] - edges[i]}`, title: `${labels[i]}: ${edges[i] === lo ? "below" : edges[i]}${i < 3 ? " to " + edges[i + 1] : " and more"}` })), h("div", { class: "bmi-mark", style: `left:${pct(b)}` }));
     const ticks = h("div", { class: "bmi-ticks" }, cuts.map((v) => h("span", { style: `left:${pct(v)}`, text: String(v) })));
-    return h("div", { class: "bmi-tile" },
+    return h("div", { class: "bmi divided" },
       h("div", { class: "bmi-head" }, h("span", { class: "bmi-num " + cls, text: Cal.r1(b) }), h("span", { class: "muted small", text: "BMI" }), h("span", { class: "small " + cls, text: labels[names.indexOf(band)] })),
       h("div", { class: "bmi-body" }, scale, ticks));
   }
@@ -159,7 +160,7 @@
     const points = S.weights.filter((w) => w.date >= C.from && w.date <= C.to);
     const goal = C.goal;
     const target = goal && goal.weightTarget;
-    const box = h("div", { class: "card" });
+    const box = h("div", { class: "card chart-card" });
     const input = CalUI.numInput(S.weightOn(Cal.today()) || (S.latestWeight() || {}).kg || "", { class: "input w-24", "aria-label": "Weight in kg" });
     const save = CalUI.safe(async () => {
       const v = Cal.typed(input.value);
@@ -169,23 +170,30 @@
       paint();
     });
     input.addEventListener("keydown", (e) => e.key === "Enter" && save());
-    box.append(h("div", { class: "row" }, h("h3", { class: "title grow", text: "Weight" }), h("button", { class: "btn", text: C.logWeight ? "Cancel" : "Log weight", onclick: () => { C.logWeight = !C.logWeight; paint(); } })));
-    if (C.logWeight) box.append(h("div", { class: "row" }, h("span", { class: "muted", text: "Today:" }), input, h("span", { class: "muted", text: "kg" }), h("button", { class: "btn btn-primary", text: "Save", onclick: save })));
+    box.append(h("div", { class: "row" }, h("h3", { class: "h-card grow", text: "Weight" }), C.logWeight ? null : h("button", { class: "btn btn-sm", text: "Log weight", onclick: () => { C.logWeight = true; paint(); } })));
+    if (C.logWeight) {
+      input.addEventListener("keydown", (e) => { if (e.key === "Escape") { C.logWeight = false; paint(); } });
+      setTimeout(() => { input.focus(); input.select(); });
+      box.append(h("div", { class: "row" }, h("span", { class: "muted", text: "Today" }), input, h("span", { class: "muted", text: "kg" }), h("button", { class: "btn btn-primary btn-sm", text: "Save", onclick: save }), h("button", { class: "btn btn-sm", text: "Cancel", onclick: () => { C.logWeight = false; paint(); } })));
+    }
     if (!points.length) {
       box.append(h("div", { class: "muted", text: S.weights.length ? "No weigh-ins in this period." : "No weigh-ins yet. Log your weight to see the line, the trend and when you reach the target." }));
       return box;
     }
-    box.append(weightChart(points, target));
     const latest = points[points.length - 1];
     const rate = Cal.ratePerWeek(points);
-    const lines = [`Latest ${latest.kg} kg (${CalUI.shortDate(latest.date)})`];
-    if (rate !== null) lines.push(`${rate > 0 ? "+" : ""}${Cal.r1(rate)} kg per week`);
-    else lines.push("a trend needs two weigh-ins at least 3 days apart");
+    const stats = h("div", { class: "stats" }, CalUI.stat(`Latest, ${CalUI.shortDate(latest.date)}`, `${latest.kg} kg`));
+    const trend = CalUI.stat("Trend", rate !== null ? `${rate > 0 ? "+" : ""}${Cal.r1(rate)} kg a week` : "—");
+    if (rate === null) trend.title = "A trend needs two weigh-ins at least 3 days apart";
+    stats.append(trend);
     if (target) {
-      const proj = Cal.projectedDate(points, target);
-      lines.push(proj ? `target ${target} kg around ${CalUI.shortDate(proj)}` : `target ${target} kg, not on the way at this rate`);
+      const proj = rate === null ? null : Cal.projectedDate(points, target);
+      stats.append(CalUI.stat(`Target ${target} kg`, rate === null ? "—" : proj ? `around ${CalUI.shortDate(proj)}` : "not on the way at this rate", rate !== null && !proj ? "warn" : ""));
     }
-    box.append(h("div", { class: "muted small", text: lines.join(" · ") }));
+    box.append(stats);
+    // one point is not a line: say what the chart waits for instead of drawing an empty grid
+    if (points.length > 1) box.append(weightChart(points, target));
+    else box.append(h("div", { class: "muted small", text: "One weigh-in in this period. The line and the trend appear after the next one, at least 3 days later." }));
     const height = S.settings.wizard && S.settings.wizard.height;
     if (height) {
       const b = Cal.bmi(latest.kg, height);
