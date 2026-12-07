@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.15 - 2026-12-07
+
+- A task you checked off on one device no longer comes back open the next morning because the other device, not yet synced, moved its old copy to today. Moving overdue tasks to today no longer counts as an edit when the two devices' changes are merged, so the check-off wins.
+- A list task with a date keeps showing the day it was planned for after it becomes overdue, instead of today's date. Taking the star off a dated list task puts it back on its own day rather than removing the date. Applies to tasks dated from this version on, and to dated tasks that were not yet overdue.
+
 ## 0.154.14 - 2026-12-06
 
 - Calories plugin: the "mine", "set" and "recipe" tags are gone from the search and the Library. A set or dish can carry tags of your own instead: type one under its name and press Enter, and the last five tags you used are offered as chips to add with a press. Tags show after the name, and searching for a tag finds what carries it. The Library's top group is called Yours.
