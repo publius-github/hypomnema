@@ -149,6 +149,18 @@ describe("priorityPatch", () => {
         "2026-08-29",
       ),
     ).toEqual({ priority: false, scheduled_date: null });
+    // a dated list task goes back to the day it was planned for
+    expect(
+      priorityPatch(
+        task({
+          list_id: 5,
+          scheduled_date: "2026-12-07",
+          origin_date: "2026-12-03",
+        }),
+        false,
+        "2026-12-07",
+      ),
+    ).toEqual({ priority: false, scheduled_date: "2026-12-03" });
     expect(
       priorityPatch(
         task({ scheduled_date: "2026-08-29" }),

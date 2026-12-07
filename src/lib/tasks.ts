@@ -169,8 +169,10 @@ export function priorityPatch(
   }
   return {
     priority: false,
+    // back to the day it was planned for, if it had one (origin_date
+    // keeps it; a star on an undated task never sets it)
     ...(task.list_id !== null && task.origin === "manual"
-      ? { scheduled_date: null }
+      ? { scheduled_date: task.origin_date }
       : {}),
   };
 }
@@ -356,6 +358,12 @@ export function cadenceKeyOf(task: Task): string | null {
   // today-date is an artifact of starring
   if (isListExact(task)) return "exact";
   return task.cadence;
+}
+
+/** The day a dated list task was planned for: origin_date survives the
+ *  overdue carry-over, scheduled_date moves with it. */
+export function listExactDate(task: Task): string | null {
+  return task.origin_date ?? task.scheduled_date;
 }
 
 /** A manual list task pinned to a concrete date (not via priority). */

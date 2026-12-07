@@ -871,10 +871,11 @@ pub fn task_create(conn: &Connection, new: &NewTask) -> Result<Task> {
         |row| row.get(0),
     )?;
     let id = ids::fresh(conn, ids::Table::Tasks, None)?;
+    // scheduled_date doubles as origin_date (see task_update)
     conn.execute(
         "INSERT INTO tasks (id, title, description_md, list_id, scheduled_date, time,
-                            color, sort_order, parent_task_id, created_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                            color, sort_order, parent_task_id, created_at, origin_date)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?5)",
         (
             id,
             &title,
@@ -977,8 +978,18 @@ pub fn task_update(conn: &Connection, id: i64, patch: &TaskPatch) -> Result<Task
         let date = date.as_deref().map(normalize_date).transpose()?;
         conn.execute(
             "UPDATE tasks SET scheduled_date = ?1 WHERE id = ?2",
-            (date, id),
+            (&date, id),
         )?;
+        // A date the user gives a manual task is also its origin_date,
+        // which carry-over leaves alone: an overdue list task still says
+        // which day it was planned for. Starring pins an undated task to
+        // today in the same patch - that today is no plan, so it stays out.
+        if patch.priority != Some(true) {
+            conn.execute(
+                "UPDATE tasks SET origin_date = ?1 WHERE id = ?2 AND origin = 'manual'",
+                (&date, id),
+            )?;
+        }
     }
     if let Some(time) = &patch.time {
         let time = time.as_deref().map(normalize_time).transpose()?;

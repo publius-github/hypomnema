@@ -1138,3 +1138,54 @@ fn a_task_holds_at_most_99_subtasks() {
     let err = task_create(&conn, &sub(100)).unwrap_err();
     assert!(err.to_string().contains("more than 99 subtasks"), "{err}");
 }
+
+#[test]
+fn a_user_set_date_is_kept_as_origin_date_but_a_star_pin_is_not() {
+    let conn = conn();
+    let list = list_create(&conn, "docs", None, false).unwrap();
+    let dated = task_create(
+        &conn,
+        &NewTask {
+            title: "letter".into(),
+            list_id: Some(list.id),
+            scheduled_date: Some("2026-12-03".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(dated.origin_date.as_deref(), Some("2026-12-03"));
+
+    let moved = task_update(
+        &conn,
+        dated.id,
+        &TaskPatch {
+            scheduled_date: Some(Some("2026-12-10".into())),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(moved.origin_date.as_deref(), Some("2026-12-10"));
+
+    let undated = task_create(
+        &conn,
+        &NewTask {
+            title: "someday".into(),
+            list_id: Some(list.id),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    // starring pins it to today in the same patch: no plan behind that
+    let starred = task_update(
+        &conn,
+        undated.id,
+        &TaskPatch {
+            scheduled_date: Some(Some("2026-12-07".into())),
+            priority: Some(true),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(starred.scheduled_date.as_deref(), Some("2026-12-07"));
+    assert_eq!(starred.origin_date, None);
+}

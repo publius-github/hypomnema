@@ -12,6 +12,7 @@ import {
   clampStyle,
   isClosed,
   isListExact,
+  listExactDate,
   splitCategory,
   tintStyle,
   weekdayShort,
@@ -102,9 +103,9 @@ export default function ListCard({
                   className="relative -top-px mr-1 inline-block h-3 w-3 align-middle text-priority"
                 />
               )}
-              {isListExact(task) && task.scheduled_date && (
+              {isListExact(task) && listExactDate(task) && (
                 <DateChip
-                  date={task.scheduled_date}
+                  date={listExactDate(task)!}
                   color={dateColor(task)}
                 />
               )}

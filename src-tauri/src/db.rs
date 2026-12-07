@@ -424,7 +424,44 @@ const MIGRATIONS: &[&str] = &[
                 OLD.title, OLD.cadence,
                 OLD.status != 'dropped');
     END;",
+    // 023: quiet writes. The engine's overdue carry-over is derived state
+    // every device recomputes on its own; stamped like a user edit it
+    // looked newer than a check-off made on another device the day
+    // before, and a merge without a usable base brought the task back
+    // open. While `sync_device.quiet` is 1 an update keeps the row's
+    // stamp (engine::carry_over sets it inside its transaction).
+    // Also: a manual task's user-set date goes to origin_date too
+    // (tasks::task_update), so a dated list task keeps its date through
+    // carry-over; tasks still on their own day are backfilled, quietly.
+    "ALTER TABLE sync_device ADD COLUMN quiet INTEGER NOT NULL DEFAULT 0;
+    DROP TRIGGER tasks_stamp_update;
+    CREATE TRIGGER tasks_stamp_update AFTER UPDATE ON tasks
+    WHEN NEW.updated_at IS OLD.updated_at
+         AND (SELECT quiet FROM sync_device WHERE id = 1) IS NOT 1
+    BEGIN
+        UPDATE tasks SET
+            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
+            updated_by = (SELECT device_id FROM sync_device WHERE id = 1)
+        WHERE id = NEW.id;
+    END;
+    UPDATE sync_device SET quiet = 1;
+    UPDATE tasks SET origin_date = scheduled_date
+        WHERE origin = 'manual' AND origin_date IS NULL AND priority = 0
+          AND scheduled_date IS NOT NULL AND overdue = 0;
+    UPDATE sync_device SET quiet = 0;",
 ];
+
+/// Runs `f` with the task stamp trigger silenced: rows it updates keep
+/// their `updated_at`/`updated_by` (migration 023). For derived writes
+/// only - the engine's carry-over - never for anything a user did.
+/// Must run inside the caller's transaction, so an error rolls the flag
+/// back with the writes and no other connection ever sees it set.
+pub fn quietly<T>(conn: &Connection, f: impl FnOnce() -> Result<T>) -> Result<T> {
+    conn.execute("UPDATE sync_device SET quiet = 1 WHERE id = 1", [])?;
+    let out = f();
+    conn.execute("UPDATE sync_device SET quiet = 0 WHERE id = 1", [])?;
+    out
+}
 
 pub fn open(path: &Path) -> Result<Connection> {
     let conn = Connection::open(path)?;
@@ -671,6 +708,50 @@ mod tests {
         assert_eq!(priority, 0);
         assert_eq!(cadence.as_deref(), Some("yearly"));
         assert_eq!(origin_date.as_deref(), Some("2026-03-14"));
+    }
+
+    /// 023 backfills origin_date for manual tasks still on their own day
+    /// without touching their stamps: every device runs it, and stamped
+    /// it would turn into a burst of same-value edits on the next sync.
+    #[test]
+    fn migration_023_backfills_manual_origin_dates_quietly() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrate_to(&conn, 22);
+        set_device_id(&conn, "device-a").unwrap();
+        conn.execute_batch(
+            "INSERT INTO tasks (id, title, created_at, scheduled_date, overdue, priority,
+                                updated_at, updated_by)
+             VALUES (1, 'planned', '', '2026-12-10', 0, 0, '2026-01-01T00:00:00Z', 'old'),
+                    (2, 'carried', '', '2026-12-07', 1, 0, '2026-01-01T00:00:00Z', 'old'),
+                    (3, 'starred', '', '2026-12-07', 0, 1, '2026-01-01T00:00:00Z', 'old');",
+        )
+        .unwrap();
+
+        migrate(&conn).unwrap();
+
+        let rows: Vec<(Option<String>, String)> = conn
+            .prepare("SELECT origin_date, updated_by FROM tasks ORDER BY id")
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+            .collect::<std::result::Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            rows,
+            vec![
+                (Some("2026-12-10".into()), "old".into()),
+                (None, "old".into()),
+                (None, "old".into()),
+            ]
+        );
+        conn.execute("UPDATE tasks SET title = 'x' WHERE id = 1", [])
+            .unwrap();
+        let by: String = conn
+            .query_row("SELECT updated_by FROM tasks WHERE id = 1", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(by, "device-a");
     }
 
     /// The task-table rebuild in 019 runs with foreign keys ON too: the

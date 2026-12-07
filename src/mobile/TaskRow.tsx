@@ -10,6 +10,7 @@ import {
   categoryChipColor,
   daysBetweenISO,
   isListExact,
+  listExactDate,
   nextStatus,
   nextWeekTarget,
   priorityPatch,
@@ -382,8 +383,8 @@ export default function TaskRow({
               style={clampStyle(3)}
             >
               {listExact &&
-                task.scheduled_date &&
-                dateChip(task.scheduled_date, dateChipColor)}
+                listExactDate(task) &&
+                dateChip(listExactDate(task)!, dateChipColor)}
               {showList && list && listHue && !(labelInHeader && !category) && (
                 // the list IS the category for engine-generated tasks,
                 // so it reads as loud as the {Category} chip

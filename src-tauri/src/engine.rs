@@ -977,10 +977,16 @@ fn rehome_dailies(conn: &Connection, marks: OverdueMarks) -> Result<()> {
 fn carry_over(conn: &Connection, today: NaiveDate, marks: OverdueMarks) -> Result<(usize, usize)> {
     let today_str = today.format("%Y-%m-%d").to_string();
     let mut deduped = dedupe_instances(conn)?;
-    let moved = move_overdue_to_today(conn, &today_str, marks)?;
-    deduped += collapse_carried_copies(conn, &today_str)?;
-    rehome_dailies(conn, marks)?;
-    Ok((moved, deduped))
+    // Carry-over is derived: every device moves the same tasks to its own
+    // today. Stamped, it would outrank a real edit made elsewhere before
+    // this device synced (a check-off undone by a stale copy's move), so
+    // the moved rows keep their stamps (db::quietly).
+    crate::db::quietly(conn, || {
+        let moved = move_overdue_to_today(conn, &today_str, marks)?;
+        deduped += collapse_carried_copies(conn, &today_str)?;
+        rehome_dailies(conn, marks)?;
+        Ok((moved, deduped))
+    })
 }
 
 /// The first instant of a local calendar day. Midnight itself where it

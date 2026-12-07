@@ -12,6 +12,7 @@ import {
   clampStyle,
   isClosed,
   isListExact,
+  listExactDate,
   nextStatus,
   STATUS_LABEL,
   priorityPatch,
@@ -157,6 +158,7 @@ function TaskCard({
   // keeps the list color unless list_exact_stripe is on, and the date
   // chip color can be overridden (list_date_chip_color).
   const listExact = isListExact(task);
+  const exactDay = listExactDate(task);
   const listExactStripe = useAppStore(
     (s) => s.config?.list_exact_stripe ?? false,
   );
@@ -433,7 +435,7 @@ function TaskCard({
         >
           <StatusIcon status={task.status} />
         </button>
-        {listExact && task.scheduled_date && !multiline && (
+        {listExact && exactDay && !multiline && (
           // the same date label the scheduled/birthday cards wear, ahead
           // of the list chip - in the day column AND in the list column
           // the one chip that gives way in a narrow column: it cuts off
@@ -447,9 +449,9 @@ function TaskCard({
               ...(dateChipColor ? tintStyle(dateChipColor) : {}),
               fontSize: chipSize,
             }}
-            title={`Scheduled for ${task.scheduled_date}`}
+            title={`Scheduled for ${exactDay}`}
           >
-            {weekdayShort(task.scheduled_date)} {task.scheduled_date}
+            {weekdayShort(exactDay!)} {exactDay}
           </span>
         )}
         {showListChip && (
@@ -504,7 +506,7 @@ function TaskCard({
           {/* on a wrapping title the chips flow inline with the text,
               so the second line wraps to the card edge instead of
               hanging indented by the chips' width */}
-          {listExact && task.scheduled_date && multiline && (
+          {listExact && exactDay && multiline && (
             <span
               className={`inline-block rounded px-1 font-medium ${
                 dateChipColor ? "" : "bg-info/15 text-info"
@@ -513,12 +515,12 @@ function TaskCard({
                 ...(dateChipColor ? tintStyle(dateChipColor) : {}),
                 fontSize: chipSize,
               }}
-              title={`Scheduled for ${task.scheduled_date}`}
+              title={`Scheduled for ${exactDay}`}
             >
-              {weekdayShort(task.scheduled_date)} {task.scheduled_date}
+              {weekdayShort(exactDay!)} {exactDay}
             </span>
           )}
-          {listExact && task.scheduled_date && multiline && " "}
+          {listExact && exactDay && multiline && " "}
           {showCategoryChip && multiline && (
             <span
               className="inline-block rounded-sm px-1 font-semibold"

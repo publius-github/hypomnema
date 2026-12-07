@@ -2133,3 +2133,41 @@ fn a_multi_item_rule_keeps_its_items_apart() {
     assert_eq!(series_of(&single, 0).as_deref(), Some("morning"));
     assert_eq!(series_of(&RecurringRule { id: None, ..rule }, 0), None);
 }
+
+#[test]
+fn carry_over_keeps_the_merge_stamp_of_the_rows_it_moves() {
+    // A stale device carrying a task over must not look newer than the
+    // check-off another device made before this one synced.
+    let (conn, dir) = setup("carry-quiet");
+    db::set_device_id(&conn, "phone").unwrap();
+    let list = crate::tasks::list_create(&conn, "docs", None, false).unwrap();
+    conn.execute(
+        "INSERT INTO tasks (title, created_at, list_id, scheduled_date, origin_date,
+                            updated_at, updated_by)
+         VALUES ('letter', '2026-12-01T00:00:00Z', ?1, '2026-12-05', '2026-12-03',
+                 '2026-12-05T09:48:14.203Z', 'phone')",
+        [list.id],
+    )
+    .unwrap();
+    let outcome = run(&conn, &dir, &config(7, 7, 0), at("2026-12-07", "08:50:00")).unwrap();
+    assert_eq!(outcome.carried_over, 1);
+    let (scheduled, origin, overdue, stamp): (String, String, bool, String) = conn
+        .query_row(
+            "SELECT scheduled_date, origin_date, overdue, updated_at FROM tasks",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(scheduled, "2026-12-07");
+    assert_eq!(origin, "2026-12-03");
+    assert!(overdue);
+    assert_eq!(stamp, "2026-12-05T09:48:14.203Z");
+
+    // the switch is off again: a user's edit is stamped as before
+    conn.execute("UPDATE tasks SET status = 'done'", [])
+        .unwrap();
+    let stamp: String = conn
+        .query_row("SELECT updated_at FROM tasks", [], |r| r.get(0))
+        .unwrap();
+    assert_ne!(stamp, "2026-12-05T09:48:14.203Z");
+}
