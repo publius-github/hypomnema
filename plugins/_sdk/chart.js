@@ -19,14 +19,14 @@
 // series: { start, end, points: [{ date, value|null, avg|null }] }, as the
 //   Tracker's metric_series returns it; `seriesOf` builds one from plain
 //   {date, value} rows the way the app's backend does.
-// def: { id, name?, unit?, decimals?, goal?, line?: "raw"|"mean", rollup? }
+// def: { id, name?, unit?, decimals?, goal?, line?: "raw"|"mean", rollup?, chart?: "line"|"bars" }
 // unit: "day" | "week" | "month"
 //
 // What a plugin may bend (the base stays the app's own):
 //   lines:    [{ value, label, color }]  more dashed reference lines, labelled
 //             at the left (maintenance next to a calorie goal)
-//   bars:     true                       columns from zero instead of a line (calories
-//             a day), the same axis, goal, lines and picking
+//   bars:     true                       columns from zero instead of a line, for a chart
+//             that is always columns (a metric chooses with its own `chart: bars`)
 //   dotColor: (point) => css color       tint a point or a column (a day over its goal)
 //   note:     (point) => string          appended to the line above the chart
 //             (what the tint means: " — over the goal")
@@ -212,9 +212,10 @@ export function mountChart(host, initial) {
     const points = series.points;
     const measured = points.filter((p) => p.value !== null);
     const isDay = unit === "day";
-    const smooth = isDay && def.line === "mean";
+    // columns when the metric says `chart: bars` (or the plugin asks); a mean is a line's business
+    const bars = o.bars === true || def.chart === "bars";
+    const smooth = isDay && def.line === "mean" && !bars;
     const lines = o.lines || [];
-    const bars = o.bars === true;
     const values = [
       ...measured.map((p) => p.value),
       ...(smooth ? points.flatMap((p) => (p.avg === null ? [] : [p.avg])) : []),
@@ -293,7 +294,7 @@ export function mountChart(host, initial) {
     const tint = (p) => (o.dotColor && o.dotColor(p)) || ACCENT;
     if (bars) {
       const w = Math.max(slot * 0.7, 1.5);
-      for (const p of measured) svg.append(el("rect", { x: x(p.date) - w / 2, y: y(p.value), width: w, height: Math.max(y(0) - y(p.value), 1), rx: 1.5, fill: tint(p), "fill-opacity": 0.85 }));
+      for (const p of measured) svg.append(el("rect", { x: x(p.date) - w / 2, y: Math.min(y(p.value), y(0)), width: w, height: Math.max(Math.abs(y(0) - y(p.value)), 1), rx: 1.5, fill: tint(p), "fill-opacity": 0.85 }));
     } else {
       if (smooth) for (const p of measured) svg.append(el("circle", { cx: x(p.date), cy: y(p.value), r: 2.5, fill: tint(p), "fill-opacity": 0.45 }));
       const stroke = { fill: "none", stroke: ACCENT, "stroke-width": 2, "stroke-linejoin": "round" };

@@ -33,4 +33,8 @@ rollup?: "avg" | "sum" | "last",
 /**
  * One of `LINES`; absent = "raw".
  */
-line?: "raw" | "mean", };
+line?: "raw" | "mean", 
+/**
+ * One of `CHARTS`; absent = "line".
+ */
+chart?: "line" | "bars", };

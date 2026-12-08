@@ -179,11 +179,12 @@ describe("Tracker smoke", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit Weight" }));
     fireEvent.change(screen.getByLabelText("Goal"), { target: { value: "90" } });
     fireEvent.change(screen.getByLabelText("Days as"), { target: { value: "mean" } });
+    fireEvent.change(screen.getByLabelText("Chart"), { target: { value: "bars" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(updates).toHaveLength(1));
     expect(updates[0]).toEqual({
       id: "weight",
-      def: { id: "weight", name: "Weight", unit: "kg", goal: 90, rollup: "avg", line: "mean" },
+      def: { id: "weight", name: "Weight", unit: "kg", goal: 90, rollup: "avg", line: "mean", chart: "bars" },
     });
   });
   it("lists three metrics and the habits in a side index that scrolls to them", async () => {

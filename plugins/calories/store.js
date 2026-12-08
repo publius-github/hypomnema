@@ -7,10 +7,10 @@
 //   water.json       [{date, ml}]
 //   log/<date>.json  what was eaten that day: snapshots, so editing a food later
 //                    never rewrites a past day
-// Weight and the day's calories are not kept here but as metrics of the Tracker
-// ("weight", "calories"), so they chart and edit like any metric there. The plugin
-// adds them the first time, takes the old weight.json over and leaves a metric the
-// user already has alone.
+// The weight is not kept here but as the Tracker's "weight" metric, so it charts and
+// edits like any metric there: the plugin adds it the first time, takes the old
+// weight.json over and leaves a metric the user already has alone. The day's calories
+// stay here, in the diary, and are not a metric.
 (function () {
   const store = hypomnema.storage;
   const S = {};
@@ -138,11 +138,7 @@
   const logPath = (day) => `log/${day}.json`;
   S.readDay = (day) => readJson(logPath(day), []);
   S.writeDay = (day, entries) =>
-    queued(async () => {
-      if (entries.length) await store.write(logPath(day), lines(entries));
-      else await store.remove(logPath(day)).catch(() => {});
-      await S.syncCalories(day, entries);
-    });
+    queued(() => (entries.length ? store.write(logPath(day), lines(entries)) : store.remove(logPath(day)).catch(() => {})));
   /** Per-day kcal and macros from `from` to `to` (inclusive): the history. */
   S.readRange = async (from, to) => {
     const names = new Set(await store.list("log"));
@@ -161,13 +157,12 @@
   };
   S.newId = () => newKey("e_");
 
-  // ---- the metrics: weight and the day's calories -----------------------------
+  // ---- the weight metric ---------------------------------------------------------
   const WEIGHT = { id: "weight", name: "Weight", unit: "kg", decimals: 1, line: "mean", rollup: "avg" };
-  const CALORIES = { id: "calories", name: "Calories", description: "Filled in from the Calories diary: change a day there, the goal here.", unit: "kcal", decimals: 0, rollup: "avg" };
   S.metricDef = async (id) => ((await metrics().overview()).metrics.find((v) => v.def.id === id) || {}).def;
 
-  /** Adds the two metrics where the Tracker has none (a metric it already has is left as the user made it),
-   *  takes the old weight.json over, and fills the calories of the days already logged. */
+  /** Adds the weight metric where the Tracker has none (one it already has is left as the user made it) and
+   *  takes the old weight.json over. */
   S.ensureMetrics = async () => {
     const have = new Set((await metrics().overview()).metrics.map((v) => v.def.id));
     const goal = S.settings.goal;
@@ -178,32 +173,19 @@
       for (const w of old) if (!known.has(w.date)) await metrics().set("weight", w.date, w.kg);
       await store.remove("weight.json");
     }
-    if (!have.has("calories")) {
-      await metrics().add({ ...CALORIES, ...(goal ? { goal: goal.kcal } : {}) });
-      for (const name of await store.list("log")) {
-        const day = name.replace(/\.json$/, "");
-        if (day !== name) await S.syncCalories(day, await S.readDay(day).catch(() => []));
-      }
-    }
   };
-  /** The day's calories as the calories metric's value of that day (no entries, no value). */
-  S.syncCalories = async (day, entries) => {
-    const kcal = Math.round(Cal.sum(entries, "kcal"));
-    if (kcal > 0) await metrics().set("calories", day, kcal);
-    else if ((await metrics().on("calories", day)) !== null) await metrics().delete("calories", day);
-  };
-  /** The goal figures of Settings into the metrics' goals (calories; weight when a target is set). */
+  /** The target weight of Settings into the weight metric's goal. */
   S.goalsToMetrics = async () => {
     const g = S.settings.goal;
-    if (!g) return;
-    for (const [id, value] of [["calories", g.kcal], ["weight", g.weightTarget]]) {
-      const def = await S.metricDef(id);
-      if (def && value && def.goal !== value) await metrics().update(id, { ...def, goal: value });
-    }
+    if (!g || !g.weightTarget) return;
+    const def = await S.metricDef("weight");
+    if (def && def.goal !== g.weightTarget) await metrics().update("weight", { ...def, goal: g.weightTarget });
   };
-  /** A goal changed on a metric's card goes back into Settings, so the Dashboard's budgets follow it. */
+  /** A goal changed on a card goes back into Settings, so the Dashboard's budgets follow it: the calorie goal
+   *  (the macros follow by the chosen split) or the target weight. */
   S.goalFromMetric = async (id, def) => {
     const g = S.settings.goal;
+    if (id === "calories" && def.goal > 0 && !g) throw new Error("Set the daily goal in Settings first");
     if (!g) return;
     if (id === "calories" && def.goal > 0 && def.goal !== g.kcal) {
       const kcal = Math.round(def.goal);

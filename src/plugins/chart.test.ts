@@ -69,6 +69,17 @@ describe("plugin chart: the metric chart for plugins", () => {
     expect(host.children.length).toBe(0);
   });
 
+  it("draws a metric that says chart: bars as columns, a negative one hanging from zero", () => {
+    const host = document.createElement("div");
+    const series = seriesOf([{ date: "2026-12-07", value: 5 }, { date: "2026-12-08", value: -3 }], { unit: "day", count: 7, today: "2026-12-08" });
+    mountChart(host, { series, def: { id: "balance", chart: "bars" }, unit: "day", height: 200 });
+    const rects = [...host.querySelectorAll("svg rect")].map((r) => [Number(r.getAttribute("y")), Number(r.getAttribute("height"))]);
+    expect(rects).toHaveLength(2);
+    // the positive column ends on the baseline, the negative one starts from it
+    expect(rects[0][0] + rects[0][1]).toBeCloseTo(rects[1][0]);
+    expect(host.querySelector("svg path")).toBeNull();
+  });
+
   it("draws columns from zero when asked, one per measured day, tinted", () => {
     const host = document.createElement("div");
     const series = seriesOf([{ date: "2026-12-07", value: 2100 }, { date: "2026-12-08", value: 2600 }], { unit: "day", count: 7, today: "2026-12-08" });

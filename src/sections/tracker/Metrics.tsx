@@ -368,6 +368,7 @@ function MetricForm({
   const [rollup, setRollup] = useState<"avg" | "sum" | "last">(def?.rollup ?? "avg");
   const [better, setBetter] = useState<"down" | "up" | "none">(def?.better ?? "none");
   const [line, setLine] = useState<"raw" | "mean">(def?.line ?? "raw");
+  const [chartKind, setChartKind] = useState<"line" | "bars">(def?.chart ?? "line");
   const [goal, setGoal] = useState(def?.goal !== undefined ? String(def.goal) : "");
   const id = def ? def.id : metricId(name, taken);
   const goalValue = parseNumber(goal);
@@ -385,6 +386,7 @@ function MetricForm({
       ...(better !== "none" ? { better } : {}),
       rollup,
       ...(line !== "raw" ? { line } : {}),
+      ...(chartKind !== "line" ? { chart: chartKind } : {}),
     };
     const call = def ? invoke("metric_update", { id: def.id, def: next }) : invoke("metric_add", { def: next });
     void call.then(() => onDone(true)).catch(fail);
@@ -487,6 +489,19 @@ function MetricForm({
             <option value="none">either way</option>
             <option value="down">lower is better</option>
             <option value="up">higher is better</option>
+          </select>
+        )}
+      </Field>
+      <Field label="Chart" hint="Columns stand on zero, one for each day or period; a line follows the points.">
+        {(fid) => (
+          <select
+            id={fid}
+            className="input w-full"
+            value={chartKind}
+            onChange={(e) => setChartKind(e.target.value as typeof chartKind)}
+          >
+            <option value="line">a line</option>
+            <option value="bars">columns</option>
           </select>
         )}
       </Field>

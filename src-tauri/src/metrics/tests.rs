@@ -19,6 +19,7 @@ fn def(id: &str, rollup: &str) -> MetricDef {
         better: None,
         rollup: Some(rollup.into()),
         line: None,
+        chart: None,
     }
 }
 
@@ -267,6 +268,7 @@ fn a_metric_is_rewritten_in_place_and_removed_by_its_id() {
         Some(MetricDef {
             goal: Some(90.0),
             line: Some("mean".into()),
+            chart: Some("bars".into()),
             unit: Some(" kg ".into()),
             ..def("weight", "avg")
         }),
@@ -276,6 +278,7 @@ fn a_metric_is_rewritten_in_place_and_removed_by_its_id() {
     assert!(errors.is_empty(), "{errors:?}");
     assert_eq!(defs[0].goal, Some(90.0));
     assert_eq!(defs[0].line.as_deref(), Some("mean"));
+    assert_eq!(defs[0].chart.as_deref(), Some("bars"));
     assert_eq!(defs[0].unit.as_deref(), Some("kg"));
     assert_eq!(defs[1].id, "steps");
     assert!(fs::read_to_string(dir.join(FILE))
@@ -289,6 +292,11 @@ fn a_metric_is_rewritten_in_place_and_removed_by_its_id() {
         ..def("weight", "avg")
     };
     assert!(update(&dir, "weight", Some(wavy)).is_err());
+    let round = MetricDef {
+        chart: Some("pie".into()),
+        ..def("weight", "avg")
+    };
+    assert!(update(&dir, "weight", Some(round)).is_err());
     assert!(update(&dir, "nope", None).is_err());
 
     update(&dir, "weight", None).unwrap();

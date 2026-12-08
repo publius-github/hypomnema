@@ -1,9 +1,9 @@
 "use strict";
-// Calories > Charts: the Tracker's own metric cards (plugins/_sdk/metric-card.js) for the two
-// metrics this plugin keeps there: Calories (a column a day, filled in from the diary; the
-// goal and the metric are edited on its card) and Weight (the 7-day mean over the daily dots,
-// a weigh-in row, the goal). Under them what is the plugin's own: the zone figures of the
-// calories, and the BMI under the weight.
+// Calories > Charts: the Tracker's own metric card (plugins/_sdk/metric-card.js) twice. Weight
+// is a metric of the Tracker (the 7-day mean over the daily dots, a weigh-in row, the goal).
+// Calories are not: the card reads the diary through a small adapter of the same calls
+// (a column a day, the goal and the look kept in this plugin's settings). Under them what is
+// the plugin's own: the zone figures of the calories, and the BMI under the weight.
 (function () {
   const { h } = CalUI;
   const S = CalStore;
@@ -21,18 +21,7 @@
       const [chart, card] = await Promise.all([import(absolute("/_sdk/chart.js")), import(absolute("/_sdk/metric-card.js"))]);
       C.lib = { ...chart, ...card };
     }
-    const today = Cal.today();
     const count = C.count[C.unit];
-    const start = C.lib.periodStarts(C.unit, count, today)[0];
-    // the calories metric follows the diary files: what a synced device or an edit elsewhere changed is put right
-    const days = await S.readRange(start, today);
-    const have = new Map((await hypomnema.metrics.since(start)).filter((m) => m.metric === "calories").map((m) => [m.date, m.value]));
-    for (const d of days) {
-      if (d.broken) continue;
-      const kcal = Math.round(d.kcal);
-      if (kcal > 0 && have.get(d.date) !== kcal) await hypomnema.metrics.set("calories", d.date, kcal);
-      else if (kcal <= 0 && have.has(d.date)) await hypomnema.metrics.delete("calories", d.date);
-    }
     C.picked = null;
     if (C.cards) {
       for (const c of Object.values(C.cards)) c.update({ unit: C.unit, count });
@@ -40,6 +29,38 @@
     }
     paint();
   }
+
+  // ---- calories: the card's calls answered from the diary ------------------------------------
+  const CALORIES = { id: "calories", name: "Calories", description: "Filled in from the diary: change a day there, the goal here.", unit: "kcal", decimals: 0, rollup: "avg", chart: "bars" };
+  const calorieDef = () => ({ ...CALORIES, ...(S.settings.calorieDef || {}), ...(S.settings.goal ? { goal: S.settings.goal.kcal } : {}) });
+  const dayKcal = async (day) => { try { return Math.round(Cal.sum(await S.readDay(day), "kcal")); } catch { return 0; } };
+  const caloriesApi = {
+    async overview() {
+      const days = (await hypomnema.storage.list("log")).map((n) => n.replace(/\.json$/, "")).filter((n) => /^\d{4}-\d\d-\d\d$/.test(n)).sort().reverse();
+      const got = [];
+      for (const date of days) {
+        const value = await dayKcal(date);
+        if (value > 0) got.push({ metric: "calories", date, value });
+        if (got.length === 2) break;
+      }
+      return { metrics: [{ def: calorieDef(), latest: got[0] || null, previous: got[1] || null, mean: null }] };
+    },
+    async series(_id, unit, count) {
+      const today = Cal.today();
+      const days = await S.readRange(C.lib.periodStarts(unit, count, today)[0], today);
+      return C.lib.seriesOf(days.filter((d) => d.kcal > 0).map((d) => ({ date: d.date, value: Math.round(d.kcal) })), { unit, count, today });
+    },
+    async on(_id, date) { const k = await dayKcal(date); return k > 0 ? k : null; },
+    async set() { throw new Error("Calories come from the diary"); },
+    async delete() { throw new Error("Calories come from the diary"); },
+    /** The goal goes to Settings, the rest of the look stays here. */
+    async update(id, def) {
+      await S.goalFromMetric(id, def);
+      const { goal: _goal, ...look } = def;
+      S.settings.calorieDef = look;
+      await S.saveSettings();
+    },
+  };
 
   // ---- calories: the zones and the way into a day, under the chart ---------------------------
   function calorieExtra({ series, def }) {
@@ -75,7 +96,6 @@
     const mk = maintenanceOf(S.settings.goal);
     const zone = (p) => (def.goal && p.value !== null ? Cal.calorieZone(p.value, def.goal, mk) : null);
     return {
-      bars: true,
       lines: mk ? [{ value: mk, label: "maintenance", color: "var(--hy-danger)" }] : [],
       dotColor: (p) => (zone(p) ? zoneColor[zone(p)] : undefined),
       note: (p) => (zone(p) ? ` — ${zoneText[zone(p)]}` : ""),
@@ -132,8 +152,7 @@
     const redraw = () => bmi.replaceChildren(...[bmiBox()].filter(Boolean));
     C.cards = {
       calories: C.lib.mountMetricCard(cal, {
-        ...common, id: "calories", entry: false, chart: calorieChart, extra: calorieExtra,
-        onChange: async (kind, def) => { if (kind === "def") { await S.goalFromMetric("calories", def); C.cards.calories.refresh(); } },
+        ...common, api: caloriesApi, id: "calories", entry: false, chart: calorieChart, extra: calorieExtra,
       }),
       weight: C.lib.mountMetricCard(wt, {
         ...common, id: "weight",

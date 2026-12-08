@@ -192,6 +192,7 @@ export function mountMetricCard(host, initial) {
     const better = select(def.better || "none", [["none", "either way"], ["down", "lower is better"], ["up", "higher is better"]]);
     const line = select(def.line || "raw", [["raw", "values as entered"], ["mean", "7-day mean"]]);
     const rollup = select(def.rollup || "avg", [["avg", "average"], ["sum", "sum"], ["last", "last value"]]);
+    const chartKind = select(def.chart || "line", [["line", "a line"], ["bars", "columns"]]);
     const submit = async (e) => {
       e.preventDefault();
       const g = goal.value.trim() === "" ? null : parseNumber(goal.value);
@@ -207,6 +208,7 @@ export function mountMetricCard(host, initial) {
         ...(better.value !== "none" ? { better: better.value } : {}),
         rollup: rollup.value,
         ...(line.value !== "raw" ? { line: line.value } : {}),
+        ...(chartKind.value !== "line" ? { chart: chartKind.value } : {}),
       };
       try { await o.api.update(def.id, next); } catch (err) { return fail(err); }
       st.editing = false;
@@ -221,6 +223,7 @@ export function mountMetricCard(host, initial) {
       row("Decimals", decimals, "0-6; empty shows values as typed."),
       row("Goal", goal, "Optional: drawn as a dashed line on the chart."),
       row("Better", better),
+      row("Chart", chartKind, "Columns stand on zero, one for each day or period; a line follows the points."),
       row("Days as", line, "A 7-day mean suits a number that wobbles day to day, like a body weight."),
       row("A week as", rollup, "How the week and month views fold a period's values into one."),
       el("div", { class: "row", style: "border-top:1px solid var(--hy-line);padding-top:0.75rem" },

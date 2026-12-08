@@ -7,6 +7,7 @@ export interface ChartDef {
   decimals?: number;
   goal?: number;
   line?: "raw" | "mean";
+  chart?: "line" | "bars";
   rollup?: "avg" | "sum" | "last";
 }
 export interface ChartPoint {

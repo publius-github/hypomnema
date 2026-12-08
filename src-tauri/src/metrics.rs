@@ -33,6 +33,9 @@ pub const DIRECTIONS: &[&str] = &["down", "up", "none"];
 /// seven days ending at each (for a number that wobbles day to day, such
 /// as a body weight, the mean is the trend).
 pub const LINES: &[&str] = &["raw", "mean"];
+/// How the chart draws it: a line through the points, or a column for each
+/// (a count that starts from zero reads better as columns).
+pub const CHARTS: &[&str] = &["line", "bars"];
 
 #[derive(Debug, Default, Deserialize)]
 struct MetricsFile {
@@ -77,6 +80,10 @@ pub struct MetricDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional, type = "\"raw\" | \"mean\"")]
     pub line: Option<String>,
+    /// One of `CHARTS`; absent = "line".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "\"line\" | \"bars\"")]
+    pub chart: Option<String>,
 }
 
 impl MetricDef {
@@ -115,6 +122,9 @@ fn problem(def: &MetricDef) -> Option<String> {
     }
     if let Some(l) = def.line.as_deref().filter(|l| !LINES.contains(l)) {
         return Some(format!("line '{l}' must be one of: {}", LINES.join(", ")));
+    }
+    if let Some(c) = def.chart.as_deref().filter(|c| !CHARTS.contains(c)) {
+        return Some(format!("chart '{c}' must be one of: {}", CHARTS.join(", ")));
     }
     if def.decimals.is_some_and(|d| d > 6) {
         return Some("decimals must be 0-6".into());
