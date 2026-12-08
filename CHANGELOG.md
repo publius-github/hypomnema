@@ -2,6 +2,13 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.21 - 2026-12-08
+
+- Calories: the Charts tab shows the Tracker's own metric cards for Calories and Weight. The goal is set on the card (the ⋯ form is the Tracker's, minus Remove metric), a weigh-in has its date-and-value row, and the weight keeps its 7-day mean, pace and the day the goal is reached. Calories are columns, one a day, tinted by how the day went, with maintenance as a line; they fill in from the diary. The BMI is its own block under the weight.
+- Calories: weight and the day's calories now live in the Tracker as metrics named Weight and Calories (added the first time, a metric you already have is kept), so the weight is the same in both places. The old weight history is carried over. A goal changed on a card or in Settings goes to the other.
+- Calories: Library > Add > Set or dish takes a whole dish as JSON too (Paste JSON): its ingredients as foods you have, by name, or new ones in full, and optionally meal, tags and the pot's weight; a dish given only by its totals becomes a dish of one entry. The format and a copyable template are shown.
+- Plugins: a new `metrics` permission and `hypomnema.metrics` for a plugin page (it can add and change a metric, never remove one), a metric card and columns in the shared chart (see PLUGINS.md).
+
 ## 0.154.20 - 2026-12-08
 
 - Calories: press a food or dish on the Dashboard (or its pencil) to edit it: change the grams of any ingredient, take one out, and mark the meal with Breakfast, Lunch, Dinner or Snack buttons. Only that entry of the day changes; the food or the Library recipe it came from stays as it was. The edit and delete buttons of a row are always shown.
