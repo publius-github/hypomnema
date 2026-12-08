@@ -2,6 +2,12 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.20 - 2026-12-08
+
+- Calories: press a food or dish on the Dashboard (or its pencil) to edit it: change the grams of any ingredient, take one out, and mark the meal with Breakfast, Lunch, Dinner or Snack buttons. Only that entry of the day changes; the food or the Library recipe it came from stays as it was. The edit and delete buttons of a row are always shown.
+- Calories: a new food's numbers are a list (name, field, unit) instead of a row of fields. Pasting a food as JSON is now a mode of Library > Add > Food, with the format shown, a template to Copy and a button to put it into the field; the separate menu item is gone.
+- Calories: the Library keeps the page still and scrolls only its list.
+
 ## 0.154.19 - 2026-12-08
 
 - Calories: the Charts tab opens again; the shared chart failed to load inside the plugin page.
