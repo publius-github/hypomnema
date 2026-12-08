@@ -16,15 +16,7 @@
   const byUse = (a, b) => (usage()[b.key] || 0) - (usage()[a.key] || 0) || a.name.localeCompare(b.name);
   const emptyFood = (name) => ({ name: name || "", kcal: "", p: "", f: "", c: "", fiber: "", sugar: "", salt: "", serving: "" });
 
-  /** A ⋯ button with a few actions, so a row carries one main action (opening it). */
-  function menu(items) {
-    const pop = h("div", { class: "menu-pop" }, items.filter(Boolean).map(([label, fn, cls]) =>
-      h("button", { class: "menu-item" + (cls ? " " + cls : ""), text: label, onclick: (e) => { e.target.closest("details").removeAttribute("open"); fn(); } })));
-    return h("details", { class: "menu" }, h("summary", { class: "btn btn-ghost btn-icon btn-sm", title: "More", "aria-label": "More" }, CalUI.icon("more")), pop);
-  }
-  document.addEventListener("click", (e) => {
-    for (const d of document.querySelectorAll("details.menu[open]")) if (!d.contains(e.target)) d.removeAttribute("open");
-  });
+  const menu = CalUI.menu;
 
   function startEdit(p) {
     p.tags = p.tags || [];

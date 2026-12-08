@@ -91,6 +91,16 @@
   /** A number input that takes "," as a decimal mark. */
   U.numInput = (value, attrs) => h("input", { class: "input", type: "text", inputmode: "decimal", value: value === undefined || value === null ? "" : String(value), ...attrs });
 
+  /** A ⋯ button with a few actions, so a row carries one main action: items are [label, fn, class?]. */
+  U.menu = (items) => {
+    const pop = h("div", { class: "menu-pop" }, items.filter(Boolean).map(([label, fn, cls]) =>
+      h("button", { class: "menu-item" + (cls ? " " + cls : ""), text: label, onclick: (e) => { e.target.closest("details").removeAttribute("open"); fn(); } })));
+    return h("details", { class: "menu" }, h("summary", { class: "btn btn-ghost btn-icon btn-sm", title: "More", "aria-label": "More" }, U.icon("more")), pop);
+  };
+  document.addEventListener("click", (e) => {
+    for (const d of document.querySelectorAll("details.menu[open]")) if (!d.contains(e.target)) d.removeAttribute("open");
+  });
+
   U.select = (options, value, onchange, cls) => {
     const s = h("select", { class: "input " + (cls || ""), onchange: (e) => onchange(e.target.value) }, options.map(([v, label]) => h("option", { value: v, text: label })));
     s.value = value;
@@ -155,9 +165,10 @@
     const list = h("div", { class: "results" });
     const usage = () => ((typeof opts.usage === "function" && opts.usage()) || {});
     const input = h("input", { class: "input grow", type: "search", placeholder: opts.placeholder || "Search foods", oninput: render });
+    const asItem = (p) => ({ kind: U.kindOf(p), preset: p, name: p.name, key: p.key, mine: !p.builtIn, tags: p.tags || [] });
     function pool() {
       const out = CalStore.foods.map((f) => ({ kind: "food", food: f, name: f.name, key: f.key, mine: U.ownFood(f) }));
-      if (opts.presets) for (const p of CalStore.presets) if (p.items.length) out.unshift({ kind: U.kindOf(p), preset: p, name: p.name, key: p.key, mine: !p.builtIn, tags: p.tags || [] });
+      if (opts.presets) for (const p of CalStore.presets) if (p.items.length) out.unshift(asItem(p));
       return out;
     }
     function rank(q) {
@@ -181,8 +192,14 @@
     function render() {
       const q = input.value.trim();
       if (!q && opts.chips) {
+        // the last 3 tags used and the last 5 dishes logged; with none of them, nothing is offered
         list.className = "chips";
-        return list.replaceChildren(...top(8).map((x) => h("button", { class: "chip", type: "button", title: U.describe(x), onclick: () => onPick(x) }, x.name)));
+        const set = CalStore.settings;
+        const tags = (set.recentTags || []).slice(0, 3);
+        const dishes = (set.recentPresets || []).map((k) => CalStore.presets.find((p) => p.key === k)).filter((p) => p && p.items.length).slice(0, 5).map(asItem);
+        return list.replaceChildren(
+          ...tags.map((t) => h("button", { class: "chip", type: "button", title: `Everything tagged ${t}`, onclick: () => { input.value = t; render(); input.focus(); } }, `# ${t}`)),
+          ...dishes.map((x) => h("button", { class: "chip", type: "button", title: U.describe(x), onclick: () => onPick(x) }, x.name)));
       }
       list.className = "results";
       if (!q && opts.lazy) return list.replaceChildren();

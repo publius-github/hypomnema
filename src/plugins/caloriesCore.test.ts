@@ -104,4 +104,13 @@ describe("calories core (ported from Diaita)", () => {
     expect(() => Cal.foodsFromJson('{"name":"X","kcal":1}')).toThrow(/protein/);
     expect(() => Cal.foodsFromJson("[]")).toThrow(/empty/);
   });
+
+  it("collapses the entries of one logged dish into a row that knows its group", () => {
+    const rows = Cal.groupRows([
+      { name: "Oats", group: "g1", preset: "Porridge", kcal: 100 },
+      { name: "Milk", group: "g1", preset: "Porridge", kcal: 50 },
+      { name: "Apple", kcal: 40 },
+    ]);
+    expect(rows.map((r: { group?: string; name: string; items: unknown[] }) => [r.group, r.name, r.items.length])).toEqual([["g1", "Porridge", 2], [undefined, "Apple", 1]]);
+  });
 });

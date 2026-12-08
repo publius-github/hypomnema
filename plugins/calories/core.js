@@ -287,7 +287,7 @@
       if (e.group) {
         let row = byGroup.get(e.group);
         if (!row) {
-          row = { name: e.preset || e.name, items: [] };
+          row = { group: e.group, name: e.preset || e.name, items: [] };
           byGroup.set(e.group, row);
           rows.push(row);
         }
