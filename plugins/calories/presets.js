@@ -9,7 +9,7 @@
   const S = CalStore;
   const App = window.CalApp;
   // afterFood: what to do with a food saved from a "Create food" offer elsewhere
-  const P = { query: "", editing: null, editingFood: null, importing: false, afterFood: null, snapshot: "", discard: false, openBuilt: false, openFoods: false };
+  const P = { query: "", editing: null, editingFood: null, afterFood: null, snapshot: "", discard: false, openBuilt: false, openFoods: false };
 
   const root = () => document.getElementById("presets");
   const usage = () => S.settings.usage || {};
@@ -101,39 +101,7 @@
   }
 
   // ---- editors ------------------------------------------------------------------------
-  function foodEditor() {
-    const f = P.editingFood;
-    const fields = {};
-    const mk = (key, label) => {
-      fields[key] = CalUI.numInput(f[key] === undefined || f[key] === null ? "" : f[key], { class: "input" });
-      return h("label", { class: "sfield" }, h("span", { class: "sname", text: label }), fields[key]);
-    };
-    const name = h("input", { class: "input", type: "text", value: f.name, placeholder: "Name" });
-    const done = (food) => {
-      P.editingFood = null;
-      const after = P.afterFood;
-      P.afterFood = null;
-      if (after) after(food);
-      else paint();
-    };
-    const save = CalUI.safe(async () => {
-      const v = Object.fromEntries(Object.keys(fields).map((k) => [k, Cal.typed(fields[k].value)]));
-      if (!name.value.trim()) return CalUI.error(new Error("Give the food a name"));
-      if (![v.kcal, v.p, v.f, v.c].every((n) => n >= 0)) return CalUI.error(new Error("Calories, protein, fat and carbs are needed (0 is fine)"));
-      const food = { key: f.key, name: name.value.trim(), kcal: v.kcal, p: v.p, f: v.f, c: v.c };
-      for (const k of ["fiber", "sugar", "salt"]) food[k] = Number.isFinite(v[k]) ? v[k] : 0;
-      if (v.serving > 0) food.serving = v.serving;
-      await S.saveFood(food);
-      done(food);
-    });
-    setTimeout(() => (f.name ? fields.kcal : name).focus());
-    return h("div", { class: "card" },
-      h("div", null, h("h3", { class: "h-card", text: f.key ? "Edit food" : "New food" }), h("div", { class: "shint", text: "All numbers are per 100 g." })),
-      h("label", { class: "sfield" }, h("span", { class: "sname", text: "Name" }), name),
-      h("div", { class: "sfields" }, mk("kcal", "Calories"), mk("p", "Protein, g"), mk("f", "Fat, g"), mk("c", "Carbs, g"), mk("fiber", "Fiber, g"), mk("sugar", "Sugar, g"), mk("salt", "Salt, g"), mk("serving", "Usual portion, g")),
-      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Save", onclick: save }), h("button", { class: "btn", text: "Cancel", onclick: () => done(null) })));
-  }
-
+  /** A food as the JSON the editor takes: the numbers are for `grams` (100 if left out). */
   const SAMPLE = `{
   "name": "Borscht, a bowl",
   "grams": 350,
@@ -145,23 +113,93 @@
   "sugar": 8,
   "salt": 2.1
 }`;
+  const FORMAT_HELP = "One object, or a list of them. Needed: name, kcal, protein, fat, carbs. Optional: fiber, sugar, salt, and grams: the weight the numbers are for (100 if left out), so a whole dish goes in as it is, stored per 100 g with that weight as its usual portion.";
 
-  /** Whole foods or dishes pasted as JSON: no ingredients to put together. */
-  function importer() {
-    const box = h("textarea", { class: "input", rows: "12", spellcheck: "false", placeholder: SAMPLE, "aria-label": "Foods as JSON" });
-    const go = CalUI.safe(async () => {
-      const foods = Cal.foodsFromJson(box.value);
-      for (const f of foods) await S.saveFood(f);
-      P.importing = false;
-      paint();
+  /** Copies text; where the page may not use the clipboard, through a selected field. */
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall back */ }
+    const t = h("textarea", { style: "position:fixed;opacity:0" });
+    t.value = text;
+    document.body.append(t);
+    t.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { /* not allowed */ }
+    t.remove();
+    return ok;
+  }
+
+  function foodEditor() {
+    const f = P.editingFood;
+    const isNew = !f.key;
+    const fields = {};
+    // one line per parameter: its name, the field, its unit
+    const mk = (key, label, unit) => {
+      fields[key] = CalUI.numInput(f[key] === undefined || f[key] === null ? "" : f[key], { class: "input w-24 ftext", "aria-label": `${label}${unit ? ", " + unit : ""}` });
+      return h("label", { class: "frow" }, h("span", { class: "grow", text: label }), fields[key], h("span", { class: "unit muted small", text: unit }));
+    };
+    const name = h("input", { class: "input", type: "text", value: f.name, placeholder: "Name", "aria-label": "Name" });
+    const done = (food) => {
+      P.editingFood = null;
+      const after = P.afterFood;
+      P.afterFood = null;
+      if (after) after(food);
+      else paint();
+    };
+    const saveForm = async () => {
+      const v = Object.fromEntries(Object.keys(fields).map((k) => [k, Cal.typed(fields[k].value)]));
+      if (!name.value.trim()) return CalUI.error(new Error("Give the food a name"));
+      if (![v.kcal, v.p, v.f, v.c].every((n) => n >= 0)) return CalUI.error(new Error("Calories, protein, fat and carbs are needed (0 is fine)"));
+      const food = { key: f.key, name: name.value.trim(), kcal: v.kcal, p: v.p, f: v.f, c: v.c };
+      for (const k of ["fiber", "sugar", "salt"]) food[k] = Number.isFinite(v[k]) ? v[k] : 0;
+      if (v.serving > 0) food.serving = v.serving;
+      await S.saveFood(food);
+      done(food);
+    };
+
+    // the same editor takes a food pasted as JSON, for a whole dish in one go
+    const json = h("textarea", { class: "input code", rows: "10", spellcheck: "false", placeholder: "Paste the JSON here", "aria-label": "Food as JSON" });
+    const saveJson = async () => {
+      const foods = Cal.foodsFromJson(json.value);
+      for (const food of foods) await S.saveFood(food);
+      done(foods[foods.length - 1]);
       CalUI.toast(foods.length === 1 ? `Added ${foods[0].name}` : `Added ${foods.length} foods`);
-    });
-    setTimeout(() => box.focus());
+    };
+    const formPanel = h("div", { class: "stack-sm" },
+      h("div", { class: "cat" }, h("span", { text: "Name" })), name,
+      h("div", { class: "cat" }, h("span", { text: "Per 100 g" })),
+      h("div", { class: "flist" }, mk("kcal", "Calories", "kcal"), mk("p", "Protein", "g"), mk("f", "Fat", "g"), mk("c", "Carbs", "g")),
+      h("div", { class: "cat" }, h("span", { text: "Also" })),
+      h("div", { class: "flist" }, mk("fiber", "Fiber", "g"), mk("sugar", "Sugar", "g"), mk("salt", "Salt", "g")),
+      h("div", { class: "cat" }, h("span", { text: "Portion" })),
+      h("div", { class: "flist" }, mk("serving", "Usual portion", "g")));
+    const jsonPanel = h("div", { class: "stack-sm", hidden: true },
+      h("div", { class: "shint", text: FORMAT_HELP }),
+      h("div", { class: "row" }, h("span", { class: "muted small grow", text: "Template" }),
+        h("button", { class: "btn btn-sm", type: "button", onclick: CalUI.safe(async () => CalUI.toast((await copyText(SAMPLE)) ? "Template copied" : "Select the template and copy it")) }, CalUI.icon("copy"), "Copy"),
+        h("button", { class: "btn btn-sm", type: "button", text: "Use it", title: "Put the template into the field to change it", onclick: () => { json.value = SAMPLE; json.focus(); } })),
+      h("pre", { class: "codeblock", text: SAMPLE }),
+      json);
+
+    const hint = h("div", { class: "shint", text: "All numbers are per 100 g." });
+    let asJson = false;
+    const save = h("button", { class: "btn btn-primary", text: "Save" });
+    save.addEventListener("click", CalUI.safe(() => (asJson ? saveJson() : saveForm())));
+    const modes = h("div", { class: "seg", role: "group", "aria-label": "How to add" }, [["form", "Fields"], ["json", "Paste JSON"]].map(([id, label]) =>
+      h("button", { type: "button", "data-mode": id, "aria-pressed": String(id === "form"), text: label, onclick: () => {
+        asJson = id === "json";
+        for (const b of modes.children) b.setAttribute("aria-pressed", String(b.dataset.mode === id));
+        formPanel.hidden = asJson;
+        jsonPanel.hidden = !asJson;
+        hint.hidden = asJson;
+        save.textContent = asJson ? "Add" : "Save";
+        (asJson ? json : name).focus();
+      } })));
+    setTimeout(() => (f.name ? fields.kcal : name).focus());
     return h("div", { class: "card" },
-      h("div", null, h("h3", { class: "h-card", text: "Foods from JSON" }),
-        h("div", { class: "shint", text: "One object or a list of them. Needed: name, kcal, protein, fat, carbs. Optional: fiber, sugar, salt, and grams: the weight the numbers are for (100 if left out), so a whole dish goes in as it is and becomes a food with that weight as its portion." })),
-      box,
-      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Add", onclick: go }), h("button", { class: "btn", text: "Cancel", onclick: () => { P.importing = false; paint(); } })));
+      h("div", { class: "row" }, h("h3", { class: "h-card grow", text: isNew ? "New food" : "Edit food" }), isNew ? modes : null),
+      hint,
+      formPanel, isNew ? jsonPanel : null,
+      h("div", { class: "row" }, save, h("button", { class: "btn", text: "Cancel", onclick: () => done(null) })));
   }
 
   function presetEditor() {
@@ -257,7 +295,6 @@
   let list;
   function paint() {
     const r = root();
-    if (P.importing) return r.replaceChildren(importer());
     if (P.editingFood) return r.replaceChildren(foodEditor());
     if (P.editing) return r.replaceChildren(presetEditor());
     const search = h("input", { class: "input grow", type: "search", placeholder: "Search your sets, dishes and foods", value: P.query, "aria-label": "Search", oninput: (e) => { P.query = e.target.value; list.replaceChildren(...rows()); } });
@@ -265,8 +302,7 @@
       h("summary", { class: "btn btn-primary" }, CalUI.icon("plus"), "Add", CalUI.icon("chevronDown")),
       h("div", { class: "menu-pop" },
         h("button", { class: "menu-item", text: "Set or dish", onclick: () => { startEdit({ name: "", meal: "", cooked: null, items: [], isNew: true }); paint(); } }),
-        h("button", { class: "menu-item", text: "Food", onclick: () => { P.editingFood = emptyFood(""); paint(); } }),
-        h("button", { class: "menu-item", text: "Food from JSON", onclick: () => { P.importing = true; paint(); } })));
+        h("button", { class: "menu-item", text: "Food", onclick: () => { P.editingFood = emptyFood(""); paint(); } })));
     list = h("div", { class: "plist" }, ...rows());
     r.replaceChildren(h("div", { class: "row" }, search, add), list);
   }

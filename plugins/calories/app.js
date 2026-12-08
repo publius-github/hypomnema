@@ -12,6 +12,7 @@
 
   App.show = async (id) => {
     App.section = id;
+    document.body.dataset.section = id; // the Library keeps the page still and scrolls its list
     for (const [sid] of SECTIONS) document.getElementById(sid).hidden = sid !== id;
     tabs.replaceChildren(...SECTIONS.map(([sid, label]) => CalUI.h("button", { class: "tab", role: "tab", "aria-selected": String(sid === id), text: label, onclick: () => App.show(sid) })));
     await CalUI.safe(SECTIONS.find((s) => s[0] === id)[2])();

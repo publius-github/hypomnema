@@ -6,8 +6,8 @@
   const S = CalStore;
   const App = window.CalApp;
   // adding: the food search is open in the diary; editWeight: the weight line is a field
-  // open: the ids of the dishes shown unfolded, so an edit does not fold them
-  const D = { entries: [], phrase: null, meal: null, food: null, adding: false, editWeight: false, open: new Set() };
+  // edit: the logged food or dish being edited (its draft), if any
+  const D = { entries: [], phrase: null, meal: null, food: null, adding: false, editWeight: false, edit: null };
 
   const root = () => document.getElementById("dashboard");
   const goalOf = () => S.settings.goal;
@@ -21,7 +21,7 @@
   async function refresh() {
     D.entries = await S.readDay(App.day);
     D.editWeight = false;
-    D.open.clear();
+    D.edit = null;
     paint();
   }
   const save = () => S.writeDay(App.day, D.entries);
@@ -408,19 +408,6 @@
     }), "danger");
   }
 
-  /** "Move to Breakfast" and the other meals: a dish or a food logged under the wrong meal. */
-  function moveMenu(items) {
-    const now = items[0].meal;
-    const move = (meal) => CalUI.safe(async () => {
-      const was = items.map((e) => e.meal);
-      items.forEach((e) => (e.meal = meal));
-      await save();
-      paint();
-      CalUI.toast(`Moved to ${Cal.mealName(meal)}`, "Undo", async () => { items.forEach((e, i) => (e.meal = was[i])); await save(); paint(); });
-    });
-    return CalUI.menu(Cal.MEALS.filter((m) => m[0] !== now).map(([id, name]) => [`Move to ${name}`, move(id)]));
-  }
-
   /** The grams of an entry as a button that turns into a field; the kcal and macros follow. The
    *  entry is a snapshot of the day: the dish in the Library is never touched from here. */
   function amountButton(e) {
@@ -445,26 +432,79 @@
     return amount;
   }
 
+  const rowKey = (row) => row.group || row.items[0].id;
+
+  /** Opens a logged food or dish for editing: a draft of its grams and meal, applied on Save. */
+  function openEdit(row) {
+    D.edit = { key: rowKey(row), name: row.name, meal: row.items[0].meal, orig: row.items.slice(), items: row.items.map((e) => ({ e, g: e.grams })) };
+    paint();
+  }
+
+  /** What an entry becomes at `g` grams: its snapshot scaled from the logged amount. */
+  const scaledKcal = (it) => (it.g > 0 ? (it.e.kcal * it.g) / it.e.grams : 0);
+
+  /** The editor of one logged food or dish, in place of its row: change the grams of any
+   *  ingredient, take one out, say which meal it was. It changes this entry of the day only:
+   *  the food or the Library recipe it came from is not touched. */
+  function entryEditor() {
+    const ed = D.edit;
+    const total = h("span", { class: "muted small" });
+    const list = h("div", { class: "items" });
+    const live = () => { total.textContent = `${Math.round(ed.items.reduce((n, it) => n + scaledKcal(it), 0))} kcal`; };
+    const meals = h("div", { class: "seg", role: "group", "aria-label": "Meal" }, Cal.MEALS.map(([id, name]) =>
+      h("button", { type: "button", "data-meal": id, "aria-pressed": String(ed.meal === id), text: name, onclick: () => { ed.meal = id; for (const b of meals.children) b.setAttribute("aria-pressed", String(b.dataset.meal === id)); } })));
+    const renderItems = () => {
+      list.replaceChildren(...ed.items.map((it, i) => {
+        const g = CalUI.numInput(it.g, { class: "input icol", "aria-label": `Grams of ${it.e.name}` });
+        const kc = h("span", { class: "icol muted", text: String(Math.round(scaledKcal(it))) });
+        g.addEventListener("input", () => { it.g = Cal.typed(g.value); kc.textContent = String(Math.round(scaledKcal(it))); live(); });
+        return h("div", { class: "irow" }, h("span", { class: "grow name", text: it.e.name }), g, h("span", { class: "muted small" }, "g"), kc, h("span", { class: "ix" }, CalUI.iconButton("close", `Remove ${it.e.name}`, () => { ed.items.splice(i, 1); renderItems(); }, "danger")));
+      }));
+      if (!ed.items.length) list.append(h("div", { class: "muted small pad", text: "Nothing left: saving removes it from the day." }));
+      live();
+    };
+    const cancel = () => { D.edit = null; paint(); };
+    const apply = CalUI.safe(async () => {
+      if (ed.items.some((it) => !(it.g > 0))) return CalUI.error(new Error("Every ingredient needs its grams (or remove it)"));
+      const before = JSON.parse(JSON.stringify(D.entries));
+      const kept = new Set(ed.items.map((it) => it.e));
+      D.entries = D.entries.filter((e) => !ed.orig.includes(e) || kept.has(e));
+      for (const it of ed.items) {
+        const e = it.e;
+        if (it.g !== e.grams) {
+          const k = it.g / e.grams;
+          for (const key of ["kcal", "p", "f", "c", "fiber", "sugar", "salt"]) if (e[key] !== undefined) e[key] = key === "kcal" ? Math.round(e[key] * k) : Cal.r1(e[key] * k);
+          e.grams = Cal.r1(it.g);
+        }
+        e.meal = ed.meal;
+      }
+      D.edit = null;
+      await save();
+      paint();
+      CalUI.toast(`Saved ${ed.name}`, "Undo", async () => { D.entries = before; await save(); paint(); });
+    });
+    renderItems();
+    const box = h("div", { class: "item entry-edit" },
+      h("div", { class: "row" }, h("strong", { class: "grow name", text: ed.name }), total),
+      h("div", { class: "row" }, h("span", { class: "muted small", text: "Meal" }), meals),
+      list,
+      h("div", { class: "shint", text: "Changes this entry only: the food or recipe it came from stays as it is." }),
+      h("div", { class: "row" }, h("button", { class: "btn btn-primary", text: "Save", onclick: apply }), h("button", { class: "btn", text: "Cancel", onclick: cancel })));
+    box.addEventListener("keydown", (ev) => { if (ev.key === "Escape") cancel(); });
+    return box;
+  }
+
   function entryRow(row) {
+    if (D.edit && D.edit.key === rowKey(row)) return entryEditor();
     const kcal = Math.round(Cal.sum(row.items, "kcal"));
     const one = row.items.length === 1 && !row.items[0].group;
-    const el = h("div", { class: "item" });
-    const tools = h("span", { class: "tools" }, moveMenu(row.items), removeButton(row.name, row.items));
+    const tools = h("span", { class: "tools" }, CalUI.iconButton("pencil", `Edit ${row.name}`, () => openEdit(row)), removeButton(row.name, row.items));
+    const open = (extra) => h("button", { class: "open grow", type: "button", title: "Edit", onclick: () => openEdit(row) }, h("span", { class: "row" }, h("span", { class: "name", text: row.name }), extra));
     if (one) {
-      el.append(h("div", { class: "row" }, h("span", { class: "grow name", text: row.items[0].name }), amountButton(row.items[0]), h("span", { class: "kcal", text: `${kcal} kcal` }), tools));
-      return el;
+      return h("div", { class: "item" }, h("div", { class: "row" }, open(null), amountButton(row.items[0]), h("span", { class: "kcal", text: `${kcal} kcal` }), tools));
     }
-    // a dish: its ingredients unfold, each with its grams and a delete of its own
-    const open = D.open.has(row.group);
-    const chev = h("span", { class: "chev" + (open ? " open" : "") }, CalUI.chevron(0));
-    const body = h("div", { class: "sub", hidden: !open }, row.items.map((e) =>
-      h("div", { class: "row small" }, h("span", { class: "grow name muted", text: e.name }), amountButton(e), h("span", { class: "kcal muted", text: `${e.kcal} kcal` }),
-        h("span", { class: "tools" }, removeButton(e.name, [e])))));
-    const head = h("div", { class: "row" },
-      h("button", { class: "group-toggle grow", "aria-expanded": String(open), onclick: (ev) => { const now = body.hidden; body.hidden = !now; chev.classList.toggle("open", now); ev.currentTarget.setAttribute("aria-expanded", String(now)); if (now) D.open.add(row.group); else D.open.delete(row.group); } }, chev, h("span", { class: "name", text: row.name }), h("span", { class: "muted small", text: `${row.items.length} items` })),
-      h("span", { class: "kcal", text: `${kcal} kcal` }), tools);
-    el.append(head, body);
-    return el;
+    // a dish: pressing it opens the editor with its ingredients
+    return h("div", { class: "item" }, h("div", { class: "row" }, open(h("span", { class: "muted small", text: `${row.items.length} items` })), h("span", { class: "kcal", text: `${kcal} kcal` }), tools));
   }
 
   // ---- the page ---------------------------------------------------------------------------

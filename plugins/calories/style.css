@@ -44,11 +44,13 @@
 .diary-head { padding: 0.125rem 0.125rem 0.25rem 0.375rem; flex-wrap: nowrap; }
 .diary .item { padding-left: 0.5rem; padding-right: 0.25rem; }
 .diary .item:last-child { border-bottom: none; }
+/* the edit and delete of a logged food are always in view: a phone has no hover */
+.diary .item .tools { opacity: 1; }
+.entry-edit { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem 0.5rem 0.75rem; background: color-mix(in srgb, var(--hy-line) 25%, transparent); border-radius: 0.5rem; }
+.entry-edit .irow { padding: 0; }
 .kcal { width: 5rem; flex: none; text-align: right; color: var(--hy-content-muted); font-variant-numeric: tabular-nums; }
-.group-toggle { font: inherit; color: inherit; background: none; border: none; cursor: pointer; padding: 0; display: flex; align-items: center; gap: 0.375rem; text-align: left; }
 .chev { display: inline-flex; transition: transform 0.15s; color: var(--hy-content-muted); }
 .chev.open { transform: rotate(180deg); }
-.sub { padding-left: 1.25rem; }
 .addfood { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.5rem 0.375rem 0.75rem; margin-bottom: 0.25rem; border-bottom: 1px solid var(--hy-line); }
 .picked { flex-wrap: nowrap; }
 .picked .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -112,3 +114,22 @@ input.icol { text-align: right; padding-top: 0.125rem; padding-bottom: 0.125rem;
 /* ---- settings ---------------------------------------------------------------------------- */
 #settings { gap: 1.25rem; }
 .static-value { padding: 0.375rem 0; border: 1px solid transparent; font-variant-numeric: tabular-nums; }
+
+/* ---- a food's parameters as a list: name, field, unit; and the JSON way in -------------------- */
+.stack-sm { display: flex; flex-direction: column; gap: 0.5rem; }
+.flist { display: flex; flex-direction: column; }
+.frow { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.5rem; border-bottom: 1px solid var(--hy-line); }
+.flist .frow:last-child { border-bottom: none; }
+.frow .ftext { text-align: right; }
+.frow .unit { width: 2rem; flex: none; }
+.code, .codeblock { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; line-height: 1.125rem; }
+.codeblock { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--hy-line); border-radius: 0.375rem; background: var(--hy-surface); user-select: all; overflow-x: auto; }
+textarea.code { resize: vertical; width: 100%; box-sizing: border-box; }
+
+/* ---- Library: the page keeps still, only the list scrolls ----------------------------------- */
+body[data-section="presets"] { height: 100vh; box-sizing: border-box; overflow: hidden; }
+body[data-section="presets"] .page { height: 100%; box-sizing: border-box; }
+#presets { flex: 1; min-height: 0; }
+#presets > .row { flex: none; }
+#presets > .plist { flex: 1; min-height: 0; overflow-y: auto; }
+#presets > .card { min-height: 0; overflow-y: auto; }
