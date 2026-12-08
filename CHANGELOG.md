@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.22 - 2026-12-08
+
+- Tracker: a metric can be drawn as columns instead of a line. *Chart* in the metric's ⋯ form (or `chart: bars` in `metrics.yml`) switches it; columns stand on zero, one per day, week or month. A new metric gets it at creation like any other setting.
+- Calories: calories are no longer a metric in the Tracker. The calorie chart reads the diary again and keeps its goal and look in the plugin; the goal still goes to Settings. A Calories metric made by the previous version is not removed automatically: delete it in the Tracker (⋯ > Remove metric). Weight stays a Tracker metric.
+
 ## 0.154.21 - 2026-12-08
 
 - Calories: the Charts tab shows the Tracker's own metric cards for Calories and Weight. The goal is set on the card (the ⋯ form is the Tracker's, minus Remove metric), a weigh-in has its date-and-value row, and the weight keeps its 7-day mean, pace and the day the goal is reached. Calories are columns, one a day, tinted by how the day went, with maintenance as a line; they fill in from the diary. The BMI is its own block under the weight.
