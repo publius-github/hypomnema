@@ -241,6 +241,42 @@
   /** Per-100g figures of a food row [key,name,kcal,p,f,c,fiber,sugar,salt,serving]. */
   Cal.foodOfRow = (r) => ({ key: r[0], name: r[1], kcal: r[2], p: r[3], f: r[4], c: r[5], fiber: r[6], sugar: r[7], salt: r[8], serving: r[9] });
 
+  /**
+   * Foods from pasted JSON: one object or an array of them. Per object: name, kcal, protein,
+   * fat, carbs (required); fiber, sugar, salt (optional); grams = the weight those numbers
+   * are for (default 100), so a whole dish can be given as it is and is stored per 100 g
+   * with that weight as its usual portion. Throws an Error naming the bad item.
+   */
+  Cal.foodsFromJson = (text) => {
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error("That is not valid JSON");
+    }
+    const list = Array.isArray(data) ? data : [data];
+    if (!list.length) throw new Error("Nothing to add: the list is empty");
+    return list.map((o, i) => {
+      const at = `Item ${i + 1}${o && typeof o.name === "string" && o.name.trim() ? ` (${o.name.trim()})` : ""}`;
+      if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error(`${at}: an object is expected`);
+      if (typeof o.name !== "string" || !o.name.trim()) throw new Error(`${at}: "name" is needed`);
+      const n = (v) => (typeof v === "number" || (typeof v === "string" && v.trim() !== "") ? Number(v) : NaN);
+      const grams = o.grams === undefined ? 100 : n(o.grams);
+      if (!(grams > 0)) throw new Error(`${at}: "grams" must be above 0`);
+      const need = { kcal: o.kcal, p: o.protein ?? o.p, f: o.fat ?? o.f, c: o.carbs ?? o.c };
+      const names = { kcal: "kcal", p: "protein", f: "fat", c: "carbs" };
+      for (const k of Object.keys(need)) if (!(n(need[k]) >= 0)) throw new Error(`${at}: "${names[k]}" is needed (a number, 0 is fine)`);
+      const per = (v) => Cal.r1((n(v) * 100) / grams);
+      const food = { name: o.name.trim(), kcal: Math.round(((n(need.kcal) * 100) / grams) * 10) / 10, p: per(need.p), f: per(need.f), c: per(need.c) };
+      for (const k of ["fiber", "sugar", "salt"]) {
+        if (o[k] !== undefined && !(n(o[k]) >= 0)) throw new Error(`${at}: "${k}" must be a number`);
+        food[k] = o[k] === undefined ? 0 : per(o[k]);
+      }
+      if (grams !== 100) food.serving = Cal.r1(grams);
+      return food;
+    });
+  };
+
   Cal.sum = (entries, key) => entries.reduce((n, e) => n + Cal.num(e[key]), 0);
 
   /** Diaita's diary rows: entries logged from one preset at one moment collapse into one row. */

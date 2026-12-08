@@ -94,4 +94,14 @@ describe("calories core (ported from Diaita)", () => {
     expect(Cal.dishFactor(null, 300)).toBeNull();
     expect(Cal.waterTarget(70, 30, 20)).toBe(1700);
   });
+
+  it("reads foods from pasted JSON: per 100 g by default, a whole dish scaled by its grams", () => {
+    const [a] = Cal.foodsFromJson('{"name":"Oats","kcal":370,"protein":13,"fat":7,"carbs":60}');
+    expect({ ...a }).toEqual({ name: "Oats", kcal: 370, p: 13, f: 7, c: 60, fiber: 0, sugar: 0, salt: 0 });
+    const list = Cal.foodsFromJson('[{"name":"Soup","grams":400,"kcal":200,"p":8,"f":4,"c":32,"salt":2}]');
+    expect({ ...list[0] }).toEqual({ name: "Soup", kcal: 50, p: 2, f: 1, c: 8, fiber: 0, sugar: 0, salt: 0.5, serving: 400 });
+    expect(() => Cal.foodsFromJson("{")).toThrow(/valid JSON/);
+    expect(() => Cal.foodsFromJson('{"name":"X","kcal":1}')).toThrow(/protein/);
+    expect(() => Cal.foodsFromJson("[]")).toThrow(/empty/);
+  });
 });
