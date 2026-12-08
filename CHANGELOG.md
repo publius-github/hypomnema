@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.23 - 2026-12-08
+
+- Calories: logging a dish asks one thing, the grams you ate. The pot's weight is gone from the log row and from the wording everywhere: a dish keeps the weight of the whole finished thing, its calories are per 100 g of that, and a portion is the grams you type.
+- Calories: a dish pasted as JSON is a ready dish by default: name, grams (the weight the numbers are for), kcal, protein, fat, carbs, and optionally meal and tags. It is one entry that is logged by grams, and nothing is added to the food base. A dish from ingredients (items) weighs the sum of them unless `cooked` says otherwise, and keeps its ingredients inside itself. Both templates are shown with Copy.
+
 ## 0.154.22 - 2026-12-08
 
 - Tracker: a metric can be drawn as columns instead of a line. *Chart* in the metric's ⋯ form (or `chart: bars` in `metrics.yml`) switches it; columns stand on zero, one per day, week or month. A new metric gets it at creation like any other setting.
