@@ -158,6 +158,10 @@
     S.weights = S.weights.filter((w) => w.date !== date).concat([{ date, kg }]).sort((a, b) => (a.date < b.date ? -1 : 1));
     return queued(() => store.write("weight.json", lines(S.weights)));
   };
+  S.deleteWeight = (date) => {
+    S.weights = S.weights.filter((w) => w.date !== date);
+    return queued(() => store.write("weight.json", lines(S.weights)));
+  };
   S.weightOn = (date) => (S.weights.find((w) => w.date === date) || {}).kg;
   S.latestWeight = () => (S.weights.length ? S.weights[S.weights.length - 1] : null);
   S.setWater = (date, ml) => {

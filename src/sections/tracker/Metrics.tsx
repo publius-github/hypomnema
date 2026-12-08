@@ -1,8 +1,26 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { errorMessage, invoke } from "../../lib/ipc";
 import { useAppStore } from "../../store";
 import Icon from "../../components/icons";
 import { todayISO } from "../../lib/tasks";
+import {
+  DEFAULT_RANGE,
+  dateLabel,
+  formatValue,
+  goalDate,
+  MAX_GOAL_DAYS,
+  metricName,
+  MIN_PACE_DAYS,
+  mountChart,
+  pace,
+  parseNumber,
+  RANGES,
+  UNIT_LABEL,
+  UNIT_WORD,
+  withUnit,
+  type ChartUnit,
+  type Pace,
+} from "../../../plugins/_sdk/chart.js";
 import type {
   MetricDef,
   MetricSeries,
@@ -15,121 +33,15 @@ import type {
 const BTN_SHORT = "w-20 shrink-0 px-0 text-center";
 const BTN_LONG = "w-28 shrink-0 px-0 text-center";
 
-export type MetricUnit = "day" | "week" | "month";
+export type MetricUnit = ChartUnit;
 
-const RANGES: Record<MetricUnit, number[]> = {
-  day: [7, 14, 30, 90, 365],
-  week: [12, 26, 52],
-  month: [12, 24, 60],
-};
-const DEFAULT_RANGE: Record<MetricUnit, number> = { day: 30, week: 26, month: 24 };
-
-const UNIT_LABEL: Record<MetricUnit, string> = { day: "Days", week: "Weeks", month: "Months" };
-const UNIT_WORD: Record<MetricUnit, string> = { day: "days", week: "weeks", month: "months" };
-
-const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** The metric's value as it shows: its own decimals, else up to two. */
-export function formatValue(value: number, def: MetricDef): string {
-  if (def.decimals !== undefined) return value.toFixed(def.decimals);
-  return String(Math.round(value * 100) / 100);
-}
-
-export function metricName(def: MetricDef): string {
-  return def.name ?? def.id;
-}
-
-/** "82.4 kg" */
-export function withUnit(value: number, def: MetricDef): string {
-  return def.unit ? `${formatValue(value, def)} ${def.unit}` : formatValue(value, def);
-}
-
-/** "17 Aug 2026" for a day, "Aug 2026" for a month. */
-function dateLabel(date: string, unit: MetricUnit, year = true): string {
-  const month = MONTHS_SHORT[Number(date.slice(5, 7)) - 1];
-  if (unit === "month") return `${month} ${date.slice(0, 4)}`;
-  const day = `${Number(date.slice(8, 10))} ${month}`;
-  return year ? `${day} ${date.slice(0, 4)}` : day;
-}
-
-/** A typed number, comma or point as the decimal mark; null = not one. */
-export function parseNumber(text: string): number | null {
-  const t = text.trim().replace(",", ".");
-  if (t === "" || !/^[-+]?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
-  return Number(t);
-}
-
-const dayNumber = (date: string) => Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10)) / 86_400_000;
-const dayISO = (n: number) => new Date(n * 86_400_000).toISOString().slice(0, 10);
-
-/** A pace needs its ends this many days apart: shorter, a day's wobble is all it shows. */
-export const MIN_PACE_DAYS = 3;
-/** A goal date further out than this is noise, not a forecast. */
-export const MAX_GOAL_DAYS = 730;
-
-export interface Pace {
-  /** change per week */
-  rate: number;
-  from: { date: string; value: number };
-  to: { date: string; value: number };
-}
+/** The chart itself is the plugin SDK's (plugins/_sdk/chart.js), so a plugin draws the same one. */
+export { formatValue, metricName, withUnit, parseNumber, pace, goalDate, MIN_PACE_DAYS, MAX_GOAL_DAYS };
+export type { Pace };
 
 /**
- * The pace of the line the chart draws, per week: from its first point
- * to its last, so the number agrees with the ends on screen (a fitted
- * slope follows the whole shape and can point down while the line ends
- * higher than it started). `smooth` reads the seven-day mean. Null with
- * fewer than two points or ends under MIN_PACE_DAYS apart.
- */
-export function pace(series: MetricSeries, smooth: boolean): Pace | null {
-  const line = series.points.flatMap((p) => {
-    const v = smooth ? p.avg : p.value;
-    return v === null ? [] : [{ date: p.date, value: v }];
-  });
-  if (line.length < 2) return null;
-  const from = line[0];
-  const to = line[line.length - 1];
-  const span = dayNumber(to.date) - dayNumber(from.date);
-  if (span < MIN_PACE_DAYS) return null;
-  return { rate: ((to.value - from.value) / span) * 7, from, to };
-}
-
-/**
- * The day `value` on `date` reaches `goal` at `rate` per week; null when
- * moving away from it, standing still, or past MAX_GOAL_DAYS.
- */
-export function goalDate(date: string, value: number, goal: number, rate: number): string | null {
-  const remaining = goal - value;
-  if (remaining === 0) return date;
-  if (rate === 0 || remaining * rate < 0) return null;
-  const days = Math.round(remaining / (rate / 7));
-  return days > MAX_GOAL_DAYS ? null : dayISO(dayNumber(date) + days);
-}
-
-function useWidth<T extends HTMLElement>(fallback: number) {
-  const ref = useRef<T>(null);
-  const [width, setWidth] = useState(fallback);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    setWidth(el.clientWidth || fallback);
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => setWidth(el.clientWidth || fallback));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [fallback]);
-  return [ref, width] as const;
-}
-
-/**
- * One metric over time on a time axis. The day view draws the measured
- * days as a line, or, for a metric with `line: mean`, as faint dots
- * under a 2px line of their seven-day mean (a daily weight moves a kilo
- * either way; the mean is the trend). The week and month views draw one
- * point per period, the period folded by the metric's rollup, with a gap
- * where nothing was measured. The dashed line is the goal. Hover or tap
- * picks the nearest point; on the day view a click also hands its day
- * to `onPick`.
+ * One metric over time on a time axis; see chart.js for what it draws. The
+ * day view's click hands its day to `onPick`.
  */
 export function MetricChart({
   series,
@@ -144,199 +56,21 @@ export function MetricChart({
   height: number;
   onPick?: (date: string, value: number) => void;
 }) {
-  const [ref, width] = useWidth<HTMLDivElement>(600);
-  const [active, setActive] = useState<number | null>(null);
-  const points = series.points;
-  const measured = points.filter((p) => p.value !== null);
-  const isDay = unit === "day";
-  const smooth = isDay && def.line === "mean";
-  const values = [
-    ...measured.map((p) => p.value as number),
-    ...(smooth ? points.flatMap((p) => (p.avg === null ? [] : [p.avg])) : []),
-    ...(def.goal !== undefined ? [def.goal] : []),
-  ];
-  let lo = Math.min(...values);
-  let hi = Math.max(...values);
-  if (!Number.isFinite(lo)) {
-    lo = 0;
-    hi = 1;
-  }
-  if (hi - lo < 1e-9) {
-    lo -= 1;
-    hi += 1;
-  }
-  const pad = (hi - lo) * 0.1;
-  lo -= pad;
-  hi += pad;
-
-  const padLeft = 44;
-  const padRight = 8;
-  const padTop = 8;
-  const padBottom = 8;
-  const plotW = Math.max(width - padLeft - padRight, 10);
-  const plotH = height - padTop - padBottom;
-  const d0 = dayNumber(series.start);
-  const span = Math.max(dayNumber(series.end) - d0, 0);
-  const x = (date: string) =>
-    span === 0 ? padLeft + plotW / 2 : padLeft + ((dayNumber(date) - d0) / span) * plotW;
-  const y = (v: number) => padTop + (1 - (v - lo) / (hi - lo)) * plotH;
-
-  // a line breaks at a period with nothing measured
-  const path = (pick: (i: number) => number | null) => {
-    let d = "";
-    let pen = false;
-    points.forEach((p, i) => {
-      const v = pick(i);
-      if (v === null) {
-        pen = false;
-        return;
-      }
-      d += `${pen ? "L" : "M"}${x(p.date).toFixed(1)},${y(v).toFixed(1)}`;
-      pen = true;
+  const host = useRef<HTMLDivElement>(null);
+  // the latest onPick, so a re-render of the card (a key typed in its form) does not redraw the chart
+  const picked = useRef(onPick);
+  picked.current = onPick;
+  useEffect(() => {
+    const chart = mountChart(host.current as HTMLDivElement, {
+      series,
+      def,
+      unit,
+      height,
+      onPick: (d, v) => picked.current?.(d, v),
     });
-    return d;
-  };
-  const valueLine = smooth ? "" : path((i) => points[i].value);
-  const avgLine = smooth ? path((i) => points[i].avg) : "";
-  const ticks = [hi - pad, (hi + lo) / 2, lo + pad];
-
-  const shown = active ?? (measured.length > 0 ? points.lastIndexOf(measured[measured.length - 1]) : null);
-  const describe = (i: number) => {
-    const p = points[i];
-    const when = dateLabel(p.date, unit);
-    const prefix = unit === "week" ? `Week of ${when}` : when;
-    if (p.value === null) return `${prefix}: nothing measured`;
-    const avg = smooth && p.avg !== null ? ` · 7-day mean ${withUnit(p.avg, def)}` : "";
-    return `${prefix}: ${withUnit(p.value, def)}${avg}`;
-  };
-  const pick = (clientX: number, el: SVGSVGElement) => {
-    const left = el.getBoundingClientRect().left;
-    let best: number | null = null;
-    let bestDist = Infinity;
-    points.forEach((p, i) => {
-      if (p.value === null) return;
-      const dist = Math.abs(x(p.date) - (clientX - left));
-      if (dist < bestDist) {
-        bestDist = dist;
-        best = i;
-      }
-    });
-    setActive(best);
-    return best as number | null;
-  };
-  const summary =
-    measured.length === 0
-      ? "nothing measured in this range"
-      : `${measured.length} values from ${withUnit(measured[0].value as number, def)} on ${dateLabel(measured[0].date, unit)} to ${withUnit(measured[measured.length - 1].value as number, def)} on ${dateLabel(measured[measured.length - 1].date, unit)}`;
-
-  return (
-    <div ref={ref} className="flex flex-col gap-1">
-      <div className="min-h-4 text-xs text-content-muted" aria-hidden>
-        {shown !== null ? describe(shown) : "Nothing measured in this range yet"}
-      </div>
-      <svg
-        role="img"
-        aria-label={`${metricName(def)}: ${summary}`}
-        width={width}
-        height={height}
-        // a finger dragged up or down scrolls the page through the
-        // chart; a tap still picks the point
-        className="block touch-pan-y select-none"
-        onMouseMove={(e) => pick(e.clientX, e.currentTarget)}
-        onClick={(e) => {
-          const i = pick(e.clientX, e.currentTarget);
-          if (isDay && i !== null && onPick) onPick(points[i].date, points[i].value as number);
-        }}
-        onMouseLeave={() => setActive(null)}
-      >
-        {ticks.map((t) => (
-          <g key={t}>
-            <line
-              x1={padLeft}
-              x2={padLeft + plotW}
-              y1={y(t)}
-              y2={y(t)}
-              stroke="var(--color-line)"
-              strokeOpacity={0.5}
-            />
-            <text
-              x={padLeft - 6}
-              y={y(t)}
-              textAnchor="end"
-              dominantBaseline="middle"
-              fontSize={11}
-              fill="var(--color-content-muted)"
-            >
-              {formatValue(t, def)}
-            </text>
-          </g>
-        ))}
-        {def.goal !== undefined && (
-          <line
-            x1={padLeft}
-            x2={padLeft + plotW}
-            y1={y(def.goal)}
-            y2={y(def.goal)}
-            stroke="var(--color-content-muted)"
-            strokeDasharray="4 3"
-          />
-        )}
-        {smooth &&
-          measured.map((p) => (
-            <circle
-              key={p.date}
-              cx={x(p.date)}
-              cy={y(p.value as number)}
-              r={2.5}
-              fill="var(--color-accent)"
-              fillOpacity={0.45}
-            />
-          ))}
-        {avgLine && (
-          <path d={avgLine} fill="none" stroke="var(--color-accent)" strokeWidth={2} strokeLinejoin="round" />
-        )}
-        {valueLine && (
-          <path d={valueLine} fill="none" stroke="var(--color-accent)" strokeWidth={2} strokeLinejoin="round" />
-        )}
-        {!smooth &&
-          measured.map((p) => (
-            <circle
-              key={p.date}
-              cx={x(p.date)}
-              cy={y(p.value as number)}
-              r={3.5}
-              fill="var(--color-accent)"
-              stroke="var(--color-surface-alt)"
-              strokeWidth={2}
-            />
-          ))}
-        {shown !== null && points[shown]?.value !== null && (
-          <g pointerEvents="none">
-            <line
-              x1={x(points[shown].date)}
-              x2={x(points[shown].date)}
-              y1={padTop}
-              y2={padTop + plotH}
-              stroke="var(--color-content-muted)"
-              strokeOpacity={0.5}
-            />
-            <circle
-              cx={x(points[shown].date)}
-              cy={y(points[shown].value as number)}
-              r={4.5}
-              fill="var(--color-accent)"
-              stroke="var(--color-surface)"
-              strokeWidth={2}
-            />
-          </g>
-        )}
-      </svg>
-      <div aria-hidden className="flex justify-between text-[0.6875rem] text-content-muted" style={{ paddingLeft: padLeft }}>
-        <span>{dateLabel(series.start, unit, false)}</span>
-        <span>{dateLabel(series.end, unit, false)}</span>
-      </div>
-    </div>
-  );
+    return () => chart.destroy();
+  }, [series, def, unit, height]);
+  return <div ref={host} />;
 }
 
 /** "▼ 0.3 kg" since the value before, toned by the metric's direction. */

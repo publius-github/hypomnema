@@ -74,21 +74,6 @@ describe("calories core (ported from Diaita)", () => {
     expect(Cal.calorieZone(2600, 2500, 2000)).toBe("on");
   });
 
-  it("trends the weight and projects the target date", () => {
-    const pts = [
-      { date: "2026-11-01", kg: 80 },
-      { date: "2026-11-29", kg: 78 },
-    ];
-    expect(Cal.r1(Cal.ratePerWeek(pts))).toBe(-0.5);
-    expect(Cal.projectedDate(pts, 76)).toBe("2026-12-27");
-    expect(
-      Cal.ratePerWeek([
-        { date: "2026-11-01", kg: 80 },
-        { date: "2026-11-03", kg: 79 },
-      ]),
-    ).toBeNull();
-  });
-
   it("scales a dish portion by eaten over cooked weight", () => {
     expect(Cal.dishFactor(3000, 300)).toBe(0.1);
     expect(Cal.dishFactor(null, 300)).toBeNull();

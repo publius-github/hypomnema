@@ -189,27 +189,7 @@
     return { bmr: Math.trunc(bmr), tdee: Math.trunc(tdee), target, raisedToMinimum: target > Math.trunc(tdee + delta) };
   };
 
-  // ---- weight: trend, projection, BMI --------------------------------------
-  /** points: [{date, kg}]. kg/week from the first to the last, null when under 3 days apart. */
-  Cal.ratePerWeek = (points) => {
-    if (points.length < 2) return null;
-    const sorted = [...points].sort((a, b) => (a.date < b.date ? -1 : 1));
-    const first = sorted[0];
-    const last = sorted[sorted.length - 1];
-    const span = Cal.epochDay(last.date) - Cal.epochDay(first.date);
-    if (span < 3) return null;
-    return ((last.kg - first.kg) / span) * 7;
-  };
-  Cal.projectedDate = (points, target) => {
-    const rate = Cal.ratePerWeek(points);
-    if (rate === null || Math.abs(rate) < 0.05) return null;
-    const latest = [...points].sort((a, b) => (a.date < b.date ? -1 : 1)).pop();
-    const remaining = target - latest.kg;
-    if (remaining === 0) return latest.date;
-    if (remaining * rate < 0) return null;
-    const days = Math.round(remaining / (rate / 7));
-    return days > 365 * 2 ? null : Cal.shift(latest.date, days);
-  };
+  // ---- weight: BMI (the trend and the projection are the chart's: plugins/_sdk/chart.js) --------------------------------------
   Cal.bmi = (kg, cm) => (kg > 0 && cm > 0 ? kg / ((cm / 100) * (cm / 100)) : null);
   Cal.bmiBand = (bmi, athletic) => {
     const over = athletic ? 27.5 : 25;

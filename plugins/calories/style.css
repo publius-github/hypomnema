@@ -94,9 +94,7 @@ input.icol { text-align: right; padding-top: 0.125rem; padding-bottom: 0.125rem;
 
 /* ---- charts ------------------------------------------------------------------------------ */
 .chart-card { gap: 0.75rem; padding: 0.75rem 1rem; }
-.chart { width: 100%; height: auto; }
-.chart .axis { fill: var(--hy-content-muted); font-size: 12px; }
-.bar-hit { cursor: pointer; }
+.chart { width: 100%; }
 /* BMI: the number, then the four bands; only the band you are in wears its color */
 .bmi { display: flex; align-items: center; gap: 1.5rem; }
 .bmi-head { display: flex; align-items: baseline; gap: 0.5rem; flex: none; }
