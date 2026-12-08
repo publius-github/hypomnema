@@ -25,7 +25,9 @@
 // What a plugin may bend (the base stays the app's own):
 //   lines:    [{ value, label, color }]  more dashed reference lines, labelled
 //             at the left (maintenance next to a calorie goal)
-//   dotColor: (point) => css color       tint a point (a day over its goal)
+//   bars:     true                       columns from zero instead of a line (calories
+//             a day), the same axis, goal, lines and picking
+//   dotColor: (point) => css color       tint a point or a column (a day over its goal)
 //   note:     (point) => string          appended to the line above the chart
 //             (what the tint means: " — over the goal")
 //
@@ -212,6 +214,7 @@ export function mountChart(host, initial) {
     const isDay = unit === "day";
     const smooth = isDay && def.line === "mean";
     const lines = o.lines || [];
+    const bars = o.bars === true;
     const values = [
       ...measured.map((p) => p.value),
       ...(smooth ? points.flatMap((p) => (p.avg === null ? [] : [p.avg])) : []),
@@ -228,16 +231,26 @@ export function mountChart(host, initial) {
       lo -= 1;
       hi += 1;
     }
-    const pad = (hi - lo) * 0.1;
-    lo -= pad;
-    hi += pad;
+    // columns stand on zero; a line is padded a tenth either side
+    let pad = (hi - lo) * 0.1;
+    if (bars) {
+      pad = Math.max(hi, 1) * 0.1;
+      lo = Math.min(0, lo);
+      hi += pad;
+    } else {
+      lo -= pad;
+      hi += pad;
+    }
 
     const padLeft = 44, padRight = 8, padTop = 8, padBottom = 8;
     const plotW = Math.max(width - padLeft - padRight, 10);
     const plotH = height - padTop - padBottom;
     const d0 = dayNumber(series.start);
     const span = Math.max(dayNumber(series.end) - d0, 0);
-    const x = (date) => (span === 0 ? padLeft + plotW / 2 : padLeft + ((dayNumber(date) - d0) / span) * plotW);
+    // columns: one slot per period, a column in the middle of its slot
+    const stepDays = unit === "day" ? 1 : unit === "week" ? 7 : 30.4;
+    const slot = plotW / (span / stepDays + 1);
+    const x = (date) => bars ? padLeft + slot / 2 + ((dayNumber(date) - d0) / stepDays) * slot : span === 0 ? padLeft + plotW / 2 : padLeft + ((dayNumber(date) - d0) / span) * plotW;
     const y = (v) => padTop + (1 - (v - lo) / (hi - lo)) * plotH;
 
     // a line breaks at a period with nothing measured
@@ -264,7 +277,7 @@ export function mountChart(host, initial) {
     // a finger dragged up or down scrolls the page through the chart; a tap still picks the point
     svg.style.cssText = "display:block;touch-action:pan-y;user-select:none";
 
-    for (const t of [hi - pad, (hi + lo) / 2, lo + pad]) {
+    for (const t of bars ? [hi - pad, (hi - pad) / 2, 0] : [hi - pad, (hi + lo) / 2, lo + pad]) {
       const label = el("text", { x: padLeft - 6, y: y(t), "text-anchor": "end", "dominant-baseline": "middle", "font-size": 11, fill: MUTED });
       label.textContent = formatValue(t, def);
       svg.append(el("line", { x1: padLeft, x2: padLeft + plotW, y1: y(t), y2: y(t), stroke: LINE, "stroke-opacity": 0.5 }), label);
@@ -278,11 +291,16 @@ export function mountChart(host, initial) {
       svg.append(el("line", { x1: padLeft, x2: padLeft + plotW, y1: y(l.value), y2: y(l.value), stroke: l.color || MUTED, "stroke-dasharray": "4 3" }), text);
     });
     const tint = (p) => (o.dotColor && o.dotColor(p)) || ACCENT;
-    if (smooth) for (const p of measured) svg.append(el("circle", { cx: x(p.date), cy: y(p.value), r: 2.5, fill: tint(p), "fill-opacity": 0.45 }));
-    const stroke = { fill: "none", stroke: ACCENT, "stroke-width": 2, "stroke-linejoin": "round" };
-    if (smooth) svg.append(el("path", { d: path((i) => points[i].avg), ...stroke }));
-    else svg.append(el("path", { d: path((i) => points[i].value), ...stroke }));
-    if (!smooth) for (const p of measured) svg.append(el("circle", { cx: x(p.date), cy: y(p.value), r: 3.5, fill: tint(p), stroke: SURFACE_ALT, "stroke-width": 2 }));
+    if (bars) {
+      const w = Math.max(slot * 0.7, 1.5);
+      for (const p of measured) svg.append(el("rect", { x: x(p.date) - w / 2, y: y(p.value), width: w, height: Math.max(y(0) - y(p.value), 1), rx: 1.5, fill: tint(p), "fill-opacity": 0.85 }));
+    } else {
+      if (smooth) for (const p of measured) svg.append(el("circle", { cx: x(p.date), cy: y(p.value), r: 2.5, fill: tint(p), "fill-opacity": 0.45 }));
+      const stroke = { fill: "none", stroke: ACCENT, "stroke-width": 2, "stroke-linejoin": "round" };
+      if (smooth) svg.append(el("path", { d: path((i) => points[i].avg), ...stroke }));
+      else svg.append(el("path", { d: path((i) => points[i].value), ...stroke }));
+      if (!smooth) for (const p of measured) svg.append(el("circle", { cx: x(p.date), cy: y(p.value), r: 3.5, fill: tint(p), stroke: SURFACE_ALT, "stroke-width": 2 }));
+    }
     const marker = el("g", { "pointer-events": "none" });
     svg.append(marker);
 
@@ -314,7 +332,7 @@ export function mountChart(host, initial) {
     );
     foot.style.paddingLeft = `${padLeft}px`;
     holder.replaceChildren(svg);
-    geometry = { points, measured, unit, def, smooth, x, y, marker, padTop, plotH };
+    geometry = { points, measured, unit, def, smooth, bars, x, y, marker, padTop, plotH };
     show(active);
   }
 
@@ -336,7 +354,7 @@ export function mountChart(host, initial) {
       const p = g.points[shown];
       g.marker.append(
         el("line", { x1: g.x(p.date), x2: g.x(p.date), y1: g.padTop, y2: g.padTop + g.plotH, stroke: MUTED, "stroke-opacity": 0.5 }),
-        el("circle", { cx: g.x(p.date), cy: g.y(p.value), r: 4.5, fill: (o.dotColor && o.dotColor(p)) || ACCENT, stroke: SURFACE, "stroke-width": 2 }),
+        g.bars ? null : el("circle", { cx: g.x(p.date), cy: g.y(p.value), r: 4.5, fill: (o.dotColor && o.dotColor(p)) || ACCENT, stroke: SURFACE, "stroke-width": 2 }),
       );
     }
   }

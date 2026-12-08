@@ -4,17 +4,20 @@
 //   settings.json    goal, wizard answers, day-part shares, coach voice, tolerances
 //   foods.json       the user's foods and edits of the built-in ones (by key)
 //   presets.json     the user's presets and edits of the built-in dishes (by key)
-//   weight.json      [{date, kg}]
 //   water.json       [{date, ml}]
 //   log/<date>.json  what was eaten that day: snapshots, so editing a food later
 //                    never rewrites a past day
+// Weight and the day's calories are not kept here but as metrics of the Tracker
+// ("weight", "calories"), so they chart and edit like any metric there. The plugin
+// adds them the first time, takes the old weight.json over and leaves a metric the
+// user already has alone.
 (function () {
   const store = hypomnema.storage;
   const S = {};
   S.settings = null;
   S.foods = []; // merged: built-in + the user's
   S.presets = []; // merged
-  S.weights = []; // [{date, kg}] sorted
+  S.weights = []; // [{date, kg}] sorted: a cache of the "weight" metric
   S.water = {}; // date -> ml
 
   const lines = (items) => "[\n" + items.map((i) => JSON.stringify(i)).join(",\n") + "\n]\n";
@@ -79,7 +82,8 @@
     S.ownPresets = await readJson("presets.json", []);
     S.foods = merged(seedFoods(), S.ownFoods);
     S.presets = merged(seedDishes(), S.ownPresets);
-    S.weights = (await readJson("weight.json", [])).sort((a, b) => (a.date < b.date ? -1 : 1));
+    await S.ensureMetrics();
+    await S.loadWeights();
     S.water = Object.fromEntries((await readJson("water.json", [])).map((w) => [w.date, w.ml]));
   };
 
@@ -134,7 +138,11 @@
   const logPath = (day) => `log/${day}.json`;
   S.readDay = (day) => readJson(logPath(day), []);
   S.writeDay = (day, entries) =>
-    queued(() => (entries.length ? store.write(logPath(day), lines(entries)) : store.remove(logPath(day)).catch(() => {})));
+    queued(async () => {
+      if (entries.length) await store.write(logPath(day), lines(entries));
+      else await store.remove(logPath(day)).catch(() => {});
+      await S.syncCalories(day, entries);
+    });
   /** Per-day kcal and macros from `from` to `to` (inclusive): the history. */
   S.readRange = async (from, to) => {
     const names = new Set(await store.list("log"));
@@ -153,14 +161,68 @@
   };
   S.newId = () => newKey("e_");
 
-  // ---- weight and water ----------------------------------------------------
-  S.setWeight = (date, kg) => {
-    S.weights = S.weights.filter((w) => w.date !== date).concat([{ date, kg }]).sort((a, b) => (a.date < b.date ? -1 : 1));
-    return queued(() => store.write("weight.json", lines(S.weights)));
+  // ---- the metrics: weight and the day's calories -----------------------------
+  const WEIGHT = { id: "weight", name: "Weight", unit: "kg", decimals: 1, line: "mean", rollup: "avg" };
+  const CALORIES = { id: "calories", name: "Calories", description: "Filled in from the Calories diary: change a day there, the goal here.", unit: "kcal", decimals: 0, rollup: "avg" };
+  S.metricDef = async (id) => ((await metrics().overview()).metrics.find((v) => v.def.id === id) || {}).def;
+
+  /** Adds the two metrics where the Tracker has none (a metric it already has is left as the user made it),
+   *  takes the old weight.json over, and fills the calories of the days already logged. */
+  S.ensureMetrics = async () => {
+    const have = new Set((await metrics().overview()).metrics.map((v) => v.def.id));
+    const goal = S.settings.goal;
+    if (!have.has("weight")) await metrics().add({ ...WEIGHT, ...(goal && goal.weightTarget ? { goal: goal.weightTarget } : {}) });
+    const old = await readJson("weight.json", null);
+    if (old) {
+      const known = new Set((await metrics().since("1970-01-01")).filter((m) => m.metric === "weight").map((m) => m.date));
+      for (const w of old) if (!known.has(w.date)) await metrics().set("weight", w.date, w.kg);
+      await store.remove("weight.json");
+    }
+    if (!have.has("calories")) {
+      await metrics().add({ ...CALORIES, ...(goal ? { goal: goal.kcal } : {}) });
+      for (const name of await store.list("log")) {
+        const day = name.replace(/\.json$/, "");
+        if (day !== name) await S.syncCalories(day, await S.readDay(day).catch(() => []));
+      }
+    }
   };
-  S.deleteWeight = (date) => {
-    S.weights = S.weights.filter((w) => w.date !== date);
-    return queued(() => store.write("weight.json", lines(S.weights)));
+  /** The day's calories as the calories metric's value of that day (no entries, no value). */
+  S.syncCalories = async (day, entries) => {
+    const kcal = Math.round(Cal.sum(entries, "kcal"));
+    if (kcal > 0) await metrics().set("calories", day, kcal);
+    else if ((await metrics().on("calories", day)) !== null) await metrics().delete("calories", day);
+  };
+  /** The goal figures of Settings into the metrics' goals (calories; weight when a target is set). */
+  S.goalsToMetrics = async () => {
+    const g = S.settings.goal;
+    if (!g) return;
+    for (const [id, value] of [["calories", g.kcal], ["weight", g.weightTarget]]) {
+      const def = await S.metricDef(id);
+      if (def && value && def.goal !== value) await metrics().update(id, { ...def, goal: value });
+    }
+  };
+  /** A goal changed on a metric's card goes back into Settings, so the Dashboard's budgets follow it. */
+  S.goalFromMetric = async (id, def) => {
+    const g = S.settings.goal;
+    if (!g) return;
+    if (id === "calories" && def.goal > 0 && def.goal !== g.kcal) {
+      const kcal = Math.round(def.goal);
+      S.settings.goal = { ...g, kcal, ...Cal.splitGrams(S.settings.split || S.DEFAULTS.split, kcal) };
+    } else if (id === "weight" && (def.goal || null) !== (g.weightTarget || null)) S.settings.goal = { ...g, weightTarget: def.goal || null };
+    else return;
+    await S.saveSettings();
+  };
+
+  // ---- water ----------------------------------------------------------------
+  const metrics = () => hypomnema.metrics;
+  /** The weight cache from the metric: every weigh-in, oldest first. */
+  S.loadWeights = async () => {
+    const rows = await metrics().since("1970-01-01");
+    S.weights = rows.filter((m) => m.metric === "weight").map((m) => ({ date: m.date, kg: m.value })).sort((a, b) => (a.date < b.date ? -1 : 1));
+  };
+  S.setWeight = async (date, kg) => {
+    await metrics().set("weight", date, kg);
+    S.weights = S.weights.filter((w) => w.date !== date).concat([{ date, kg }]).sort((a, b) => (a.date < b.date ? -1 : 1));
   };
   S.weightOn = (date) => (S.weights.find((w) => w.date === date) || {}).kg;
   S.latestWeight = () => (S.weights.length ? S.weights[S.weights.length - 1] : null);

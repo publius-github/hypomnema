@@ -19,6 +19,7 @@ function deps(patch: Partial<BridgeDeps> = {}): BridgeDeps {
     write: vi.fn(async () => {}),
     list: vi.fn(async () => ["a.yml"]),
     remove: vi.fn(async () => {}),
+    metric: vi.fn(async () => ({ ok: 1 })),
     theme: () => ({ dark: true, colors: {}, fontFamily: "x", fontSize: "16px", fillMix: "100%" }),
     ...patch,
   };
@@ -100,5 +101,27 @@ describe("plugin bridge", () => {
       ok: true,
       result: { apiVersion: 1 },
     });
+  });
+
+  it("routes the metric methods to the Tracker's commands for a plugin that asked for them", async () => {
+    const d = deps();
+    const withMetrics = { ...plugin, permissions: ["storage", "metrics"] };
+    await answer(withMetrics, request("metrics.series", { metric: "weight", unit: "day", count: 30 }), d);
+    expect(d.metric).toHaveBeenCalledWith("metric_series", { metric: "weight", unit: "day", count: 30 });
+    await answer(withMetrics, request("metrics.set", { metric: "weight", date: "2026-12-08", value: 80.5 }), d);
+    expect(d.metric).toHaveBeenCalledWith("measurement_set", { metric: "weight", date: "2026-12-08", value: 80.5 });
+    await answer(withMetrics, request("metrics.update", { id: "weight", def: { id: "weight", goal: 75 } }), d);
+    expect(d.metric).toHaveBeenCalledWith("metric_update", { id: "weight", def: { id: "weight", goal: 75 } });
+  });
+
+  it("never lets a plugin remove a metric, or touch them without the permission", async () => {
+    const d = deps();
+    const withMetrics = { ...plugin, permissions: ["storage", "metrics"] };
+    expect(await answer(withMetrics, request("metrics.update", { id: "weight", def: null }), d)).toMatchObject({ ok: false });
+    expect(await answer(withMetrics, request("metrics.set", { metric: "weight", date: "2026-12-08", value: "80" }), d)).toMatchObject({ ok: false, error: "value must be a number" });
+    const reply = await answer(plugin, request("metrics.overview"), d);
+    expect(reply).toMatchObject({ ok: false });
+    expect((reply as { error: string }).error).toContain("metrics");
+    expect(d.metric).not.toHaveBeenCalled();
   });
 });

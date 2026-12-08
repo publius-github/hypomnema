@@ -16,6 +16,8 @@ export interface BridgeDeps {
   list: (dir: string) => Promise<string[]>;
   remove: (path: string) => Promise<void>;
   theme: () => PluginTheme;
+  /** One of the Tracker's metric commands (`metric_series`, ...), by its Rust name. */
+  metric: (command: string, args: Record<string, unknown>) => Promise<unknown>;
 }
 
 export type BridgeReply =
@@ -26,6 +28,33 @@ function text(value: unknown, what: string): string {
   if (typeof value !== "string") throw new Error(`${what} must be a string`);
   return value;
 }
+
+function num(value: unknown, what: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`${what} must be a number`);
+  return value;
+}
+
+function obj(value: unknown, what: string): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${what} must be an object`);
+  return value as Record<string, unknown>;
+}
+
+/**
+ * The Tracker's metrics a plugin with the `metrics` permission may use:
+ * their definitions, values and series. It can add and change a metric,
+ * never remove one (`metric_update` with no definition is refused), so a
+ * plugin's metric stays the user's to delete in the Tracker.
+ */
+const METRICS: Record<string, [string, (a: Record<string, unknown>) => Record<string, unknown>]> = {
+  "metrics.overview": ["metrics_overview", () => ({})],
+  "metrics.series": ["metric_series", (a) => ({ metric: text(a.metric, "metric"), unit: text(a.unit, "unit"), count: num(a.count, "count") })],
+  "metrics.on": ["measurement_on", (a) => ({ metric: text(a.metric, "metric"), date: text(a.date, "date") })],
+  "metrics.since": ["measurements_since", (a) => ({ from: text(a.from, "from") })],
+  "metrics.set": ["measurement_set", (a) => ({ metric: text(a.metric, "metric"), date: text(a.date, "date"), value: num(a.value, "value") })],
+  "metrics.delete": ["measurement_delete", (a) => ({ metric: text(a.metric, "metric"), date: text(a.date, "date") })],
+  "metrics.add": ["metric_add", (a) => ({ def: obj(a.def, "def") })],
+  "metrics.update": ["metric_update", (a) => ({ id: text(a.id, "id"), def: obj(a.def, "def (a plugin cannot remove a metric)") })],
+};
 
 /**
  * Answers one message from a plugin page. A message that is not a
@@ -55,6 +84,9 @@ export async function answer(
     if (m.method.startsWith("storage.") && !plugin.permissions.includes("storage")) {
       throw new Error('the plugin did not ask for the "storage" permission');
     }
+    if (m.method.startsWith("metrics.") && !plugin.permissions.includes("metrics")) {
+      throw new Error('the plugin did not ask for the "metrics" permission');
+    }
     let result: unknown;
     switch (m.method) {
       case "storage.read":
@@ -77,8 +109,11 @@ export async function answer(
       case "host.info":
         result = { apiVersion: API_VERSION, locale: navigator.language };
         break;
-      default:
-        throw new Error(`unknown method ${m.method}`);
+      default: {
+        const metric = METRICS[m.method];
+        if (!metric) throw new Error(`unknown method ${m.method}`);
+        result = await deps.metric(metric[0], metric[1](args));
+      }
     }
     return { channel: CHANNEL, id, ok: true, result };
   } catch (e) {

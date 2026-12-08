@@ -1,11 +1,12 @@
 {
   "id": "calories",
   "name": "Calories",
-  "description": "Food diary with a daily goal, day-part budgets, macros, water and weight. Dashboard, a Library (your sets and dishes, built-in dishes, foods) and Charts, ported from the Diaita app.",
-  "version": "0.2.0",
+  "description": "Food diary with a daily goal, day-part budgets, macros, water and weight. Dashboard, a Library (your sets and dishes, built-in dishes, foods) and Charts: calories and weight are metrics of the Tracker.",
+  "version": "0.3.0",
   "apiVersion": 1,
   "icon": "chart",
   "permissions": [
-    "storage"
+    "storage",
+    "metrics"
   ]
 }

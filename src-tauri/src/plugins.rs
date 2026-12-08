@@ -30,7 +30,7 @@ pub const HOST_API: u32 = 1;
 pub const SECTION_PREFIX: &str = "plugin:";
 
 /// What a plugin may declare. `storage` is the only one in API 1.
-const PERMISSIONS: &[&str] = &["storage"];
+const PERMISSIONS: &[&str] = &["storage", "metrics"];
 
 /// A stored file is text of a kind the app's own files already are.
 const STORAGE_EXTENSIONS: &[&str] = &["yml", "yaml", "md", "json", "txt", "csv"];

@@ -221,40 +221,97 @@
   /** Per-100g figures of a food row [key,name,kcal,p,f,c,fiber,sugar,salt,serving]. */
   Cal.foodOfRow = (r) => ({ key: r[0], name: r[1], kcal: r[2], p: r[3], f: r[4], c: r[5], fiber: r[6], sugar: r[7], salt: r[8], serving: r[9] });
 
-  /**
-   * Foods from pasted JSON: one object or an array of them. Per object: name, kcal, protein,
-   * fat, carbs (required); fiber, sugar, salt (optional); grams = the weight those numbers
-   * are for (default 100), so a whole dish can be given as it is and is stored per 100 g
-   * with that weight as its usual portion. Throws an Error naming the bad item.
-   */
-  Cal.foodsFromJson = (text) => {
-    let data;
+  const jsonNum = (v) => (typeof v === "number" || (typeof v === "string" && v.trim() !== "") ? Number(v) : NaN);
+  const parseJson = (text) => {
     try {
-      data = JSON.parse(text);
+      return JSON.parse(text);
     } catch {
       throw new Error("That is not valid JSON");
     }
+  };
+
+  /**
+   * One food from its JSON object: name, kcal, protein, fat, carbs (required); fiber, sugar, salt
+   * (optional); grams = the weight those numbers are for (default 100), so a whole dish can be
+   * given as it is and is stored per 100 g with that weight as its usual portion. `at` names the
+   * item in an error.
+   */
+  Cal.foodOfObject = (o, at) => {
+    if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error(`${at}: an object is expected`);
+    if (typeof o.name !== "string" || !o.name.trim()) throw new Error(`${at}: "name" is needed`);
+    const grams = o.grams === undefined ? 100 : jsonNum(o.grams);
+    if (!(grams > 0)) throw new Error(`${at}: "grams" must be above 0`);
+    const need = { kcal: o.kcal, p: o.protein ?? o.p, f: o.fat ?? o.f, c: o.carbs ?? o.c };
+    const names = { kcal: "kcal", p: "protein", f: "fat", c: "carbs" };
+    for (const k of Object.keys(need)) if (!(jsonNum(need[k]) >= 0)) throw new Error(`${at}: "${names[k]}" is needed (a number, 0 is fine)`);
+    const per = (v) => Cal.r1((jsonNum(v) * 100) / grams);
+    const food = { name: o.name.trim(), kcal: per(need.kcal), p: per(need.p), f: per(need.f), c: per(need.c) };
+    for (const k of ["fiber", "sugar", "salt"]) {
+      if (o[k] !== undefined && !(jsonNum(o[k]) >= 0)) throw new Error(`${at}: "${k}" must be a number`);
+      food[k] = o[k] === undefined ? 0 : per(o[k]);
+    }
+    if (grams !== 100) food.serving = Cal.r1(grams);
+    return food;
+  };
+  const nameAt = (o, label) => `${label}${o && typeof o.name === "string" && o.name.trim() ? ` (${o.name.trim()})` : ""}`;
+
+  /** Foods from pasted JSON: one object or an array of them (see foodOfObject). */
+  Cal.foodsFromJson = (text) => {
+    const data = parseJson(text);
     const list = Array.isArray(data) ? data : [data];
     if (!list.length) throw new Error("Nothing to add: the list is empty");
-    return list.map((o, i) => {
-      const at = `Item ${i + 1}${o && typeof o.name === "string" && o.name.trim() ? ` (${o.name.trim()})` : ""}`;
-      if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error(`${at}: an object is expected`);
-      if (typeof o.name !== "string" || !o.name.trim()) throw new Error(`${at}: "name" is needed`);
-      const n = (v) => (typeof v === "number" || (typeof v === "string" && v.trim() !== "") ? Number(v) : NaN);
-      const grams = o.grams === undefined ? 100 : n(o.grams);
-      if (!(grams > 0)) throw new Error(`${at}: "grams" must be above 0`);
-      const need = { kcal: o.kcal, p: o.protein ?? o.p, f: o.fat ?? o.f, c: o.carbs ?? o.c };
-      const names = { kcal: "kcal", p: "protein", f: "fat", c: "carbs" };
-      for (const k of Object.keys(need)) if (!(n(need[k]) >= 0)) throw new Error(`${at}: "${names[k]}" is needed (a number, 0 is fine)`);
-      const per = (v) => Cal.r1((n(v) * 100) / grams);
-      const food = { name: o.name.trim(), kcal: Math.round(((n(need.kcal) * 100) / grams) * 10) / 10, p: per(need.p), f: per(need.f), c: per(need.c) };
-      for (const k of ["fiber", "sugar", "salt"]) {
-        if (o[k] !== undefined && !(n(o[k]) >= 0)) throw new Error(`${at}: "${k}" must be a number`);
-        food[k] = o[k] === undefined ? 0 : per(o[k]);
+    return list.map((o, i) => Cal.foodOfObject(o, nameAt(o, `Item ${i + 1}`)));
+  };
+
+  /**
+   * A dish from pasted JSON: { name, meal?, tags?, cooked?, items }. `cooked` is the weight of the
+   * whole pot in grams (a recipe you log by what is on your plate). Each item is either a food of
+   * your food base, { food: "name or key", grams }, or a food given in full as foodOfObject takes it
+   * ({ name, grams, kcal, protein, fat, carbs, ... }; the numbers are for those grams, which are
+   * also its weight in the dish). With no `items`, the dish's own kcal, protein, fat and carbs make
+   * it a dish of one entry. `findFood(text)` looks a food up in the food base. Returns
+   * { name, meal, cooked, tags, items: [{ food: key, g } | { newFood, g }] }; an item that is
+   * the same as a food already there points at it instead of adding a copy. Throws an Error naming
+   * what is wrong.
+   */
+  Cal.dishFromJson = (text, findFood) => {
+    const o = parseJson(text);
+    if (!o || typeof o !== "object" || Array.isArray(o)) throw new Error("A dish is one JSON object");
+    if (typeof o.name !== "string" || !o.name.trim()) throw new Error('The dish needs a "name"');
+    const meal = o.meal === undefined || o.meal === null || o.meal === "" ? "" : String(o.meal).toLowerCase();
+    if (meal && !Cal.MEALS.some((m) => m[0] === meal)) throw new Error(`"meal" is one of ${Cal.MEALS.map((m) => m[0]).join(", ")}`);
+    let tags = [];
+    if (o.tags !== undefined) {
+      if (!Array.isArray(o.tags) || o.tags.some((t) => typeof t !== "string")) throw new Error('"tags" is a list of words');
+      tags = o.tags.map((t) => t.trim().replace(/,/g, "").slice(0, 24)).filter(Boolean).filter((t, i, a) => a.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i);
+    }
+    let cooked = null;
+    if (o.cooked !== undefined && o.cooked !== null) {
+      cooked = jsonNum(o.cooked);
+      if (!(cooked > 0)) throw new Error('"cooked" is the weight of the whole pot in grams, above 0');
+    }
+    let source = o.items;
+    if (source === undefined || (Array.isArray(source) && !source.length)) {
+      if (o.kcal === undefined) throw new Error('The dish needs "items", or its own kcal, protein, fat and carbs');
+      source = [o];
+    }
+    if (!Array.isArray(source)) throw new Error('"items" is a list');
+    const close = (a, b) => ["kcal", "p", "f", "c"].every((k) => Math.abs(Cal.num(a[k]) - Cal.num(b[k])) < 0.15);
+    const items = source.map((it, i) => {
+      const at = nameAt(it && (it.food ? { name: it.food } : it), `Ingredient ${i + 1}`);
+      if (it && typeof it === "object" && typeof it.food === "string") {
+        const food = findFood(it.food);
+        if (!food) throw new Error(`${at}: no food "${it.food}" in your food base`);
+        const g = jsonNum(it.grams ?? it.g);
+        if (!(g > 0)) throw new Error(`${at}: "grams" is needed, above 0`);
+        return { food: food.key, g };
       }
-      if (grams !== 100) food.serving = Cal.r1(grams);
-      return food;
+      const food = Cal.foodOfObject(it, at);
+      const g = it.grams === undefined ? 100 : jsonNum(it.grams);
+      const same = findFood(food.name);
+      return same && close(same, food) ? { food: same.key, g } : { newFood: food, g };
     });
+    return { name: o.name.trim(), meal, cooked, tags, items };
   };
 
   Cal.sum = (entries, key) => entries.reduce((n, e) => n + Cal.num(e[key]), 0);

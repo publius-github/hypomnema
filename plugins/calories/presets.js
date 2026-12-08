@@ -115,6 +115,20 @@
 }`;
   const FORMAT_HELP = "One object, or a list of them. Needed: name, kcal, protein, fat, carbs. Optional: fiber, sugar, salt, and grams: the weight the numbers are for (100 if left out), so a whole dish goes in as it is, stored per 100 g with that weight as its usual portion.";
 
+  /** A dish as the JSON the dish editor takes. */
+  const DISH_SAMPLE = `{
+  "name": "Chicken soup",
+  "meal": "lunch",
+  "tags": ["soup"],
+  "cooked": 3000,
+  "items": [
+    { "name": "Chicken breast", "grams": 500, "kcal": 600, "protein": 115, "fat": 13, "carbs": 0 },
+    { "name": "Potato", "grams": 600, "kcal": 462, "protein": 12, "fat": 1, "carbs": 102 },
+    { "food": "White rice, dry", "grams": 100 }
+  ]
+}`;
+  const DISH_HELP = "One object. Needed: name and items. Each item is a food you already have, { food, grams } (by its name), or a new one in full: name, grams, kcal, protein, fat, carbs (and fiber, sugar, salt), the numbers being for those grams, which is also its weight in the dish; new ones are added to your foods. Optional: meal (breakfast, lunch, dinner, snack), tags, and cooked: the weight of the whole pot in grams, for a dish you log by what is on your plate. With no items, the dish's own kcal, protein, fat and carbs (and grams) make it a dish of one entry.";
+
   /** Copies text; where the page may not use the clipboard, through a selected field. */
   async function copyText(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch { /* fall back */ }
@@ -126,6 +140,19 @@
     try { ok = document.execCommand("copy"); } catch { /* not allowed */ }
     t.remove();
     return ok;
+  }
+
+  /** The way in by JSON, as one block: what the format is, a template to Copy or put into the field, the field. */
+  function jsonBox(sample, help) {
+    const field = h("textarea", { class: "input code", rows: "10", spellcheck: "false", placeholder: "Paste the JSON here", "aria-label": "JSON" });
+    const node = h("div", { class: "stack-sm", hidden: true },
+      h("div", { class: "shint", text: help }),
+      h("div", { class: "row" }, h("span", { class: "muted small grow", text: "Template" }),
+        h("button", { class: "btn btn-sm", type: "button", onclick: CalUI.safe(async () => CalUI.toast((await copyText(sample)) ? "Template copied" : "Select the template and copy it")) }, CalUI.icon("copy"), "Copy"),
+        h("button", { class: "btn btn-sm", type: "button", text: "Use it", title: "Put the template into the field to change it", onclick: () => { field.value = sample; field.focus(); } })),
+      h("pre", { class: "codeblock", text: sample }),
+      field);
+    return { node, field };
   }
 
   function foodEditor() {
@@ -157,7 +184,8 @@
     };
 
     // the same editor takes a food pasted as JSON, for a whole dish in one go
-    const json = h("textarea", { class: "input code", rows: "10", spellcheck: "false", placeholder: "Paste the JSON here", "aria-label": "Food as JSON" });
+    const box = jsonBox(SAMPLE, FORMAT_HELP);
+    const json = box.field;
     const saveJson = async () => {
       const foods = Cal.foodsFromJson(json.value);
       for (const food of foods) await S.saveFood(food);
@@ -172,13 +200,7 @@
       h("div", { class: "flist" }, mk("fiber", "Fiber", "g"), mk("sugar", "Sugar", "g"), mk("salt", "Salt", "g")),
       h("div", { class: "cat" }, h("span", { text: "Portion" })),
       h("div", { class: "flist" }, mk("serving", "Usual portion", "g")));
-    const jsonPanel = h("div", { class: "stack-sm", hidden: true },
-      h("div", { class: "shint", text: FORMAT_HELP }),
-      h("div", { class: "row" }, h("span", { class: "muted small grow", text: "Template" }),
-        h("button", { class: "btn btn-sm", type: "button", onclick: CalUI.safe(async () => CalUI.toast((await copyText(SAMPLE)) ? "Template copied" : "Select the template and copy it")) }, CalUI.icon("copy"), "Copy"),
-        h("button", { class: "btn btn-sm", type: "button", text: "Use it", title: "Put the template into the field to change it", onclick: () => { json.value = SAMPLE; json.focus(); } })),
-      h("pre", { class: "codeblock", text: SAMPLE }),
-      json);
+    const jsonPanel = box.node;
 
     const hint = h("div", { class: "shint", text: "All numbers are per 100 g." });
     let asJson = false;
@@ -254,20 +276,57 @@
       if (P.discard) {
         actions.replaceChildren(h("span", { class: "warn", text: "Throw away your changes?" }), h("button", { class: "btn btn-danger", text: "Discard", onclick: () => { P.editing = null; P.discard = false; paint(); } }), h("button", { class: "btn", text: "Keep editing", onclick: () => { P.discard = false; showActions(); } }));
       } else {
-        actions.replaceChildren(h("button", { class: "btn btn-primary", text: "Save", onclick: save }), h("button", { class: "btn", text: "Cancel", onclick: () => { if (dirty()) { P.discard = true; showActions(); } else { P.editing = null; paint(); } } }));
+        actions.replaceChildren(h("button", { class: "btn btn-primary", text: asJson ? "Add" : "Save", onclick: asJson ? addJson : save }), h("button", { class: "btn", text: "Cancel", onclick: () => { if (!asJson && dirty()) { P.discard = true; showActions(); } else { P.editing = null; paint(); } } }));
       }
     };
-    renderItems();
-    showActions();
-    if (!p.name) setTimeout(() => name.focus());
-    return h("div", { class: "card editor" },
-      h("div", { class: "row" }, h("h3", { class: "h-card grow", text: p.isNew || !p.key ? "New set or dish" : "Edit" }), sum),
+    // a new set or dish can also come as JSON, whole
+    const isNew = p.isNew || !p.key;
+    const box = jsonBox(DISH_SAMPLE, DISH_HELP);
+    let asJson = false;
+    const addJson = CalUI.safe(async () => {
+      const d = Cal.dishFromJson(box.field.value, (n) => S.foods.find((f) => f.key === n || f.name.toLowerCase() === String(n).trim().toLowerCase()));
+      const made = new Map();
+      const items = [];
+      for (const it of d.items) {
+        if (it.food) { items.push({ food: it.food, g: it.g }); continue; }
+        const same = made.get(it.newFood.name.toLowerCase());
+        if (same) { items.push({ food: same, g: it.g }); continue; }
+        await S.saveFood(it.newFood);
+        made.set(it.newFood.name.toLowerCase(), it.newFood.key);
+        items.push({ food: it.newFood.key, g: it.g });
+      }
+      await S.savePreset({ name: d.name, meal: d.meal, cooked: d.cooked, items, ...(d.tags.length ? { tags: d.tags } : {}) });
+      if (d.tags.length) {
+        S.settings.recentTags = [...d.tags, ...(S.settings.recentTags || []).filter((t) => !d.tags.some((x) => x.toLowerCase() === t.toLowerCase()))].slice(0, 5);
+        S.saveSettings();
+      }
+      P.editing = null;
+      paint();
+      CalUI.toast(`Added ${d.name}${made.size ? ` and ${made.size} new food${made.size > 1 ? "s" : ""}` : ""}`);
+    });
+    const builder = h("div", { class: "stack-sm" },
       h("div", { class: "row" }, name, CalUI.select([["", "Any meal"], ...Cal.MEALS], p.meal || "", (v) => (p.meal = v), "w-32")),
       tagField(p),
       h("label", { class: "row check" }, whole, h("span", { text: "Cooked as a whole: I weigh the pot and log what is on my plate" })),
       isDish ? h("div", { class: "row" }, h("span", { class: "muted", text: "Weight of the whole pot:" }), cooked, h("span", { class: "muted", text: "g (when you log it you can change it for a new batch)" })) : null,
       h("div", { class: "cat" }, h("span", { text: isDish ? "Ingredients, raw weight" : "Foods" })), table,
-      h("div", { class: "row" }, search.input), search.list,
+      h("div", { class: "row" }, search.input), search.list);
+    const modes = h("div", { class: "seg", role: "group", "aria-label": "How to add" }, [["build", "Build"], ["json", "Paste JSON"]].map(([id, label]) =>
+      h("button", { type: "button", "data-mode": id, "aria-pressed": String(id === "build"), text: label, onclick: () => {
+        asJson = id === "json";
+        for (const b of modes.children) b.setAttribute("aria-pressed", String(b.dataset.mode === id));
+        builder.hidden = asJson;
+        box.node.hidden = !asJson;
+        sum.hidden = asJson;
+        showActions();
+        (asJson ? box.field : name).focus();
+      } })));
+    renderItems();
+    showActions();
+    if (!p.name) setTimeout(() => name.focus());
+    return h("div", { class: "card editor" },
+      h("div", { class: "row" }, h("h3", { class: "h-card grow", text: p.isNew || !p.key ? "New set or dish" : "Edit" }), isNew ? modes : null, sum),
+      builder, isNew ? box.node : null,
       actions);
   }
 

@@ -98,4 +98,42 @@ describe("calories core (ported from Diaita)", () => {
     ]);
     expect(rows.map((r: { group?: string; name: string; items: unknown[] }) => [r.group, r.name, r.items.length])).toEqual([["g1", "Porridge", 2], [undefined, "Apple", 1]]);
   });
+
+  it("reads a dish from pasted JSON: foods of your own by name, new foods in full, or the dish as one entry", () => {
+    const rice = { key: "white_rice_dry", name: "White rice, dry", kcal: 365, p: 7.1, f: 0.7, c: 80 };
+    const find = (n: string) => [rice].find((f) => f.key === n || f.name.toLowerCase() === n.toLowerCase());
+    const d = Cal.dishFromJson(
+      JSON.stringify({
+        name: "Soup",
+        meal: "Lunch",
+        tags: ["soup", " soup ", "hot,"],
+        cooked: 3000,
+        items: [
+          { name: "Chicken", grams: 500, kcal: 600, protein: 115, fat: 13, carbs: 0 },
+          { food: "white rice, dry", grams: 100 },
+          { name: "White rice, dry", grams: 100, kcal: 365, protein: 7.1, fat: 0.7, carbs: 80 },
+        ],
+      }),
+      find,
+    );
+    expect(d.name).toBe("Soup");
+    expect(d.meal).toBe("lunch");
+    expect(d.cooked).toBe(3000);
+    expect([...d.tags]).toEqual(["soup", "hot"]);
+    expect(d.items[0].newFood).toMatchObject({ name: "Chicken", kcal: 120, p: 23, serving: 500 });
+    expect(d.items[0].g).toBe(500);
+    expect({ ...d.items[1] }).toEqual({ food: "white_rice_dry", g: 100 });
+    // the same as a food already there points at it, no copy
+    expect({ ...d.items[2] }).toEqual({ food: "white_rice_dry", g: 100 });
+    // no items: the dish's own numbers make a dish of one entry
+    const one = Cal.dishFromJson('{"name":"Borscht","grams":350,"kcal":210,"protein":9,"fat":8,"carbs":26}', find);
+    expect(one.cooked).toBeNull();
+    expect(one.items).toHaveLength(1);
+    expect(one.items[0].g).toBe(350);
+    expect(one.items[0].newFood.kcal).toBe(60);
+    expect(() => Cal.dishFromJson('{"name":"X","items":[{"food":"nothing","grams":1}]}', find)).toThrow(/no food "nothing"/);
+    expect(() => Cal.dishFromJson('{"name":"X","meal":"brunch","items":[]}', find)).toThrow(/meal/);
+    expect(() => Cal.dishFromJson("[]", find)).toThrow(/one JSON object/);
+    expect(() => Cal.dishFromJson('{"name":"X"}', find)).toThrow(/items/);
+  });
 });

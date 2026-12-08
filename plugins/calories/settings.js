@@ -95,6 +95,7 @@
       S.settings.wizard = { ...read(), age: Math.trunc(read().age) };
       S.settings.split = split;
       await S.saveSettings();
+      await S.goalsToMetrics();
       ST.editing = false;
       CalUI.toast("Goal saved");
       paint();
@@ -122,6 +123,7 @@
       if (![v.kcal, v.p, v.f, v.c].every((n) => n > 0)) return CalUI.error(new Error("Calories, protein, fat and carbs need positive numbers"));
       S.settings.goal = { kcal: Math.round(v.kcal), p: Math.round(v.p), f: Math.round(v.f), c: Math.round(v.c), weightTarget: v.weightTarget > 0 ? Cal.r1(v.weightTarget) : null, maintenance: v.maintenance > 0 ? Math.round(v.maintenance) : null };
       await S.saveSettings();
+      await S.goalsToMetrics();
       ST.editing = false;
       CalUI.toast("Goal saved");
       paint();

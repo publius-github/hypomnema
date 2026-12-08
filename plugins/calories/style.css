@@ -124,7 +124,7 @@ input.icol { text-align: right; padding-top: 0.125rem; padding-bottom: 0.125rem;
 .frow .unit { width: 2rem; flex: none; }
 .code, .codeblock { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.75rem; line-height: 1.125rem; }
 .codeblock { margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--hy-line); border-radius: 0.375rem; background: var(--hy-surface); user-select: all; overflow-x: auto; }
-textarea.code { resize: vertical; width: 100%; box-sizing: border-box; }
+textarea.code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; resize: vertical; width: 100%; box-sizing: border-box; }
 
 /* ---- Library: the page keeps still, only the list scrolls ----------------------------------- */
 body[data-section="presets"] { height: 100vh; box-sizing: border-box; overflow: hidden; }

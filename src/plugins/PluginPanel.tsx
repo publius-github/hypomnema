@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { invoke } from "../lib/ipc";
+import { invoke, type Commands } from "../lib/ipc";
 import { useAppStore } from "../store";
 import type { PluginInfo } from "../types";
 import { answer, CHANNEL, type BridgeDeps } from "./bridge";
@@ -41,6 +41,7 @@ function PluginPanel({ plugin }: { plugin: PluginInfo }) {
       list: (dir) => invoke("plugin_storage_list", { id, dir }),
       remove: (path) => invoke("plugin_storage_remove", { id, path }),
       theme: readTheme,
+      metric: (command, args) => invoke(command as keyof Commands, args as never),
     };
   }, [plugin.id]);
 

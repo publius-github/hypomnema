@@ -9,6 +9,15 @@
 //   await hypomnema.theme.get()                    -> { dark, colors, fontFamily, fontSize }
 //   hypomnema.theme.onChange((theme) => ...)
 //   await hypomnema.host.info()                    -> { apiVersion, locale }
+//   await hypomnema.metrics.overview()             -> { metrics: [{ def, latest, previous, mean }], ... }
+//   await hypomnema.metrics.series("weight", "day", 30)   -> { start, end, points }
+//   await hypomnema.metrics.since("2026-01-01")    -> [{ metric, date, value }]
+//   await hypomnema.metrics.on("weight", date)     -> value, or null
+//   await hypomnema.metrics.set("weight", date, 80.5)
+//   await hypomnema.metrics.delete("weight", date)
+//   await hypomnema.metrics.add(def) / .update(id, def)   (a plugin cannot remove a metric)
+//
+// The Tracker's metrics need "metrics" in the manifest's permissions.
 //
 // Storage is the plugin's own folder in the vault (synced with it) and
 // needs "storage" in the manifest's permissions. Every call rejects with
@@ -94,6 +103,16 @@
       },
     },
     host: { info: () => call("host.info") },
+    metrics: {
+      overview: () => call("metrics.overview"),
+      series: (metric, unit, count) => call("metrics.series", { metric, unit, count }),
+      on: (metric, date) => call("metrics.on", { metric, date }),
+      since: (from) => call("metrics.since", { from }),
+      set: (metric, date, value) => call("metrics.set", { metric, date, value }),
+      delete: (metric, date) => call("metrics.delete", { metric, date }),
+      add: (def) => call("metrics.add", { def }),
+      update: (id, def) => call("metrics.update", { id, def }),
+    },
   };
   call("theme.get").then(paint, () => {});
 })();

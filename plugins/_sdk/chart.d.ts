@@ -25,6 +25,7 @@ export interface ChartOptions {
   unit: ChartUnit;
   height: number;
   onPick?: (date: string, value: number) => void;
+  bars?: boolean;
   lines?: { value: number; label?: string; color?: string }[];
   dotColor?: (point: ChartPoint) => string | undefined;
   note?: (point: ChartPoint) => string;
