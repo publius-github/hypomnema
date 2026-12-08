@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.17 - 2026-12-08
+
+- Calories: Log food opens with your last three tags and last five logged dishes as chips (nothing is offered until there are some). A tag chip shows everything with that tag.
+- Calories: a dish added to the day can be edited right there. Unfold it to change the grams of any ingredient or delete one; the calories and macros follow. The recipe in the Library stays as it was; to change that, edit it there. A food or a dish can be moved to another meal (⋯ > Move to Breakfast, and so on), which also moves it between the day parts.
+
 ## 0.154.16 - 2026-12-08
 
 - Calories: a whole food or dish can be added by pasting JSON, without assembling it from ingredients. Library > Add > Food from JSON takes one object or a list: name, kcal, protein, fat and carbs, optionally fiber, sugar, salt, and grams (the weight the numbers are given for, 100 if left out). A dish given for 350 g is stored per 100 g with 350 g as its usual portion.
