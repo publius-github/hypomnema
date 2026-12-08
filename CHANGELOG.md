@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.16 - 2026-12-08
+
+- Calories: a whole food or dish can be added by pasting JSON, without assembling it from ingredients. Library > Add > Food from JSON takes one object or a list: name, kcal, protein, fat and carbs, optionally fiber, sugar, salt, and grams (the weight the numbers are given for, 100 if left out). A dish given for 350 g is stored per 100 g with 350 g as its usual portion.
+
 ## 0.154.15 - 2026-12-07
 
 - A task you checked off on one device no longer comes back open the next morning because the other device, not yet synced, moved its old copy to today. Moving overdue tasks to today no longer counts as an edit when the two devices' changes are merged, so the check-off wins.
