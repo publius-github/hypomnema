@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.18 - 2026-12-08
+
+- Calories: the charts are now the Tracker's metric charts, one shared piece of code. Calories are a line with the goal and maintenance as dashed lines and each point tinted by how the day went; weight shows the 7-day mean over the daily dots, the pace per week and the day the target is reached, with the same date-and-value form for a weigh-in (Add, Replace, delete) and a click on the chart filling it. Days, Weeks and Months with the same ranges as the Tracker.
+- Plugins can use the same chart: `/_sdk/chart.js` (see PLUGINS.md).
+
 ## 0.154.17 - 2026-12-08
 
 - Calories: Log food opens with your last three tags and last five logged dishes as chips (nothing is offered until there are some). A tag chip shows everything with that tag.
