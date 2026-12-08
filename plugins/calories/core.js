@@ -198,7 +198,7 @@
   };
 
   // ---- foods, dishes, entries ------------------------------------------------
-  /** Dish portion: raw ingredient grams scaled by eaten / cooked weight; null when not a dish. */
+  /** A dish portion: the dish's grams scaled by eaten / whole weight (`cooked`); null when not a dish or no grams. */
   Cal.dishFactor = (cooked, eaten) => (!cooked || cooked <= 0 || !(eaten > 0) ? null : eaten / cooked);
 
   /** A snapshot entry for `grams` of a food {kcal,p,f,c,fiber,sugar,salt per 100 g}. */
@@ -264,15 +264,16 @@
   };
 
   /**
-   * A dish from pasted JSON: { name, meal?, tags?, cooked?, items }. `cooked` is the weight of the
-   * whole pot in grams (a recipe you log by what is on your plate). Each item is either a food of
-   * your food base, { food: "name or key", grams }, or a food given in full as foodOfObject takes it
-   * ({ name, grams, kcal, protein, fat, carbs, ... }; the numbers are for those grams, which are
-   * also its weight in the dish). With no `items`, the dish's own kcal, protein, fat and carbs make
-   * it a dish of one entry. `findFood(text)` looks a food up in the food base. Returns
-   * { name, meal, cooked, tags, items: [{ food: key, g } | { newFood, g }] }; an item that is
-   * the same as a food already there points at it instead of adding a copy. Throws an Error naming
-   * what is wrong.
+   * A dish from pasted JSON: { name, meal?, tags?, ... }. The usual dish is a ready one, given by its
+   * totals: { name, grams, kcal, protein, fat, carbs, ... } where `grams` is what the numbers are for
+   * (the whole dish, 100 if left out); it is logged by the grams eaten. Or it is made of `items`, each
+   * either a food of your food base, { food: "name or key", grams }, or a food given in full as
+   * foodOfObject takes it (the numbers are for those grams, which are also its weight in the dish); the
+   * dish then weighs the sum of its items unless `cooked` gives the weight of the finished whole.
+   * `findFood(text)` looks a food up in the food base. Returns { name, meal, cooked, tags, items:
+   * [{ food: key, g } | { inline: food, g }] }, `cooked` being the weight of the whole dish: a food
+   * given in full stays inside the dish (it is not added to the food base), and one that is the same as
+   * a food already there points at it. Throws an Error naming what is wrong.
    */
   Cal.dishFromJson = (text, findFood) => {
     const o = parseJson(text);
@@ -288,17 +289,18 @@
     let cooked = null;
     if (o.cooked !== undefined && o.cooked !== null) {
       cooked = jsonNum(o.cooked);
-      if (!(cooked > 0)) throw new Error('"cooked" is the weight of the whole pot in grams, above 0');
+      if (!(cooked > 0)) throw new Error('"cooked" is the weight of the whole finished dish in grams, above 0');
     }
     let source = o.items;
-    if (source === undefined || (Array.isArray(source) && !source.length)) {
-      if (o.kcal === undefined) throw new Error('The dish needs "items", or its own kcal, protein, fat and carbs');
+    const whole = source === undefined || (Array.isArray(source) && !source.length);
+    if (whole) {
+      if (o.kcal === undefined) throw new Error('The dish needs its own kcal, protein, fat and carbs, or "items"');
       source = [o];
     }
     if (!Array.isArray(source)) throw new Error('"items" is a list');
     const close = (a, b) => ["kcal", "p", "f", "c"].every((k) => Math.abs(Cal.num(a[k]) - Cal.num(b[k])) < 0.15);
     const items = source.map((it, i) => {
-      const at = nameAt(it && (it.food ? { name: it.food } : it), `Ingredient ${i + 1}`);
+      const at = whole ? "The dish" : nameAt(it && (it.food ? { name: it.food } : it), `Ingredient ${i + 1}`);
       if (it && typeof it === "object" && typeof it.food === "string") {
         const food = findFood(it.food);
         if (!food) throw new Error(`${at}: no food "${it.food}" in your food base`);
@@ -307,11 +309,12 @@
         return { food: food.key, g };
       }
       const food = Cal.foodOfObject(it, at);
+      delete food.serving;
       const g = it.grams === undefined ? 100 : jsonNum(it.grams);
       const same = findFood(food.name);
-      return same && close(same, food) ? { food: same.key, g } : { newFood: food, g };
+      return same && close(same, food) ? { food: same.key, g } : { inline: food, g };
     });
-    return { name: o.name.trim(), meal, cooked, tags, items };
+    return { name: o.name.trim(), meal, cooked: cooked ?? items.reduce((n, it) => n + it.g, 0), tags, items };
   };
 
   Cal.sum = (entries, key) => entries.reduce((n, e) => n + Cal.num(e[key]), 0);

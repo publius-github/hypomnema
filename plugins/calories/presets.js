@@ -1,9 +1,9 @@
 "use strict";
 // Calories > Library: what the log search finds, kept here; nothing is logged from this
 // tab. Your own sets and dishes on top, then the built-in dishes and the food base,
-// folded. A set is foods you log as they are (your usual breakfast); a dish cooked as a
-// whole also keeps the pot's weight, and you log what you weighed on the plate. (In the
-// files both are "presets"; a dish has `cooked`, a set has `cooked: null`.)
+// folded. A set is foods you log as they are (your usual breakfast); a dish keeps the
+// weight of the whole finished thing, and you log the grams you ate. (In the files both
+// are "presets"; a dish has `cooked`, its whole weight, a set has `cooked: null`.)
 (function () {
   const { h } = CalUI;
   const S = CalStore;
@@ -38,7 +38,7 @@
   function presetRow(p) {
     const kind = CalUI.kindOf(p);
     const t = CalUI.totals(p);
-    const info = kind === "recipe" ? `${Math.round((t.kcal / p.cooked) * 100)} kcal / 100 g cooked · pot ${Math.round(p.cooked)} g · ${CalUI.contents(p)}` : `${Math.round(t.kcal)} kcal · ${CalUI.contents(p)}`;
+    const info = kind === "recipe" ? `${Math.round((t.kcal / p.cooked) * 100)} kcal / 100 g · ${CalUI.contents(p)}` : `${Math.round(t.kcal)} kcal · ${CalUI.contents(p)}`;
     const edit = () => { startEdit(JSON.parse(JSON.stringify(p))); paint(); };
     const remove = CalUI.safe(async () => {
       const backup = JSON.parse(JSON.stringify(p));
@@ -115,19 +115,31 @@
 }`;
   const FORMAT_HELP = "One object, or a list of them. Needed: name, kcal, protein, fat, carbs. Optional: fiber, sugar, salt, and grams: the weight the numbers are for (100 if left out), so a whole dish goes in as it is, stored per 100 g with that weight as its usual portion.";
 
-  /** A dish as the JSON the dish editor takes. */
-  const DISH_SAMPLE = `{
+  /** A dish as the JSON the dish editor takes: the usual one, ready and given by its totals; or from items. */
+  const DISH_READY = `{
+  "name": "Beef goulash",
+  "meal": "dinner",
+  "tags": ["goulash"],
+  "grams": 400,
+  "kcal": 520,
+  "protein": 38,
+  "fat": 28,
+  "carbs": 30,
+  "fiber": 4,
+  "sugar": 6,
+  "salt": 3
+}`;
+  const DISH_ITEMS = `{
   "name": "Chicken soup",
   "meal": "lunch",
   "tags": ["soup"],
-  "cooked": 3000,
   "items": [
     { "name": "Chicken breast", "grams": 500, "kcal": 600, "protein": 115, "fat": 13, "carbs": 0 },
     { "name": "Potato", "grams": 600, "kcal": 462, "protein": 12, "fat": 1, "carbs": 102 },
     { "food": "White rice, dry", "grams": 100 }
   ]
 }`;
-  const DISH_HELP = "One object. Needed: name and items. Each item is a food you already have, { food, grams } (by its name), or a new one in full: name, grams, kcal, protein, fat, carbs (and fiber, sugar, salt), the numbers being for those grams, which is also its weight in the dish; new ones are added to your foods. Optional: meal (breakfast, lunch, dinner, snack), tags, and cooked: the weight of the whole pot in grams, for a dish you log by what is on your plate. With no items, the dish's own kcal, protein, fat and carbs (and grams) make it a dish of one entry.";
+  const DISH_HELP = "One object. The usual way is a ready dish: name, grams (the weight those numbers are for, 100 if left out) and kcal, protein, fat, carbs (fiber, sugar, salt are optional). You log it by the grams you ate. Or give items: each a food you already have, { food, grams } (by its name), or a new one in full; the dish then weighs the sum of its items, unless cooked says what the finished whole weighs. Optional: meal (breakfast, lunch, dinner, snack) and tags.";
 
   /** Copies text; where the page may not use the clipboard, through a selected field. */
   async function copyText(text) {
@@ -142,16 +154,17 @@
     return ok;
   }
 
-  /** The way in by JSON, as one block: what the format is, a template to Copy or put into the field, the field. */
-  function jsonBox(sample, help) {
+  /** The way in by JSON, as one block: what the format is, templates to Copy or put into the field, the field.
+   *  `samples`: [[label, text], ...]. */
+  function jsonBox(samples, help) {
     const field = h("textarea", { class: "input code", rows: "10", spellcheck: "false", placeholder: "Paste the JSON here", "aria-label": "JSON" });
-    const node = h("div", { class: "stack-sm", hidden: true },
-      h("div", { class: "shint", text: help }),
-      h("div", { class: "row" }, h("span", { class: "muted small grow", text: "Template" }),
-        h("button", { class: "btn btn-sm", type: "button", onclick: CalUI.safe(async () => CalUI.toast((await copyText(sample)) ? "Template copied" : "Select the template and copy it")) }, CalUI.icon("copy"), "Copy"),
-        h("button", { class: "btn btn-sm", type: "button", text: "Use it", title: "Put the template into the field to change it", onclick: () => { field.value = sample; field.focus(); } })),
-      h("pre", { class: "codeblock", text: sample }),
-      field);
+    const sample = ([label, text]) => [
+      h("div", { class: "row" }, h("span", { class: "muted small grow", text: label }),
+        h("button", { class: "btn btn-sm", type: "button", onclick: CalUI.safe(async () => CalUI.toast((await copyText(text)) ? "Template copied" : "Select the template and copy it")) }, CalUI.icon("copy"), "Copy"),
+        h("button", { class: "btn btn-sm", type: "button", text: "Use it", title: "Put the template into the field to change it", onclick: () => { field.value = text; field.focus(); } })),
+      h("pre", { class: "codeblock", text }),
+    ];
+    const node = h("div", { class: "stack-sm", hidden: true }, h("div", { class: "shint", text: help }), ...samples.flatMap(sample), field);
     return { node, field };
   }
 
@@ -184,7 +197,7 @@
     };
 
     // the same editor takes a food pasted as JSON, for a whole dish in one go
-    const box = jsonBox(SAMPLE, FORMAT_HELP);
+    const box = jsonBox([["Template", SAMPLE]], FORMAT_HELP);
     const json = box.field;
     const saveJson = async () => {
       const foods = Cal.foodsFromJson(json.value);
@@ -229,20 +242,20 @@
     const isDish = p.cooked !== null && p.cooked !== undefined;
     const dirty = () => JSON.stringify(p) !== P.snapshot;
     const name = h("input", { class: "input grow", type: "text", value: p.name, placeholder: "Name, e.g. My breakfast", "aria-label": "Name", oninput: (e) => (p.name = e.target.value) });
-    const cooked = CalUI.numInput(p.cooked || "", { class: "input w-24", "aria-label": "Weight of the whole pot in grams", oninput: (e) => (p.cooked = Cal.typed(e.target.value) || "") });
+    const cooked = CalUI.numInput(p.cooked || "", { class: "input w-24", "aria-label": "Weight of the whole finished dish in grams", oninput: (e) => (p.cooked = Cal.typed(e.target.value) || "") });
     const whole = h("input", { type: "checkbox", checked: isDish, onchange: (e) => { p.cooked = e.target.checked ? "" : null; paint(); } });
     const sum = h("div", { class: "summary" });
     const table = h("div", { class: "items" });
     const sumUp = () => {
       const t = CalUI.totals(p);
-      const per = isDish && Number(p.cooked) > 0 ? ` · ${Math.round((t.kcal / p.cooked) * 100)} kcal per 100 g cooked` : "";
+      const per = isDish && Number(p.cooked) > 0 ? ` · ${Math.round((t.kcal / p.cooked) * 100)} kcal per 100 g` : "";
       sum.replaceChildren(h("span", { class: "big-sm", text: `${Math.round(t.kcal)} kcal` }), h("span", { class: "muted", text: ` protein ${Math.round(t.p)} · fat ${Math.round(t.f)} · carbs ${Math.round(t.c)} g${per}` }));
     };
     const renderItems = () => {
       table.replaceChildren(...[
         p.items.length ? h("div", { class: "irow ihead small muted" }, h("span", { class: "grow", text: "Food" }), h("span", { class: "icol", text: isDish ? "Raw g" : "Grams" }), h("span", { class: "icol", text: "kcal" }), h("span", { class: "ix" })) : null,
         ...p.items.map((it, i) => {
-          const food = S.foodByKey(it.food);
+          const food = CalUI.foodOf(it);
           const kc = h("span", { class: "icol muted", text: food ? String(Math.round((food.kcal * (Number(it.g) || 0)) / 100)) : "" });
           const g = CalUI.numInput(it.g, { class: "input icol", "aria-label": `Grams of ${food ? food.name : "food"}` });
           g.addEventListener("input", () => { it.g = Cal.typed(g.value) || 0; if (food) kc.textContent = String(Math.round((food.kcal * it.g) / 100)); sumUp(); });
@@ -260,9 +273,9 @@
       if (!p.name.trim()) return CalUI.error(new Error("Give it a name"));
       if (!p.items.length) return CalUI.error(new Error("Add at least one food"));
       if (p.items.some((it) => !(it.g > 0))) return CalUI.error(new Error("Every food needs its grams"));
-      if (isDish && !(Number(p.cooked) > 0)) return CalUI.error(new Error("Weigh the whole pot when cooked and type its weight"));
+      if (isDish && !(Number(p.cooked) > 0)) return CalUI.error(new Error("Type what the whole finished dish weighs"));
       const tags = p.tags || [];
-      await S.savePreset({ key: p.key, name: p.name.trim(), meal: p.meal || "", cooked: isDish ? Number(p.cooked) : null, items: p.items.map((it) => ({ food: it.food, g: it.g })), ...(tags.length ? { tags } : {}) });
+      await S.savePreset({ key: p.key, name: p.name.trim(), meal: p.meal || "", cooked: isDish ? Number(p.cooked) : null, items: p.items.map((it) => ({ ...(it.inline ? { inline: it.inline } : { food: it.food }), g: it.g })), ...(tags.length ? { tags } : {}) });
       // the tags just used go to the front of the suggestions, at most five kept
       if (tags.length) {
         S.settings.recentTags = [...tags, ...(S.settings.recentTags || []).filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase()))].slice(0, 5);
@@ -281,20 +294,11 @@
     };
     // a new set or dish can also come as JSON, whole
     const isNew = p.isNew || !p.key;
-    const box = jsonBox(DISH_SAMPLE, DISH_HELP);
+    const box = jsonBox([["A ready dish: the usual way", DISH_READY], ["From ingredients", DISH_ITEMS]], DISH_HELP);
     let asJson = false;
     const addJson = CalUI.safe(async () => {
       const d = Cal.dishFromJson(box.field.value, (n) => S.foods.find((f) => f.key === n || f.name.toLowerCase() === String(n).trim().toLowerCase()));
-      const made = new Map();
-      const items = [];
-      for (const it of d.items) {
-        if (it.food) { items.push({ food: it.food, g: it.g }); continue; }
-        const same = made.get(it.newFood.name.toLowerCase());
-        if (same) { items.push({ food: same, g: it.g }); continue; }
-        await S.saveFood(it.newFood);
-        made.set(it.newFood.name.toLowerCase(), it.newFood.key);
-        items.push({ food: it.newFood.key, g: it.g });
-      }
+      const items = d.items.map((it) => ({ ...(it.inline ? { inline: it.inline } : { food: it.food }), g: it.g }));
       await S.savePreset({ name: d.name, meal: d.meal, cooked: d.cooked, items, ...(d.tags.length ? { tags: d.tags } : {}) });
       if (d.tags.length) {
         S.settings.recentTags = [...d.tags, ...(S.settings.recentTags || []).filter((t) => !d.tags.some((x) => x.toLowerCase() === t.toLowerCase()))].slice(0, 5);
@@ -302,14 +306,14 @@
       }
       P.editing = null;
       paint();
-      CalUI.toast(`Added ${d.name}${made.size ? ` and ${made.size} new food${made.size > 1 ? "s" : ""}` : ""}`);
+      CalUI.toast(`Added ${d.name}`);
     });
     const builder = h("div", { class: "stack-sm" },
       h("div", { class: "row" }, name, CalUI.select([["", "Any meal"], ...Cal.MEALS], p.meal || "", (v) => (p.meal = v), "w-32")),
       tagField(p),
-      h("label", { class: "row check" }, whole, h("span", { text: "Cooked as a whole: I weigh the pot and log what is on my plate" })),
-      isDish ? h("div", { class: "row" }, h("span", { class: "muted", text: "Weight of the whole pot:" }), cooked, h("span", { class: "muted", text: "g (when you log it you can change it for a new batch)" })) : null,
-      h("div", { class: "cat" }, h("span", { text: isDish ? "Ingredients, raw weight" : "Foods" })), table,
+      h("label", { class: "row check" }, whole, h("span", { text: "A dish: I log the grams I ate of the whole (not a fixed set)" })),
+      isDish ? h("div", { class: "row" }, h("span", { class: "muted", text: "The whole dish weighs:" }), cooked, h("span", { class: "muted", text: "g when finished; the calories are counted per 100 g of that" })) : null,
+      h("div", { class: "cat" }, h("span", { text: isDish ? "Ingredients" : "Foods" })), table,
       h("div", { class: "row" }, search.input), search.list);
     const modes = h("div", { class: "seg", role: "group", "aria-label": "How to add" }, [["build", "Build"], ["json", "Paste JSON"]].map(([id, label]) =>
       h("button", { type: "button", "data-mode": id, "aria-pressed": String(id === "build"), text: label, onclick: () => {

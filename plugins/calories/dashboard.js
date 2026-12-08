@@ -263,7 +263,7 @@
   }
 
   /** The search finds foods, recipes and sets. A set logs at once; a food asks its grams;
-   *  a recipe asks what you weighed on the plate and the pot it came from. */
+   *  a dish asks the grams you ate. */
   function buildFoodCard() {
     let picked = null;
     const detail = h("div", { class: "row picked" });
@@ -301,25 +301,22 @@
       if (picked.kind === "recipe") {
         const p = picked.preset;
         const t = CalUI.totals(p);
-        const grams = CalUI.numInput("", { class: "input w-20", placeholder: "plate", "aria-label": "Grams on your plate" });
-        const pot = CalUI.numInput(p.cooked, { class: "input w-20", "aria-label": "Weight of the whole pot, g", title: "The whole pot when cooked; change it when this batch weighs differently" });
+        const grams = CalUI.numInput("", { class: "input w-20", placeholder: "grams", "aria-label": "Grams eaten" });
         const hint = h("span", { class: "muted small" });
-        const factor = () => Cal.dishFactor(Cal.typed(pot.value), Cal.typed(grams.value));
+        const factor = () => Cal.dishFactor(p.cooked, Cal.typed(grams.value));
         const update = () => { const f = factor(); hint.textContent = f === null ? "" : `≈ ${Math.round(t.kcal * f)} kcal`; };
         const add = CalUI.safe(async () => {
           const f = factor();
-          if (f === null) return CalUI.error(new Error("Weigh your plate and type its grams (and the pot's, if it changed)"));
-          const cooked = Cal.typed(pot.value);
-          // a new batch of your own recipe: remember its pot for next time
-          if (!p.builtIn && cooked !== p.cooked) await S.savePreset({ ...p, cooked });
+          if (f === null) return CalUI.error(new Error("Type the grams you ate"));
           D.meal = chosen;
           await logWithUndo(CalUI.portion(p, f, chosen, App.atFor(App.day)), p.name, p.key);
           reset();
         });
-        for (const i of [grams, pot]) { i.addEventListener("input", update); i.addEventListener("keydown", (e) => e.key === "Enter" && add()); }
+        grams.addEventListener("input", update);
+        grams.addEventListener("keydown", (e) => e.key === "Enter" && add());
         detail.replaceChildren(
           h("strong", { class: "grow name", text: p.name }),
-          grams, h("span", { class: "muted", text: "g of" }), pot, h("span", { class: "muted", text: "g pot" }), hint, meal,
+          grams, h("span", { class: "muted", text: "g" }), hint, meal,
           h("button", { class: "btn btn-primary", text: "Add", onclick: add }));
         grams.focus();
         return;

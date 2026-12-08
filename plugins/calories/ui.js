@@ -108,33 +108,35 @@
   };
 
   // ---- presets: what they hold and what logging one does ------------------------------
-  /** "recipe" (cooked as a whole: you log what you weighed on the plate) or "set" (logged as is). */
+  /** "recipe" (a dish: you log the grams you ate) or "set" (logged as is). */
   U.kindOf = (p) => (p.cooked ? "recipe" : "set");
-  /** kcal and macros of a preset's items (raw weights), for the whole thing. */
+  /** The food of a preset's item: one of the food base, or one the dish carries itself (`inline`, from JSON). */
+  U.foodOf = (it) => it.inline || CalStore.foodByKey(it.food);
+  /** kcal and macros of a preset's items, for the whole thing. */
   U.totals = (preset) => {
     const t = { kcal: 0, p: 0, f: 0, c: 0 };
     for (const it of preset.items) {
-      const food = CalStore.foodByKey(it.food);
+      const food = U.foodOf(it);
       if (!food) continue;
       const k = (Number(it.g) || 0) / 100;
       t.kcal += food.kcal * k; t.p += food.p * k; t.f += food.f * k; t.c += food.c * k;
     }
     return t;
   };
-  /** The entries of a preset scaled by `factor` (a recipe: eaten / cooked weight), as one group. */
+  /** The entries of a preset scaled by `factor` (a dish: eaten / whole weight), as one group. */
   U.portion = (preset, factor, meal, at) => {
     const group = CalStore.newId();
     const out = [];
     for (const it of preset.items) {
-      const food = CalStore.foodByKey(it.food);
+      const food = U.foodOf(it);
       if (!food) continue;
-      out.push({ id: CalStore.newId(), food: food.key, ...Cal.entryOf(food, it.g * factor, meal, at), group, preset: preset.name });
+      out.push({ id: CalStore.newId(), ...(food.key ? { food: food.key } : {}), ...Cal.entryOf(food, it.g * factor, meal, at), group, preset: preset.name });
     }
     return out;
   };
   /** The foods a set holds, as a short line: "Oats, Milk, Banana +2". */
   U.contents = (preset) => {
-    const names = preset.items.map((it) => (CalStore.foodByKey(it.food) || {}).name).filter(Boolean);
+    const names = preset.items.map((it) => (U.foodOf(it) || {}).name).filter(Boolean);
     return names.slice(0, 3).join(", ") + (names.length > 3 ? ` +${names.length - 3}` : "");
   };
 
@@ -152,7 +154,7 @@
   U.describe = (x) => {
     if (x.kind === "food") return `${Math.round(x.food.kcal)} kcal / 100 g`;
     const t = U.totals(x.preset);
-    if (x.kind === "recipe") return `${Math.round((t.kcal / x.preset.cooked) * 100)} kcal / 100 g cooked · weigh your plate`;
+    if (x.kind === "recipe") return `${Math.round((t.kcal / x.preset.cooked) * 100)} kcal / 100 g · type the grams you ate`;
     return `${U.contents(x.preset)} · ${Math.round(t.kcal)} kcal · logs at once`;
   };
 
