@@ -1,7 +1,8 @@
 // Hypomnema plugin chart: the Tracker's metric chart, framework-free, so the
 // app and a plugin draw the same one. The Tracker (Metrics.tsx) mounts it in a
 // React effect; a plugin loads it with
-//   const { mountChart, seriesOf, pace, goalDate } = await import("/_sdk/chart.js");
+//   const url = new URL("/_sdk/chart.js", document.baseURI).href; // import() of a bare path fails in the sandbox
+//   const { mountChart, seriesOf, pace, goalDate } = await import(url);
 //
 // A chart shows one series on a time axis. The day view draws the measured
 // days as a line or, for a def with `line: "mean"`, as faint dots under a

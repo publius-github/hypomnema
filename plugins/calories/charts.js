@@ -16,7 +16,7 @@
   const maintenanceOf = (goal) => (goal && goal.maintenance && goal.maintenance !== goal.kcal ? goal.maintenance : null);
 
   async function load() {
-    if (!C.lib) C.lib = await import("/_sdk/chart.js");
+    if (!C.lib) C.lib = await import(new URL("/_sdk/chart.js", document.baseURI).href);
     const today = Cal.today();
     const count = C.count[C.unit];
     const start = C.lib.periodStarts(C.unit, count, today)[0];
