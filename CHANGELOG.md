@@ -2,6 +2,12 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.44 - 2026-12-09
+
+- Charts are quieter. The header shows the current value with its trend beside it; tap a point on the chart and its date and value take that place, tap it again to go back. Under the chart there are only the keys (goal, reference lines, colours). The plugin's own figures, such as days logged and the daily average, sit below their own dividing line. A metric's description is shown in its edit form instead of on the card.
+- One spacing on the phone: blocks stand 8px from the screen's edges and from each other, as the Day's cards do, and a card's content sits 12px inside it, in the Tracker and in plugins.
+- On the phone, the Tracker's "Metrics" heading is gone; a new metric is added with the + in the screen's top bar, next to the section index.
+
 ## 0.154.43 - 2026-12-09
 
 - Charts are no longer buried in text: over a chart there is only its name and current value. The picked day, the trend, the goal (and when it is reached), what the lines and colours mean and the metric's description sit in a legend under the chart, set off by a thin line.
