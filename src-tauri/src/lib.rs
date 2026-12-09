@@ -18,9 +18,9 @@ mod journal;
 mod kb;
 mod metrics;
 mod nav_guard;
-mod plugins;
 #[cfg(desktop)]
 mod oauth;
+mod plugins;
 mod reminders;
 mod secret_store;
 mod starter;
@@ -266,6 +266,7 @@ pub fn run() {
             cmd_rules::reminders_overview,
             cmd_rules::focus_phrase_add,
             cmd_rules::focus_phrase_edit,
+            cmd_rules::focus_phrase_move,
             cmd_rules::focus_options_set,
             cmd_rules::schedule_preview,
             cmd_rules::day_reminder_add,

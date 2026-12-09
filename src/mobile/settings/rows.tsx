@@ -129,6 +129,41 @@ export function ActionRow({
 }
 
 /**
+ * ↑ ↓ at a thumb's size for a row of an ordered list (the section order,
+ * the focus phrases); the phone's MoveButtons (rowForms.tsx).
+ */
+export function MoveArrows({
+  name,
+  index,
+  count,
+  onMove,
+}: {
+  /** what moves, for the buttons' labels */
+  name: string;
+  index: number;
+  count: number;
+  onMove: (index: number, by: -1 | 1) => void;
+}) {
+  const arrow = (by: -1 | 1, glyph: string, disabled: boolean) => (
+    <button
+      type="button"
+      className="h-11 w-11 shrink-0 rounded-lg text-lg disabled:opacity-25"
+      disabled={disabled}
+      aria-label={`Move ${name} ${by < 0 ? "up" : "down"}`}
+      onClick={() => onMove(index, by)}
+    >
+      {glyph}
+    </button>
+  );
+  return (
+    <>
+      {arrow(-1, "↑", index === 0)}
+      {arrow(1, "↓", index === count - 1)}
+    </>
+  );
+}
+
+/**
  * A day, picked with the system calendar: the row shows it like a
  * ValueRow, and a transparent date field over the whole row opens the
  * calendar (as DayHeader's label does).

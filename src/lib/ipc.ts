@@ -124,6 +124,10 @@ export interface Commands {
     args: { index: number; original: string; replacement: string | null };
     result: void;
   };
+  focus_phrase_move: {
+    args: { index: number; original: string; to: number };
+    result: void;
+  };
   habit_rates: { args: void; result: HabitRate[] };
   measurement_delete: { args: { metric: string; date: string }; result: void };
   measurement_set: { args: { metric: string; date: string; value: number }; result: void };

@@ -11,6 +11,7 @@ import TaskModal from "../components/TaskModal";
 import QuickAddModal from "../components/QuickAddModal";
 import { counts, HeaderControls, HeaderSelect } from "../components/HeaderControls";
 import NavArrow from "../components/NavArrow";
+import { WeekFocus } from "../components/DayAmbient";
 
 /**
  * Dedicated day-grid dashboard: the week columns at full height, no
@@ -73,6 +74,7 @@ export default function Days() {
               Back to today
             </button>
           )}
+          <WeekFocus />
           <HeaderControls>
             <HeaderSelect
               label="Days"

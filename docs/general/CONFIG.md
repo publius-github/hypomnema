@@ -65,7 +65,7 @@ birthdays:
 | `recurring.yml` | Repeating tasks: a cron schedule, a description, the task items | yes |
 | `scheduled.yml` | One-off dated events, with an optional time | yes |
 | `birthdays.yml` | Birthdays as MM-DD, with an optional year for the age | yes |
-| `weekly-focus.yml` | The week's focus phrase: one per ISO week in order, or `every: 2w` / `3m` (+ `from: YYYY-MM-DD`) to hold each phrase that long, or `rotation: week_of_month` (1st week of a month = 1st phrase...) | yes |
+| `weekly-focus.yml` | The week's focus phrase: one per ISO week in order, or `every: 2w` / `3m` (+ `from: YYYY-MM-DD`) to hold each phrase that long, or `rotation: week_of_month` (1st week of a month = 1st phrase..., 5 phrases at most, a week with no phrase of its own shows none); the order of the list is what the rotations follow, and the Reminders page moves a phrase up or down | yes |
 | `day-reminders.yml` | A line under the day columns it falls on: `schedule` is a cron like the recurring rules' (only the day counts), with the same optional `every` / `from`; the older `day_type` (workday, weekend, mon..sun) still works and becomes a schedule when edited in the app | yes |
 | `day-schedule.yml` | Blocks of the daily schedule | yes |
 | `metrics.yml` | The numbers the Tracker follows: `id` (the key values are stored under), optional `name`, `description` (free text), `unit`, `decimals`, `goal`, `better` (down / up / none), `line` (what the day view draws: raw / mean, the 7-day mean) and `rollup` (how a week or month folds: avg / sum / last). New metrics made in the app get an id in kebab-case from the name. The values themselves are app state, not part of this file | yes |

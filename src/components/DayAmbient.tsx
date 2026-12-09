@@ -20,6 +20,30 @@ export function useDayAmbient(date: string) {
   return { reminders, schedule, focus: dashboard?.focus ?? null };
 }
 
+/**
+ * The week's focus phrase in a day-grid header (the Dashboard's and the
+ * Days page's): centered in the room the header's controls leave, cut
+ * short before it would run under them; a click opens weekly-focus.yml.
+ */
+export function WeekFocus() {
+  const focus = useAppStore((s) => s.dashboard?.focus ?? null);
+  const focusColor = useAppStore((s) => themeColors(s.config)?.weekly_focus_color);
+  return (
+    <div className="flex min-w-0 flex-1 justify-center px-3">
+      {focus && (
+        <button
+          className="min-w-0 truncate text-sm font-medium italic text-accent hover:underline"
+          style={focusColor ? { color: readable(focusColor, "text") } : undefined}
+          title={`${focus} - edit weekly-focus.yml`}
+          onClick={() => useAppStore.getState().openConfigFile("weekly-focus.yml")}
+        >
+          {focus}
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** The reminder and Now / Next lines of `useDayAmbient`; the caller
  *  owns the box around them (its padding and text size). */
 export function DayAmbientLines({

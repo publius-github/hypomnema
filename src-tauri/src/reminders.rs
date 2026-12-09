@@ -41,6 +41,12 @@ pub(crate) fn focus_problems(file: &WeeklyFocusFile) -> Vec<String> {
     if let Err(m) = parse_from(file.from.as_deref()) {
         out.push(m);
     }
+    let weeks = crate::config_files::WEEKS_IN_MONTH;
+    if file.rotation.as_deref() == Some("week_of_month") && file.phrases.len() > weeks {
+        out.push(format!(
+            "by the week of the month only the first {weeks} phrases are used, one for each week"
+        ));
+    }
     out
 }
 
@@ -57,7 +63,7 @@ fn week_of_month(date: NaiveDate) -> usize {
 /// ISO week in the database (`focus_for_week`); the other modes are
 /// worked out from the date alone, so the same week reads the same on
 /// every device: `week_of_month` gives the 1st week the 1st phrase, the
-/// 2nd the 2nd, and so on (past the last phrase it wraps); a cycle with
+/// 2nd the 2nd, and so on (a week with no phrase of its own has none); a cycle with
 /// `every` moves to the next phrase every 2 weeks / 3 months from
 /// `from`.
 fn focus_phrase(
@@ -70,13 +76,17 @@ fn focus_phrase(
         return Ok(None);
     }
     let index = if file.rotation.as_deref() == Some("week_of_month") {
-        Some((week_of_month(date) - 1) % n)
+        Some(week_of_month(date) - 1).filter(|&i| i < n)
     } else {
         let step = file.every.as_deref().and_then(|e| parse_every(e).ok());
         match step {
             Some(step) if step.count() > 1 => {
                 let from = parse_from(file.from.as_deref()).ok().flatten();
-                Some(periods_since(step, from, date).div_euclid(step.count()).rem_euclid(n as i64) as usize)
+                Some(
+                    periods_since(step, from, date)
+                        .div_euclid(step.count())
+                        .rem_euclid(n as i64) as usize,
+                )
             }
             _ => {
                 let week = date.iso_week();
@@ -122,12 +132,9 @@ impl DayReminder {
     /// Whether the reminder shows on the day.
     pub(crate) fn shows_on(&self, date: NaiveDate) -> bool {
         match &self.schedule {
-            Some(schedule) => schedule_fires_on(
-                schedule,
-                self.every.as_deref(),
-                self.from.as_deref(),
-                date,
-            ),
+            Some(schedule) => {
+                schedule_fires_on(schedule, self.every.as_deref(), self.from.as_deref(), date)
+            }
             None => matches_day_type(&self.day_type, date),
         }
     }
@@ -311,11 +318,15 @@ pub fn overview(
     let schedule_file = load_yaml::<DayScheduleFile>(config_dir, "day-schedule.yml", &mut errors)
         .unwrap_or_default();
 
-    errors.extend(focus_problems(&focus_file).into_iter().map(|message| ConfigError {
-        file: "weekly-focus.yml".into(),
-        line: None,
-        message,
-    }));
+    errors.extend(
+        focus_problems(&focus_file)
+            .into_iter()
+            .map(|message| ConfigError {
+                file: "weekly-focus.yml".into(),
+                line: None,
+                message,
+            }),
+    );
     let focus = focus_phrase(conn, &focus_file, today)?;
     let today_reminders = reminders_file
         .reminders
@@ -353,11 +364,15 @@ pub fn dashboard_context(
     let schedule_file = load_yaml::<DayScheduleFile>(config_dir, "day-schedule.yml", &mut errors)
         .unwrap_or_default();
 
-    errors.extend(focus_problems(&focus_file).into_iter().map(|message| ConfigError {
-        file: "weekly-focus.yml".into(),
-        line: None,
-        message,
-    }));
+    errors.extend(
+        focus_problems(&focus_file)
+            .into_iter()
+            .map(|message| ConfigError {
+                file: "weekly-focus.yml".into(),
+                line: None,
+                message,
+            }),
+    );
 
     let mut focus = None;
     let mut days = Vec::new();
@@ -560,7 +575,9 @@ mod tests {
     }
 
     fn focus_on(conn: &Connection, dir: &PathBuf, date: &str) -> Option<String> {
-        dashboard_context(conn, dir, &[date.to_string()]).unwrap().focus
+        dashboard_context(conn, dir, &[date.to_string()])
+            .unwrap()
+            .focus
     }
 
     #[test]
@@ -577,10 +594,43 @@ mod tests {
         assert_eq!(focus_on(&conn, &dir, "2026-12-07").as_deref(), Some("W2"));
         assert_eq!(focus_on(&conn, &dir, "2026-12-14").as_deref(), Some("W3"));
         assert_eq!(focus_on(&conn, &dir, "2026-12-21").as_deref(), Some("W4"));
-        // a 5th week wraps to the first phrase
-        assert_eq!(focus_on(&conn, &dir, "2026-12-28").as_deref(), Some("W1"));
-        // January 2027 starts again with its own first week (Thu Jan 7 is the 1st... Jan 7 = 2nd? Thu Jan 7)
+        // a 5th week with no 5th phrase has no focus: a phrase is its week's own
+        assert_eq!(focus_on(&conn, &dir, "2026-12-28").as_deref(), None);
+        // January 2027: Thu Jan 7 is in its 1st week
         assert_eq!(focus_on(&conn, &dir, "2027-01-04").as_deref(), Some("W1"));
+        // a 5th phrase is allowed, a 6th is not; the rotation is refused over 5
+        crate::config_files::append_focus_phrase(&dir, "W5".into()).unwrap();
+        assert_eq!(focus_on(&conn, &dir, "2026-12-28").as_deref(), Some("W5"));
+        assert!(crate::config_files::append_focus_phrase(&dir, "W6".into()).is_err());
+        crate::config_files::set_focus_options(&dir, "cycle", None, None).unwrap();
+        crate::config_files::append_focus_phrase(&dir, "W6".into()).unwrap();
+        assert!(crate::config_files::set_focus_options(&dir, "week_of_month", None, None).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_phrase_moves_and_the_comments_stay() {
+        let (_conn, dir) = setup("move");
+        fs::write(
+            dir.join("weekly-focus.yml"),
+            "# head\nphrases:\n  - \"A\" # a\n\n  - \"B\"\n  - \"C\"\n",
+        )
+        .unwrap();
+        crate::config_files::move_focus_phrase(&dir, 2, "C", 0).unwrap();
+        let raw = fs::read_to_string(dir.join("weekly-focus.yml")).unwrap();
+        assert_eq!(
+            raw,
+            "# head\nphrases:\n  - \"C\"\n\n  - \"A\" # a\n  - \"B\"\n"
+        );
+        crate::config_files::move_focus_phrase(&dir, 0, "C", 1).unwrap();
+        let raw = fs::read_to_string(dir.join("weekly-focus.yml")).unwrap();
+        assert_eq!(
+            raw,
+            "# head\nphrases:\n  - \"A\" # a\n\n  - \"C\"\n  - \"B\"\n"
+        );
+        // a phrase changed elsewhere since it was opened: nothing is written
+        assert!(crate::config_files::move_focus_phrase(&dir, 0, "Z", 1).is_err());
+        assert!(crate::config_files::move_focus_phrase(&dir, 0, "A", 3).is_err());
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -630,17 +680,26 @@ mod tests {
             "# my focus\nrotation: cycle\nphrases:\n  - \"A\" # keep\n  - \"B\"\n",
         )
         .unwrap();
-        crate::config_files::set_focus_options(&dir, "cycle", Some("2w".into()), Some("2026-12-07".into())).unwrap();
+        crate::config_files::set_focus_options(
+            &dir,
+            "cycle",
+            Some("2w".into()),
+            Some("2026-12-07".into()),
+        )
+        .unwrap();
         let raw = fs::read_to_string(dir.join("weekly-focus.yml")).unwrap();
         assert_eq!(
             raw,
             "# my focus\nrotation: cycle\nevery: 2w\nfrom: 2026-12-07\nphrases:\n  - \"A\" # keep\n  - \"B\"\n"
         );
-        crate::config_files::set_focus_options(&dir, "week_of_month", Some("2w".into()), None).unwrap();
+        crate::config_files::set_focus_options(&dir, "week_of_month", Some("2w".into()), None)
+            .unwrap();
         let raw = fs::read_to_string(dir.join("weekly-focus.yml")).unwrap();
         assert!(raw.contains("rotation: week_of_month") && !raw.contains("every"));
         assert!(crate::config_files::set_focus_options(&dir, "random", None, None).is_err());
-        assert!(crate::config_files::set_focus_options(&dir, "cycle", Some("zz".into()), None).is_err());
+        assert!(
+            crate::config_files::set_focus_options(&dir, "cycle", Some("zz".into()), None).is_err()
+        );
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -652,8 +711,15 @@ mod tests {
             "reminders:\n  - schedule: \"0 0 * * 3,5\"\n    text: \"Wed or Fri\"\n  - schedule: \"0 0 * * 3\"\n    every: 2w\n    from: 2026-12-07\n    text: \"Every other Wed\"\n  - schedule: \"0 0 * * 1#1\"\n    text: \"First Monday\"\n  - day_type: weekend\n    text: \"Rest\"\n",
         )
         .unwrap();
-        let days = ["2026-12-07", "2026-12-09", "2026-12-11", "2026-12-12", "2026-12-16", "2026-12-23"]
-            .map(String::from);
+        let days = [
+            "2026-12-07",
+            "2026-12-09",
+            "2026-12-11",
+            "2026-12-12",
+            "2026-12-16",
+            "2026-12-23",
+        ]
+        .map(String::from);
         let ctx = dashboard_context(&conn, &dir, &days).unwrap();
         assert!(ctx.errors.is_empty(), "{:?}", ctx.errors);
         let on = |i: usize| ctx.days[i].reminders.clone();
@@ -676,16 +742,29 @@ mod tests {
             text: "x".into(),
         };
         assert!(bare.problem().is_some());
-        let bad = DayReminder { schedule: Some("nope".into()), ..bare.clone() };
+        let bad = DayReminder {
+            schedule: Some("nope".into()),
+            ..bare.clone()
+        };
         assert!(bad.problem().is_some());
-        let good = DayReminder { schedule: Some("0 0 * * 1-5".into()), ..bare };
+        let good = DayReminder {
+            schedule: Some("0 0 * * 1-5".into()),
+            ..bare
+        };
         assert!(good.problem().is_none());
     }
 
     #[test]
     fn the_preview_lists_the_next_firing_days_from_today() {
         let today = NaiveDate::from_ymd_opt(2026, 12, 9).unwrap(); // a Wednesday
-        let next = crate::config_files::schedule_preview("0 0 * * 3", Some("2w"), Some("2026-12-14"), today, 3).unwrap();
+        let next = crate::config_files::schedule_preview(
+            "0 0 * * 3",
+            Some("2w"),
+            Some("2026-12-14"),
+            today,
+            3,
+        )
+        .unwrap();
         assert_eq!(next, vec!["2026-12-16", "2026-12-30", "2027-01-13"]);
         assert!(crate::config_files::schedule_preview("bad", None, None, today, 3).is_err());
     }

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import type { RemindersOverview } from "../types";
-import FocusRotation from "../components/FocusRotation";
+import FocusRotation, { phraseLead } from "../components/FocusRotation";
+import { MoveArrows } from "./settings/rows";
 import { ScheduleBuilder, type BuilderState } from "../components/ScheduleBuilder";
 import { NEW_REMINDER, reminderOf, reminderWhen } from "../lib/reminderSchedule";
 
@@ -70,10 +71,9 @@ export default function MobileReminders() {
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">Focus phrases</h2>
         <p className="text-xs text-content-muted">
-          One per week, in order, cycling, unless set below.
+          One per week, in list order, cycling, unless set below.
         </p>
         <FocusRotation
-          key={`${overview.rotation}-${overview.every}-${overview.from}`}
           rotation={overview.rotation}
           every={overview.every}
           from={overview.from}
@@ -84,9 +84,35 @@ export default function MobileReminders() {
           {overview.phrases.map((text, index) => (
             <li
               key={`${text}-${index}`}
-              className="flex items-start justify-between gap-3 border-b border-line/60 py-2"
+              className="flex items-center gap-1 border-b border-line/60 py-1"
             >
-              <span className="min-w-0 wrap-break-word text-sm">{text}</span>
+              <span
+                className={`shrink-0 text-sm text-content-muted ${overview.rotation === "week_of_month" ? "w-16" : "w-6"}`}
+              >
+                {phraseLead(overview.rotation, index)}
+              </span>
+              <span className="min-w-0 flex-1 wrap-break-word text-sm">
+                {text}
+                {text === overview.focus && (
+                  <span className="ml-2 rounded-sm bg-accent/15 px-1.5 py-0.5 text-[0.6875rem] text-accent">
+                    this week
+                  </span>
+                )}
+              </span>
+              <MoveArrows
+                name={text}
+                index={index}
+                count={overview.phrases.length}
+                onMove={(i, by) =>
+                  void act(() =>
+                    invoke("focus_phrase_move", {
+                      index: i,
+                      original: overview.phrases[i],
+                      to: i + by,
+                    }),
+                  )
+                }
+              />
               <button
                 onClick={() =>
                   void act(() =>
@@ -97,7 +123,7 @@ export default function MobileReminders() {
                     }),
                   )
                 }
-                className="shrink-0 text-sm text-danger"
+                className="shrink-0 pl-2 text-sm text-danger"
               >
                 Delete
               </button>

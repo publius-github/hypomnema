@@ -4,6 +4,7 @@ import { CADENCE_GROUP_LABELS } from "../../lib/tasks";
 import type { AppConfig } from "../../types";
 import {
   ChoiceRow,
+  MoveArrows,
   NumberRow,
   Section,
   Sheet,
@@ -213,24 +214,7 @@ function CadenceOrderRow({ config }: Props) {
                   {i + 1}
                 </span>
                 <span className="min-w-0 flex-1">{label(id)}</span>
-                <button
-                  type="button"
-                  className="h-11 w-11 rounded-lg text-lg disabled:opacity-25"
-                  disabled={i === 0}
-                  aria-label={`Move ${label(id)} up`}
-                  onClick={() => move(i, -1)}
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  className="h-11 w-11 rounded-lg text-lg disabled:opacity-25"
-                  disabled={i === order.length - 1}
-                  aria-label={`Move ${label(id)} down`}
-                  onClick={() => move(i, 1)}
-                >
-                  ↓
-                </button>
+                <MoveArrows name={label(id)} index={i} count={order.length} onMove={move} />
               </li>
             ))}
           </ol>

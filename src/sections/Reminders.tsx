@@ -3,10 +3,10 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { currentAndNextBlock } from "../lib/tasks";
 import { ConfirmModal } from "../components/dialogs";
-import { DeleteRowButton, EditFormButtons } from "../components/rowForms";
+import { DeleteRowButton, EditFormButtons, MoveButtons } from "../components/rowForms";
 import type { DayReminder, RemindersOverview, ScheduleBlock } from "../types";
 import { pressable } from "../lib/a11y";
-import FocusRotation from "../components/FocusRotation";
+import FocusRotation, { WEEKS_IN_MONTH, phraseLead } from "../components/FocusRotation";
 import { ScheduleBuilder, type BuilderState } from "../components/ScheduleBuilder";
 import { NEW_REMINDER, reminderOf, reminderState, reminderWhen } from "../lib/reminderSchedule";
 
@@ -184,7 +184,7 @@ function RowListEditor<T>({
   empty: ReactNode;
   lead: (item: T, index: number) => ReactNode;
   text: (item: T) => ReactNode;
-  trail?: (item: T) => ReactNode;
+  trail?: (item: T, index: number) => ReactNode;
   /** the row's edit form; `close` puts the row back. `item` is the row
    *  as it was when the editor opened - the `original` an edit sends,
    *  so a reload under the open form cannot redirect it */
@@ -229,7 +229,7 @@ function RowListEditor<T>({
               >
                 {text(item)}
               </span>
-              {trail?.(item)}
+              {trail?.(item, i)}
               <DeleteRowButton
                 onDelete={(e) => {
                   e.stopPropagation();
@@ -272,17 +272,18 @@ function FocusTab({
 }) {
   const write = useConfigWrite(onWrite);
   const [phrase, setPhrase] = useState("");
+  const byWeek = rotation === "week_of_month";
+  const full = byWeek && phrases.length >= WEEKS_IN_MONTH;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-xs text-content-muted">
-        One phrase per week, in file order, unless the rotation below says
+        One phrase per week, in list order, unless the rotation below says
         otherwise. In order with one week per phrase, the week's phrase is
         pinned once assigned, so editing the list never changes it
         mid-week; the other rotations are worked out from the date.
       </p>
       <FocusRotation
-        key={`${rotation}-${every}-${from}`}
         rotation={rotation}
         every={every}
         from={from}
@@ -301,28 +302,50 @@ function FocusTab({
       >
         <input
           className="input min-w-0 flex-1"
-          placeholder="Focus phrase for a week"
+          placeholder={full ? "Every week of the month has its phrase" : "Focus phrase for a week"}
           required
+          disabled={full}
           value={phrase}
           onChange={(e) => setPhrase(e.target.value)}
         />
-        <button className="btn-primary py-0">Add</button>
+        <button className="btn-primary py-0" disabled={full}>
+          Add
+        </button>
       </form>
       <RowListEditor
         items={phrases}
         rowKey={(text, i) => `${text}-${i}`}
         empty="No phrases yet. With none, the dashboard simply shows no focus line."
         lead={(_, i) => (
-          <span className="w-8 shrink-0 font-mono text-content-muted">{i + 1}</span>
+          <span
+            className={`shrink-0 text-content-muted ${byWeek ? "w-14 text-xs" : "w-8 font-mono"}`}
+          >
+            {phraseLead(rotation, i)}
+          </span>
         )}
         text={(text) => text}
-        trail={(text) =>
-          text === current && (
-            <span className="shrink-0 rounded-sm bg-accent/15 px-1.5 py-0.5 text-[0.6875rem] text-accent">
-              this week
-            </span>
-          )
-        }
+        trail={(text, i) => (
+          <>
+            {text === current && (
+              <span className="shrink-0 rounded-sm bg-accent/15 px-1.5 py-0.5 text-[0.6875rem] text-accent">
+                this week
+              </span>
+            )}
+            <MoveButtons
+              index={i}
+              count={phrases.length}
+              onMove={(index, by) =>
+                void write(() =>
+                  invoke("focus_phrase_move", {
+                    index,
+                    original: phrases[index],
+                    to: index + by,
+                  }),
+                )
+              }
+            />
+          </>
+        )}
         editor={(text, i, close) => (
           <PhraseEditRow
             text={text}

@@ -113,6 +113,19 @@ pub(crate) async fn focus_phrase_edit(
     config_files::edit_focus_phrase(&vault.config_dir(), index, &original, replacement)
 }
 
+#[tauri::command]
+pub(crate) async fn focus_phrase_move(
+    state: State<'_, AppState>,
+    index: usize,
+    original: String,
+    to: usize,
+) -> Result<()> {
+    backup_config(&state, "weekly-focus.yml");
+    let guard = state.vault.lock_or_recover();
+    let vault = guard.as_ref().ok_or_else(|| Error::NoVault)?;
+    config_files::move_focus_phrase(&vault.config_dir(), index, &original, to)
+}
+
 /// The next days a schedule fires on, for the schedule builder's
 /// "Next: ..." line. Needs no vault: it is the cron and the date alone.
 #[tauri::command]

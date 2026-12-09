@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Field, NumberInput, TextInput, Toggle } from "../../components/form";
 import SettingsGroup from "../../components/SettingsGroup";
+import { MoveButtons } from "../../components/rowForms";
 import { sectionLabel } from "../../components/TabBar";
 import { ConfirmModal } from "../../components/dialogs";
 import { invoke } from "../../lib/ipc";
@@ -114,24 +115,7 @@ export default function GeneralTab() {
                 >
                   {hidden ? "Hidden" : "Shown"}
                 </button>
-                <button
-                  className="btn-ghost px-2 py-0.5 text-xs disabled:opacity-30"
-                  disabled={i === 0}
-                  title="Move up"
-                  aria-label="Move up"
-                  onClick={() => move(i, -1)}
-                >
-                  ↑
-                </button>
-                <button
-                  className="btn-ghost px-2 py-0.5 text-xs disabled:opacity-30"
-                  disabled={i === config.section_order.length - 1}
-                  title="Move down"
-                  aria-label="Move down"
-                  onClick={() => move(i, 1)}
-                >
-                  ↓
-                </button>
+                <MoveButtons index={i} count={config.section_order.length} onMove={move} />
               </div>
             );
           })}

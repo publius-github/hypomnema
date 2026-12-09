@@ -1,5 +1,6 @@
 import { Field, NumberInput, Toggle } from "../../components/form";
 import SettingsGroup from "../../components/SettingsGroup";
+import { MoveButtons } from "../../components/rowForms";
 import { CADENCE_GROUP_LABELS } from "../../lib/tasks";
 import type { AppConfig, DoneDisplay } from "../../types";
 import { useAppStore } from "../../store";
@@ -226,24 +227,7 @@ export default function TasksTab() {
                 <span className="min-w-0 flex-1">
                   {CADENCE_GROUP_LABELS[id] ?? id}
                 </span>
-                <button
-                  className="btn-ghost px-2 py-0.5 text-xs disabled:opacity-30"
-                  disabled={i === 0}
-                  title="Move up"
-                  aria-label="Move up"
-                  onClick={() => moveCadence(i, -1)}
-                >
-                  ↑
-                </button>
-                <button
-                  className="btn-ghost px-2 py-0.5 text-xs disabled:opacity-30"
-                  disabled={i === config.cadence_group_order.length - 1}
-                  title="Move down"
-                  aria-label="Move down"
-                  onClick={() => moveCadence(i, 1)}
-                >
-                  ↓
-                </button>
+                <MoveButtons index={i} count={config.cadence_group_order.length} onMove={moveCadence} />
               </div>
             ))}
           </div>

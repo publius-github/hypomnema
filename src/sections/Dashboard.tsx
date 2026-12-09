@@ -31,17 +31,15 @@ import {
 } from "../components/HeaderControls";
 import NewListForm from "../components/NewListForm";
 import GroupBackBar from "../components/GroupBackBar";
-import { readable, themeColors } from "../lib/color";
+import { WeekFocus } from "../components/DayAmbient";
 import NavArrow from "../components/NavArrow";
 import Chevron from "../components/Chevron";
 
 export default function Dashboard() {
   const config = useAppStore((s) => s.config);
-  const focusColor = themeColors(config)?.weekly_focus_color;
   const today = useAppStore((s) => s.today);
   const lists = useAppStore((s) => s.lists);
   const tasks = useAppStore((s) => s.tasks);
-  const dashboard = useAppStore((s) => s.dashboard);
   const gridOffset = useAppStore((s) => s.gridOffset);
   const setGridOffset = useAppStore((s) => s.setGridOffset);
   const dnd = useTaskDnd();
@@ -127,24 +125,7 @@ export default function Dashboard() {
           {/* the week's phrase sits between the two control groups in
               the flow, centered in what they leave free and cut short
               before it would run under them on a narrow window */}
-          <div className="flex min-w-0 flex-1 justify-center px-3">
-            {dashboard?.focus && (
-              <button
-                className="min-w-0 truncate text-sm font-medium italic text-accent hover:underline"
-                style={
-                  focusColor
-                    ? { color: readable(focusColor, "text") }
-                    : undefined
-                }
-                title={`${dashboard.focus} - edit weekly-focus.yml`}
-                onClick={() =>
-                  useAppStore.getState().openConfigFile("weekly-focus.yml")
-                }
-              >
-                {dashboard.focus}
-              </button>
-            )}
-          </div>
+          <WeekFocus />
           {/* the list-zone count, the group shape and the day count
               live here, not in Settings: each control sits on the panel
               it reshapes. Days comes last, so it stands where the Days

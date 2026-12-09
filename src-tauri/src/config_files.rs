@@ -594,6 +594,59 @@ pub(crate) fn splice_item<T: serde::Serialize>(
     Ok(())
 }
 
+/// Moves one list item in `file` under `key` from `from` to `to`. Only
+/// the items' own lines move: the blank and comment lines between them,
+/// and everything outside the list, stay where they are. Re-parsed with
+/// `check` before anything is written.
+pub(crate) fn move_item(
+    config_dir: &Path,
+    file: &str,
+    key: &str,
+    from: usize,
+    to: usize,
+    check: impl Fn(&str) -> Option<String>,
+) -> Result<()> {
+    let path = config_dir.join(file);
+    let raw = fs::read_to_string(&path).at(&path)?;
+    let lines: Vec<&str> = raw.lines().collect();
+    let section = scan_section(&lines, key).ok_or_else(|| {
+        crate::error::Error::State(format!(
+            "cannot edit {file}: the {key} section uses a layout the app \
+             cannot splice; edit the file in Notes instead"
+        ))
+    })?;
+    let n = section.items.len();
+    if from >= n || to >= n {
+        return Err(crate::error::Error::State(format!(
+            "item {} not found in {file} (edited externally?)",
+            from.max(to) + 1
+        )));
+    }
+    if from == to {
+        return Ok(());
+    }
+    let mut blocks: Vec<&[&str]> = section.items.iter().map(|&(s, e)| &lines[s..e]).collect();
+    let moved = blocks.remove(from);
+    blocks.insert(to, moved);
+    let mut out: Vec<&str> = Vec::with_capacity(lines.len());
+    let mut at = 0;
+    for (&(start, end), block) in section.items.iter().zip(&blocks) {
+        out.extend_from_slice(&lines[at..start]);
+        out.extend_from_slice(block);
+        at = end;
+    }
+    out.extend_from_slice(&lines[at..]);
+    let mut content = out.join("\n");
+    content.push('\n');
+    if let Some(problem) = check(&content) {
+        return Err(crate::error::Error::State(format!(
+            "refusing to write {file}: {problem}"
+        )));
+    }
+    crate::vault::write_atomic(&path, &content)?;
+    Ok(())
+}
+
 fn check_recurring(content: &str) -> Option<String> {
     serde_yaml::from_str::<RecurringFile>(content)
         .err()
@@ -892,10 +945,24 @@ fn validate_block(block: &mut ScheduleBlock) -> Result<()> {
 
 /// The three reminder files have no packs, so the Reminders section
 /// lists their items in file order and edits them by index.
+/// By the week of the month a phrase stands for one week: a month has 5
+/// weeks at most, so 5 phrases.
+pub const WEEKS_IN_MONTH: usize = 5;
+
+fn too_many_for_weeks() -> crate::error::Error {
+    crate::error::Error::State(format!(
+        "by the week of the month there is one phrase for each week, {WEEKS_IN_MONTH} at most"
+    ))
+}
+
 pub fn append_focus_phrase(config_dir: &Path, phrase: String) -> Result<()> {
     let phrase = phrase.trim().to_string();
     if phrase.is_empty() {
         return Err(crate::error::Error::State("the phrase is empty".into()));
+    }
+    let file = load_for_edit::<crate::reminders::WeeklyFocusFile>(config_dir, "weekly-focus.yml")?;
+    if file.rotation.as_deref() == Some("week_of_month") && file.phrases.len() >= WEEKS_IN_MONTH {
+        return Err(too_many_for_weeks());
     }
     splice_item(
         config_dir,
@@ -912,9 +979,7 @@ pub fn append_focus_phrase(config_dir: &Path, phrase: String) -> Result<()> {
 /// they are. The line goes above `phrases:` when it is new.
 fn set_focus_key(raw: &str, key: &str, value: Option<&str>) -> String {
     let mut lines: Vec<String> = raw.lines().map(str::to_string).collect();
-    let at = lines
-        .iter()
-        .position(|l| l.starts_with(&format!("{key}:")));
+    let at = lines.iter().position(|l| l.starts_with(&format!("{key}:")));
     match (at, value) {
         (Some(i), Some(v)) => lines[i] = format!("{key}: {v}"),
         (Some(i), None) => {
@@ -961,9 +1026,16 @@ pub fn set_focus_options(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e).at(&path),
     };
-    load_for_edit::<crate::reminders::WeeklyFocusFile>(config_dir, "weekly-focus.yml")?;
+    let file = load_for_edit::<crate::reminders::WeeklyFocusFile>(config_dir, "weekly-focus.yml")?;
+    if rotation == "week_of_month" && file.phrases.len() > WEEKS_IN_MONTH {
+        return Err(too_many_for_weeks());
+    }
     // a week-of-month rotation has no step: its keys would only mislead
-    let (every, from) = if rotation == "week_of_month" { (None, None) } else { (every, from) };
+    let (every, from) = if rotation == "week_of_month" {
+        (None, None)
+    } else {
+        (every, from)
+    };
     let mut out = set_focus_key(&raw, "rotation", Some(rotation));
     out = set_focus_key(&out, "every", every.as_deref());
     out = set_focus_key(&out, "from", from.as_deref());
@@ -1013,6 +1085,26 @@ pub fn edit_focus_phrase(
             check_weekly_focus,
         ),
     }
+}
+
+/// Moves the phrase at `index` (still `original`) to `to`, the others
+/// shifting to make room: the order is what the rotations follow.
+pub fn move_focus_phrase(config_dir: &Path, index: usize, original: &str, to: usize) -> Result<()> {
+    let file = load_for_edit::<crate::reminders::WeeklyFocusFile>(config_dir, "weekly-focus.yml")?;
+    ensure_unchanged(
+        &file.phrases,
+        index,
+        &original.to_string(),
+        "weekly-focus.yml",
+    )?;
+    move_item(
+        config_dir,
+        "weekly-focus.yml",
+        "phrases",
+        index,
+        to,
+        check_weekly_focus,
+    )
 }
 
 pub fn append_day_reminder(config_dir: &Path, entry: DayReminder) -> Result<()> {

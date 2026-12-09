@@ -4,6 +4,17 @@ import { useAppStore } from "../store";
 import { everyFields, parseEvery, type Every } from "../lib/every";
 import { EveryControl } from "./ScheduleBuilder";
 
+/** By the week of the month: one phrase for each week, 5 at most
+ *  (config_files.rs WEEKS_IN_MONTH). */
+export const WEEKS_IN_MONTH = 5;
+
+/** What a phrase row leads with: its place, or by the week of the month
+ *  the week it stands for ("Week 2"; past the 5th, "unused"). */
+export function phraseLead(rotation: string, index: number): string {
+  if (rotation !== "week_of_month") return String(index + 1);
+  return index < WEEKS_IN_MONTH ? `Week ${index + 1}` : "unused";
+}
+
 /**
  * How the focus moves through its phrases: one per week in order
  * (the default), each phrase held for N weeks or months counted from a
@@ -31,48 +42,59 @@ export default function FocusRotation({
   const touch = size === "touch";
   const field = touch ? "px-3 py-2 text-sm" : "";
 
-  const save = async () => {
+  // a change is written at once, as a setting is: no Apply to forget. A
+  // refused one (more phrases than weeks) puts the control back.
+  const save = async (nextMode: typeof mode, nextStep: Every) => {
+    const before = { mode, step };
+    setMode(nextMode);
+    setStep(nextStep);
     try {
-      const fields = mode === "cycle" ? everyFields(step) : {};
+      const fields = nextMode === "cycle" ? everyFields(nextStep) : {};
       await invoke("focus_options_set", {
-        rotation: mode,
+        rotation: nextMode,
         every: fields.every ?? null,
         from: fields.from ?? null,
       });
       await onSaved();
     } catch (e) {
+      setMode(before.mode);
+      setStep(before.step);
       useAppStore.getState().setError(errorMessage(e));
     }
   };
 
+  const hint = `text-content-muted ${touch ? "text-sm" : "text-xs"}`;
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <select
-          className={`input w-64 ${field}`}
-          aria-label="Rotation"
-          value={mode}
-          onChange={(e) => setMode(e.target.value as typeof mode)}
-        >
-          <option value="cycle">In order, each phrase lasts…</option>
-          <option value="week_of_month">By week of the month</option>
-        </select>
-        <button type="button" className="btn-primary py-0" onClick={() => void save()}>
-          Apply
-        </button>
-      </div>
+      <select
+        className={`input w-64 ${field}`}
+        aria-label="Rotation"
+        value={mode}
+        onChange={(e) => void save(e.target.value as typeof mode, step)}
+      >
+        <option value="cycle">In order, each phrase lasts…</option>
+        <option value="week_of_month">By week of the month</option>
+      </select>
       {mode === "cycle" ? (
-        <EveryControl
-          value={step}
-          onChange={setStep}
-          size={size}
-          label="Each phrase lasts"
-        />
+        <>
+          <EveryControl
+            value={step}
+            onChange={(next) => void save(mode, next)}
+            size={size}
+            label="Each phrase lasts"
+          />
+          {step.n > 1 && (
+            <p className={hint}>
+              The list&apos;s first phrase starts on that day, then each next one
+              in turn; move a phrase up or down to change what comes when.
+            </p>
+          )}
+        </>
       ) : (
-        <p className={`text-content-muted ${touch ? "text-sm" : "text-xs"}`}>
-          The 1st week of every month shows the 1st phrase, the 2nd week the
-          2nd, and so on; a 5th week wraps to the 1st phrase. A week belongs to
-          the month its Thursday is in.
+        <p className={hint}>
+          Each phrase is a week of the month: the 1st week of every month shows
+          the 1st phrase, the 2nd week the 2nd, up to 5. A week with no phrase
+          of its own shows none. A week belongs to the month its Thursday is in.
         </p>
       )}
     </div>
