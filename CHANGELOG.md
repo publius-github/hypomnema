@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.37 - 2026-12-09
+
+- On the phone, a plugin's sheets and full-screen editors now cover the whole screen, the top bar and the tab bar included, like the app's own.
+- Calories on the phone: *Get started* is a list of rows like Settings, the cards have the same padding and look as Tracker's, and the water buttons are easier to hit.
+
 ## 0.154.36 - 2026-12-09
 
 - Calories on the phone is rebuilt from the app's own phone screens. The bar at the top switches between Dashboard, Library, Charts and Settings, like Lists and Checklists.
