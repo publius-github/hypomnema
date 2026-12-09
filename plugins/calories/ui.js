@@ -123,6 +123,14 @@
     }
     return t;
   };
+  /** A preset as a food per 100 g of its weight (a dish: the finished whole; a set: the sum of its grams),
+   *  for using one dish as an ingredient of another. A copy of the numbers as they are now. */
+  U.asFood = (preset) => {
+    const t = U.totals(preset);
+    const weight = Number(preset.cooked) > 0 ? Number(preset.cooked) : preset.items.reduce((n, it) => n + (Number(it.g) || 0), 0);
+    const per = (n) => Cal.r1((n / weight) * 100);
+    return { name: preset.name, kcal: per(t.kcal), p: per(t.p), f: per(t.f), c: per(t.c), fiber: 0, sugar: 0, salt: 0 };
+  };
   /** The entries of a preset scaled by `factor` (a dish: eaten / whole weight), as one group. */
   U.portion = (preset, factor, meal, at) => {
     const group = CalStore.newId();
@@ -173,7 +181,7 @@
     const asItem = (p) => ({ kind: U.kindOf(p), preset: p, name: p.name, key: p.key, mine: !p.builtIn, tags: p.tags || [] });
     function pool() {
       const out = CalStore.foods.map((f) => ({ kind: "food", food: f, name: f.name, key: f.key, mine: U.ownFood(f) }));
-      if (opts.presets) for (const p of CalStore.presets) if (p.items.length) out.unshift(asItem(p));
+      if (opts.presets) for (const p of CalStore.presets) if (p.items.length && p.key !== opts.skip) out.unshift(asItem(p));
       return out;
     }
     function rank(q) {
@@ -212,7 +220,7 @@
       const rowsOut = found.map((x) =>
         h("button", { class: "item", type: "button", onclick: () => onPick(x) },
           h("div", { class: "row" }, h("span", { class: "name", text: x.name }), U.tags(x.tags)),
-          h("div", { class: "muted small name", text: U.describe(x) })));
+          h("div", { class: "muted small name", text: opts.describe ? opts.describe(x) : U.describe(x) })));
       if (!found.length) {
         rowsOut.push(h("div", { class: "row empty" },
           h("span", { class: "muted small grow", text: q ? "Nothing found." : "Type a name. What you log often will show here." }),

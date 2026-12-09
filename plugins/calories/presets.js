@@ -270,12 +270,19 @@
           g.addEventListener("input", () => { it.g = Cal.typed(g.value) || 0; if (food) kc.textContent = String(Math.round((food.kcal * it.g) / 100)); sumUp(); });
           return h("div", { class: "item" }, h("div", { class: "row" }, h("span", { class: "grow name", text: food ? food.name : "(removed food)" }), g, kc, h("span", { class: "ix" }, CalUI.iconButton("close", `Remove ${food ? food.name : "food"}`, () => { p.items.splice(i, 1); renderItems(); }, "danger"))));
         }),
-        !p.items.length ? h("div", { class: "muted small", text: "No foods yet. Search below and press a food to add it." }) : null].flat().filter(Boolean));
+        !p.items.length ? h("div", { class: "muted small", text: "No foods yet. Search below and press a food or a dish to add it." }) : null].flat().filter(Boolean));
       sumUp();
     };
     const addFood = (food) => { p.items.push({ food: food.key, g: food.serving || 100 }); renderItems(); search.input.value = ""; search.render(); search.input.focus(); };
-    const search = CalUI.foodSearch((x) => addFood(x.food), {
-      usage, placeholder: "Search a food to add", lazy: true,
+    // another dish or set of yours goes in as a food of its own numbers (a copy: later changes to it do not follow)
+    const addDish = (preset) => {
+      const portion = Cal.portionGrams(preset.cooked, preset.portions);
+      p.items.push({ inline: CalUI.asFood(preset), g: portion || 100 });
+      renderItems(); search.input.value = ""; search.render(); search.input.focus();
+    };
+    const search = CalUI.foodSearch((x) => (x.kind === "food" ? addFood(x.food) : addDish(x.preset)), {
+      usage, placeholder: "Search a food or one of your dishes to add", lazy: true, presets: true, skip: p.key,
+      describe: (x) => (x.kind === "food" ? CalUI.describe(x) : `${Math.round(CalUI.asFood(x.preset).kcal)} kcal / 100 g · a dish: its numbers are copied in`),
       onCreate: (q) => { P.editingFood = emptyFood(q); P.afterFood = (food) => { if (food) p.items.push({ food: food.key, g: food.serving || 100 }); paint(); }; paint(); },
     });
     const save = CalUI.safe(async () => {
