@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.41 - 2026-12-09
+
+- Reminders: the focus rotation always asks which day to start from, even when each phrase lasts one week. Pick any day and the first phrase starts on that week's Monday (or on the 1st, for months), then the next ones follow in turn.
+
 ## 0.154.40 - 2026-12-09
 
 - On the phone, every group of rows now has a line above the first row and below the last, not only between rows, so a group with a single row no longer looks like two stray lines. This applies to Settings and to Calories alike.
