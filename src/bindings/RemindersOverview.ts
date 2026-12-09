@@ -11,9 +11,13 @@ import type { ScheduleBlock } from "./ScheduleBlock";
  */
 export type RemindersOverview = { focus: string | null, 
 /**
- * Rotation mode from weekly-focus.yml; only "cycle" is supported.
+ * Rotation mode from weekly-focus.yml: "cycle" or "week_of_month".
  */
-rotation: string, phrases: Array<string>, reminders: Array<DayReminder>, blocks: Array<ScheduleBlock>, today: string, 
+rotation: string, 
+/**
+ * cycle: each phrase lasts this long ("2w", "3m"); None = one week
+ */
+every: string | null, from: string | null, phrases: Array<string>, reminders: Array<DayReminder>, blocks: Array<ScheduleBlock>, today: string, 
 /**
  * The reminder texts matching `today`.
  */

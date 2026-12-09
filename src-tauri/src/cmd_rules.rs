@@ -114,6 +114,19 @@ pub(crate) async fn focus_phrase_edit(
 }
 
 #[tauri::command]
+pub(crate) async fn focus_options_set(
+    state: State<'_, AppState>,
+    rotation: String,
+    every: Option<String>,
+    from: Option<String>,
+) -> Result<()> {
+    backup_config(&state, "weekly-focus.yml");
+    let guard = state.vault.lock_or_recover();
+    let vault = guard.as_ref().ok_or_else(|| Error::NoVault)?;
+    config_files::set_focus_options(&vault.config_dir(), &rotation, every, from)
+}
+
+#[tauri::command]
 pub(crate) async fn day_reminder_add(
     state: State<'_, AppState>,
     entry: reminders::DayReminder,

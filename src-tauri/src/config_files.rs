@@ -80,33 +80,64 @@ pub(crate) enum EveryStep {
     Months(u32),
 }
 
+/// `every` as written ("2w", "3m"): a count of 1-52 and a unit.
+pub(crate) fn parse_every(raw: &str) -> std::result::Result<EveryStep, String> {
+    let bad = || format!("every '{raw}' must be a count and w or m, like 2w or 3m");
+    let raw = raw.trim();
+    let (count, unit) = raw.split_at(raw.len().saturating_sub(1));
+    let n: u32 = count.parse().map_err(|_| bad())?;
+    if !(1..=52).contains(&n) {
+        return Err(format!("every '{raw}': the count must be 1-52"));
+    }
+    match unit {
+        "w" => Ok(EveryStep::Weeks(n)),
+        "m" => Ok(EveryStep::Months(n)),
+        _ => Err(bad()),
+    }
+}
+
+/// `from` as written: a "YYYY-MM-DD" date, or none.
+pub(crate) fn parse_from(raw: Option<&str>) -> std::result::Result<Option<NaiveDate>, String> {
+    match raw {
+        None => Ok(None),
+        Some(s) => NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d")
+            .map(Some)
+            .map_err(|_| format!("from '{s}' must be a date like 2026-01-31")),
+    }
+}
+
+/// Whole weeks (Monday-based) or months between the anchor's period and
+/// the day's; negative before the anchor. No anchor = a fixed reference
+/// week (1970-01-05) / month (January 1970), so a hand-written file
+/// counts the same on every device.
+pub(crate) fn periods_since(step: EveryStep, from: Option<NaiveDate>, day: NaiveDate) -> i64 {
+    match step {
+        EveryStep::Weeks(_) => {
+            let anchor = from.unwrap_or_else(|| NaiveDate::from_ymd_opt(1970, 1, 5).unwrap());
+            let monday = |d: NaiveDate| {
+                d - chrono::Duration::days(i64::from(d.weekday().num_days_from_monday()))
+            };
+            (monday(day) - monday(anchor)).num_days() / 7
+        }
+        EveryStep::Months(_) => {
+            let months = |d: NaiveDate| i64::from(d.year()) * 12 + i64::from(d.month0());
+            months(day) - from.map_or(0, months)
+        }
+    }
+}
+
+impl EveryStep {
+    pub(crate) fn count(self) -> i64 {
+        match self {
+            EveryStep::Weeks(n) | EveryStep::Months(n) => i64::from(n),
+        }
+    }
+}
+
 impl RecurringRule {
     /// The parsed `every`: `Ok(None)` when absent.
     pub(crate) fn every_step(&self) -> std::result::Result<Option<EveryStep>, String> {
-        let Some(raw) = self.every.as_deref() else {
-            return Ok(None);
-        };
-        let bad = || format!("every '{raw}' must be a count and w or m, like 2w or 3m");
-        let raw = raw.trim();
-        let (count, unit) = raw.split_at(raw.len().saturating_sub(1));
-        let n: u32 = count.parse().map_err(|_| bad())?;
-        if !(1..=52).contains(&n) {
-            return Err(format!("every '{raw}': the count must be 1-52"));
-        }
-        match unit {
-            "w" => Ok(Some(EveryStep::Weeks(n))),
-            "m" => Ok(Some(EveryStep::Months(n))),
-            _ => Err(bad()),
-        }
-    }
-
-    fn from_date(&self) -> std::result::Result<Option<NaiveDate>, String> {
-        match self.from.as_deref() {
-            None => Ok(None),
-            Some(s) => NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d")
-                .map(Some)
-                .map_err(|_| format!("from '{s}' must be a date like 2026-01-31")),
-        }
+        self.every.as_deref().map(parse_every).transpose()
     }
 
     /// Whether the day passes the `every` thinning; a rule without one
@@ -116,28 +147,14 @@ impl RecurringRule {
         let Ok(Some(step)) = self.every_step() else {
             return true;
         };
-        let from = self.from_date().ok().flatten();
-        match step {
-            EveryStep::Weeks(n) => {
-                let anchor = from.unwrap_or_else(|| NaiveDate::from_ymd_opt(1970, 1, 5).unwrap());
-                let monday = |d: NaiveDate| {
-                    d - chrono::Duration::days(i64::from(d.weekday().num_days_from_monday()))
-                };
-                let weeks = (monday(day) - monday(anchor)).num_days() / 7;
-                weeks.rem_euclid(i64::from(n)) == 0
-            }
-            EveryStep::Months(n) => {
-                let months = |d: NaiveDate| i64::from(d.year()) * 12 + i64::from(d.month0());
-                let anchor = from.map_or(0, months);
-                (months(day) - anchor).rem_euclid(i64::from(n)) == 0
-            }
-        }
+        let from = parse_from(self.from.as_deref()).ok().flatten();
+        periods_since(step, from, day).rem_euclid(step.count()) == 0
     }
 
     pub(crate) fn every_problem(&self) -> Option<String> {
         self.every_step()
             .err()
-            .or_else(|| self.from_date().err())
+            .or_else(|| parse_from(self.from.as_deref()).err())
     }
 }
 
@@ -837,6 +854,75 @@ pub fn append_focus_phrase(config_dir: &Path, phrase: String) -> Result<()> {
     )
 }
 
+/// Sets (or, with `None`, removes) one top-level scalar line of
+/// weekly-focus.yml in place, so the phrases and the comments stay as
+/// they are. The line goes above `phrases:` when it is new.
+fn set_focus_key(raw: &str, key: &str, value: Option<&str>) -> String {
+    let mut lines: Vec<String> = raw.lines().map(str::to_string).collect();
+    let at = lines
+        .iter()
+        .position(|l| l.starts_with(&format!("{key}:")));
+    match (at, value) {
+        (Some(i), Some(v)) => lines[i] = format!("{key}: {v}"),
+        (Some(i), None) => {
+            lines.remove(i);
+        }
+        (None, Some(v)) => {
+            let first = lines
+                .iter()
+                .position(|l| l.starts_with("phrases:"))
+                .unwrap_or(lines.len());
+            lines.insert(first, format!("{key}: {v}"));
+        }
+        (None, None) => {}
+    }
+    let mut out = lines.join("\n");
+    out.push('\n');
+    out
+}
+
+/// How the weekly focus rotates: `rotation` ("cycle" or "week_of_month"),
+/// and for a cycle `every` ("2w", "3m") with the `from` date it counts
+/// from. `None` removes a key. Nothing is written when the result would
+/// not read back.
+pub fn set_focus_options(
+    config_dir: &Path,
+    rotation: &str,
+    every: Option<String>,
+    from: Option<String>,
+) -> Result<()> {
+    if rotation != "cycle" && rotation != "week_of_month" {
+        return Err(crate::error::Error::State(format!(
+            "unknown rotation '{rotation}', expected cycle or week_of_month"
+        )));
+    }
+    let every = every.filter(|e| !e.trim().is_empty());
+    let from = from.filter(|f| !f.trim().is_empty());
+    if let Some(e) = &every {
+        parse_every(e).map_err(crate::error::Error::State)?;
+    }
+    parse_from(from.as_deref()).map_err(crate::error::Error::State)?;
+    let path = config_dir.join("weekly-focus.yml");
+    let raw = match fs::read_to_string(&path) {
+        Ok(raw) => raw,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e).at(&path),
+    };
+    load_for_edit::<crate::reminders::WeeklyFocusFile>(config_dir, "weekly-focus.yml")?;
+    // a week-of-month rotation has no step: its keys would only mislead
+    let (every, from) = if rotation == "week_of_month" { (None, None) } else { (every, from) };
+    let mut out = set_focus_key(&raw, "rotation", Some(rotation));
+    out = set_focus_key(&out, "every", every.as_deref());
+    out = set_focus_key(&out, "from", from.as_deref());
+    if let Some(problem) = check_weekly_focus(&out) {
+        return Err(crate::error::Error::State(format!(
+            "refusing to write weekly-focus.yml: {problem}"
+        )));
+    }
+    crate::vault::write_atomic(&path, &out)?;
+    Ok(())
+}
+
 pub fn edit_focus_phrase(
     config_dir: &Path,
     index: usize,
@@ -1086,16 +1172,12 @@ pub fn validate_config_content(file: &str, content: &str) -> Vec<ConfigError> {
         "weekly-focus.yml" => {
             match serde_yaml::from_str::<crate::reminders::WeeklyFocusFile>(content) {
                 Ok(parsed) => {
-                    if let Some(rotation) = &parsed.rotation {
-                        if rotation != "cycle" {
-                            errors.push(ConfigError {
-                                file: file.into(),
-                                line: None,
-                                message: format!(
-                                    "unsupported rotation '{rotation}', only 'cycle' is supported"
-                                ),
-                            });
-                        }
+                    for message in crate::reminders::focus_problems(&parsed) {
+                        errors.push(ConfigError {
+                            file: file.into(),
+                            line: None,
+                            message,
+                        });
                     }
                 }
                 Err(e) => push_yaml_error(e),

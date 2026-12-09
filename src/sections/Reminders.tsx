@@ -6,6 +6,7 @@ import { ConfirmModal } from "../components/dialogs";
 import { DeleteRowButton, EditFormButtons } from "../components/rowForms";
 import type { DayReminder, RemindersOverview, ScheduleBlock } from "../types";
 import { pressable } from "../lib/a11y";
+import FocusRotation from "../components/FocusRotation";
 
 type SubTab = "focus" | "reminders" | "schedule";
 
@@ -38,6 +39,8 @@ const DAY_TYPE_LABELS: Record<string, string> = {
 const EMPTY: RemindersOverview = {
   focus: null,
   rotation: "cycle",
+  every: null,
+  from: null,
   phrases: [],
   reminders: [],
   blocks: [],
@@ -152,6 +155,8 @@ export default function Reminders() {
         <FocusTab
           phrases={data.phrases}
           rotation={data.rotation}
+          every={data.every}
+          from={data.from}
           current={data.focus}
           onWrite={afterWrite}
         />
@@ -277,11 +282,15 @@ function RowListEditor<T>({
 function FocusTab({
   phrases,
   rotation,
+  every,
+  from,
   current,
   onWrite,
 }: {
   phrases: string[];
   rotation: string;
+  every: string | null;
+  from: string | null;
   current: string | null;
   onWrite: () => Promise<void>;
 }) {
@@ -291,10 +300,18 @@ function FocusTab({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-xs text-content-muted">
-        One phrase per ISO week, in file order ({rotation} rotation). The
-        week's phrase is pinned once assigned, so editing the list never
-        changes the phrase mid-week.
+        One phrase per week, in file order, unless the rotation below says
+        otherwise. In order with one week per phrase, the week's phrase is
+        pinned once assigned, so editing the list never changes it
+        mid-week; the other rotations are worked out from the date.
       </p>
+      <FocusRotation
+        key={`${rotation}-${every}-${from}`}
+        rotation={rotation}
+        every={every}
+        from={from}
+        onSaved={onWrite}
+      />
       <form
         className="flex gap-2"
         onSubmit={(e) => {

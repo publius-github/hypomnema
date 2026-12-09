@@ -4,15 +4,85 @@ use chrono::{Datelike, NaiveDate, Weekday};
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use crate::config_files::{load_yaml, ConfigError};
+use crate::config_files::{load_yaml, parse_every, parse_from, periods_since, ConfigError};
 use crate::error::Result;
 
 #[derive(Debug, Default, Deserialize)]
 pub(crate) struct WeeklyFocusFile {
+    /// "cycle" (default) or "week_of_month"
     #[serde(default)]
     pub(crate) rotation: Option<String>,
+    /// cycle only: each phrase lasts this long, "2w" or "3m"
+    #[serde(default)]
+    pub(crate) every: Option<String>,
+    /// cycle with `every`: the week / month the count starts from
+    #[serde(default)]
+    pub(crate) from: Option<String>,
     #[serde(default)]
     pub(crate) phrases: Vec<String>,
+}
+
+/// What is wrong with the file's rotation keys, one line each.
+pub(crate) fn focus_problems(file: &WeeklyFocusFile) -> Vec<String> {
+    let mut out = Vec::new();
+    match file.rotation.as_deref() {
+        None | Some("cycle") | Some("week_of_month") => {}
+        Some(other) => out.push(format!(
+            "unsupported rotation '{other}', expected cycle or week_of_month"
+        )),
+    }
+    if let Some(e) = &file.every {
+        if let Err(m) = parse_every(e) {
+            out.push(m);
+        }
+    }
+    if let Err(m) = parse_from(file.from.as_deref()) {
+        out.push(m);
+    }
+    out
+}
+
+/// The 1-based week of its month an ISO week falls in, by its Thursday
+/// (the day ISO uses to say which year a week belongs to), so a month
+/// has 4 or 5 whole weeks and none is split.
+fn week_of_month(date: NaiveDate) -> usize {
+    let thursday = date - chrono::Duration::days(i64::from(date.weekday().num_days_from_monday()))
+        + chrono::Duration::days(3);
+    ((thursday.day0() / 7) + 1) as usize
+}
+
+/// The phrase for the week `date` is in. A plain cycle is pinned per
+/// ISO week in the database (`focus_for_week`); the other modes are
+/// worked out from the date alone, so the same week reads the same on
+/// every device: `week_of_month` gives the 1st week the 1st phrase, the
+/// 2nd the 2nd, and so on (past the last phrase it wraps); a cycle with
+/// `every` moves to the next phrase every 2 weeks / 3 months from
+/// `from`.
+fn focus_phrase(
+    conn: &Connection,
+    file: &WeeklyFocusFile,
+    date: NaiveDate,
+) -> Result<Option<String>> {
+    let n = file.phrases.len();
+    if n == 0 {
+        return Ok(None);
+    }
+    let index = if file.rotation.as_deref() == Some("week_of_month") {
+        Some((week_of_month(date) - 1) % n)
+    } else {
+        let step = file.every.as_deref().and_then(|e| parse_every(e).ok());
+        match step {
+            Some(step) if step.count() > 1 => {
+                let from = parse_from(file.from.as_deref()).ok().flatten();
+                Some(periods_since(step, from, date).div_euclid(step.count()).rem_euclid(n as i64) as usize)
+            }
+            _ => {
+                let week = date.iso_week();
+                focus_for_week(conn, week.year(), week.week(), n)?
+            }
+        }
+    };
+    Ok(index.map(|i| file.phrases[i].clone()))
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -156,8 +226,11 @@ fn focus_for_week(
 #[ts(export, export_to = "../../src/bindings/")]
 pub struct RemindersOverview {
     pub focus: Option<String>,
-    /// Rotation mode from weekly-focus.yml; only "cycle" is supported.
+    /// Rotation mode from weekly-focus.yml: "cycle" or "week_of_month".
     pub rotation: String,
+    /// cycle: each phrase lasts this long ("2w", "3m"); None = one week
+    pub every: Option<String>,
+    pub from: Option<String>,
     pub phrases: Vec<String>,
     pub reminders: Vec<DayReminder>,
     pub blocks: Vec<ScheduleBlock>,
@@ -181,9 +254,12 @@ pub fn overview(
     let schedule_file = load_yaml::<DayScheduleFile>(config_dir, "day-schedule.yml", &mut errors)
         .unwrap_or_default();
 
-    let week = today.iso_week();
-    let focus = focus_for_week(conn, week.year(), week.week(), focus_file.phrases.len())?
-        .map(|index| focus_file.phrases[index].clone());
+    errors.extend(focus_problems(&focus_file).into_iter().map(|message| ConfigError {
+        file: "weekly-focus.yml".into(),
+        line: None,
+        message,
+    }));
+    let focus = focus_phrase(conn, &focus_file, today)?;
     let today_reminders = reminders_file
         .reminders
         .iter()
@@ -194,6 +270,8 @@ pub fn overview(
     Ok(RemindersOverview {
         focus,
         rotation: focus_file.rotation.unwrap_or_else(|| "cycle".into()),
+        every: focus_file.every,
+        from: focus_file.from,
         phrases: focus_file.phrases,
         reminders: reminders_file.reminders,
         blocks: normalized_blocks(schedule_file),
@@ -218,15 +296,11 @@ pub fn dashboard_context(
     let schedule_file = load_yaml::<DayScheduleFile>(config_dir, "day-schedule.yml", &mut errors)
         .unwrap_or_default();
 
-    if let Some(rotation) = &focus_file.rotation {
-        if rotation != "cycle" {
-            errors.push(ConfigError {
-                file: "weekly-focus.yml".into(),
-                line: None,
-                message: format!("unsupported rotation '{rotation}', only 'cycle' is supported"),
-            });
-        }
-    }
+    errors.extend(focus_problems(&focus_file).into_iter().map(|message| ConfigError {
+        file: "weekly-focus.yml".into(),
+        line: None,
+        message,
+    }));
 
     let mut focus = None;
     let mut days = Vec::new();
@@ -235,9 +309,7 @@ pub fn dashboard_context(
             continue;
         };
         if i == 0 {
-            let week = date.iso_week();
-            focus = focus_for_week(conn, week.year(), week.week(), focus_file.phrases.len())?
-                .map(|index| focus_file.phrases[index].clone());
+            focus = focus_phrase(conn, &focus_file, date)?;
         }
         days.push(DayContext {
             date: date_str.clone(),
@@ -427,6 +499,91 @@ mod tests {
         fs::write(dir.join("weekly-focus.yml"), "phrases:\n  - \"A\"\n").unwrap();
         let ctx = dashboard_context(&conn, &dir, &["2026-08-31".to_string()]).unwrap();
         assert_eq!(ctx.focus.as_deref(), Some("A"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn focus_on(conn: &Connection, dir: &PathBuf, date: &str) -> Option<String> {
+        dashboard_context(conn, dir, &[date.to_string()]).unwrap().focus
+    }
+
+    #[test]
+    fn week_of_month_gives_each_week_of_a_month_its_own_phrase() {
+        let (conn, dir) = setup("wom");
+        fs::write(
+            dir.join("weekly-focus.yml"),
+            "rotation: week_of_month\nphrases:\n  - \"W1\"\n  - \"W2\"\n  - \"W3\"\n  - \"W4\"\n",
+        )
+        .unwrap();
+        // December 2026: Thursdays are the 3rd, 10th, 17th, 24th, 31st
+        assert_eq!(focus_on(&conn, &dir, "2026-11-30").as_deref(), Some("W1")); // week of Thu Dec 3
+        assert_eq!(focus_on(&conn, &dir, "2026-12-06").as_deref(), Some("W1"));
+        assert_eq!(focus_on(&conn, &dir, "2026-12-07").as_deref(), Some("W2"));
+        assert_eq!(focus_on(&conn, &dir, "2026-12-14").as_deref(), Some("W3"));
+        assert_eq!(focus_on(&conn, &dir, "2026-12-21").as_deref(), Some("W4"));
+        // a 5th week wraps to the first phrase
+        assert_eq!(focus_on(&conn, &dir, "2026-12-28").as_deref(), Some("W1"));
+        // January 2027 starts again with its own first week (Thu Jan 7 is the 1st... Jan 7 = 2nd? Thu Jan 7)
+        assert_eq!(focus_on(&conn, &dir, "2027-01-04").as_deref(), Some("W1"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_cycle_with_every_holds_each_phrase_for_n_weeks_or_months() {
+        let (conn, dir) = setup("every");
+        fs::write(
+            dir.join("weekly-focus.yml"),
+            "every: 2w\nfrom: 2026-12-07\nphrases:\n  - \"A\"\n  - \"B\"\n",
+        )
+        .unwrap();
+        assert_eq!(focus_on(&conn, &dir, "2026-12-07").as_deref(), Some("A"));
+        assert_eq!(focus_on(&conn, &dir, "2026-12-20").as_deref(), Some("A"));
+        assert_eq!(focus_on(&conn, &dir, "2026-12-21").as_deref(), Some("B"));
+        assert_eq!(focus_on(&conn, &dir, "2027-01-04").as_deref(), Some("A"));
+        assert_eq!(focus_on(&conn, &dir, "2026-11-30").as_deref(), Some("B")); // before the anchor
+        fs::write(
+            dir.join("weekly-focus.yml"),
+            "every: 3m\nfrom: 2026-10-15\nphrases:\n  - \"A\"\n  - \"B\"\n",
+        )
+        .unwrap();
+        assert_eq!(focus_on(&conn, &dir, "2026-12-31").as_deref(), Some("A"));
+        assert_eq!(focus_on(&conn, &dir, "2027-01-01").as_deref(), Some("B"));
+        assert_eq!(focus_on(&conn, &dir, "2027-03-31").as_deref(), Some("B"));
+        assert_eq!(focus_on(&conn, &dir, "2027-04-01").as_deref(), Some("A"));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn bad_rotation_keys_are_reported() {
+        let (conn, dir) = setup("badkeys");
+        fs::write(
+            dir.join("weekly-focus.yml"),
+            "rotation: cycle\nevery: 2x\nfrom: soon\nphrases:\n  - \"A\"\n",
+        )
+        .unwrap();
+        let ctx = dashboard_context(&conn, &dir, &["2026-12-07".to_string()]).unwrap();
+        assert_eq!(ctx.errors.len(), 2);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn setting_the_rotation_keeps_phrases_and_comments() {
+        let (_conn, dir) = setup("setopts");
+        fs::write(
+            dir.join("weekly-focus.yml"),
+            "# my focus\nrotation: cycle\nphrases:\n  - \"A\" # keep\n  - \"B\"\n",
+        )
+        .unwrap();
+        crate::config_files::set_focus_options(&dir, "cycle", Some("2w".into()), Some("2026-12-07".into())).unwrap();
+        let raw = fs::read_to_string(dir.join("weekly-focus.yml")).unwrap();
+        assert_eq!(
+            raw,
+            "# my focus\nrotation: cycle\nevery: 2w\nfrom: 2026-12-07\nphrases:\n  - \"A\" # keep\n  - \"B\"\n"
+        );
+        crate::config_files::set_focus_options(&dir, "week_of_month", Some("2w".into()), None).unwrap();
+        let raw = fs::read_to_string(dir.join("weekly-focus.yml")).unwrap();
+        assert!(raw.contains("rotation: week_of_month") && !raw.contains("every"));
+        assert!(crate::config_files::set_focus_options(&dir, "random", None, None).is_err());
+        assert!(crate::config_files::set_focus_options(&dir, "cycle", Some("zz".into()), None).is_err());
         let _ = fs::remove_dir_all(&dir);
     }
 }

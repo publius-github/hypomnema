@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import type { RemindersOverview } from "../types";
+import FocusRotation from "../components/FocusRotation";
 
 const DAY_TYPES = [
   "workday",
@@ -79,8 +80,16 @@ export default function MobileReminders() {
       <section className="flex flex-col gap-2">
         <h2 className="font-semibold">Focus phrases</h2>
         <p className="text-xs text-content-muted">
-          One per week, in order, cycling.
+          One per week, in order, cycling, unless set below.
         </p>
+        <FocusRotation
+          key={`${overview.rotation}-${overview.every}-${overview.from}`}
+          rotation={overview.rotation}
+          every={overview.every}
+          from={overview.from}
+          onSaved={load}
+          size="touch"
+        />
         <ul>
           {overview.phrases.map((text, index) => (
             <li
