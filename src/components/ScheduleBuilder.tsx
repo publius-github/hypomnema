@@ -500,12 +500,17 @@ export function EveryControl({
   unit,
   size = "normal",
   label = "Only every",
+  from,
 }: {
   value: Every;
   onChange: (value: Every) => void;
   unit?: EveryUnit;
   size?: "normal" | "touch";
   label?: string;
+  /** the start day shown at every count, under this label (the focus
+   *  rotation's "starting"); left out, it shows past 1 only, as a rule's
+   *  thinning needs it */
+  from?: string;
 }) {
   const touch = size === "touch";
   const field = touch ? "px-3 py-2 text-sm" : "";
@@ -537,9 +542,9 @@ export function EveryControl({
           <option value="m">{value.n === 1 ? "month" : "months"}</option>
         </select>
       )}
-      {value.n > 1 && (
+      {(from !== undefined || value.n > 1) && (
         <label className="flex items-center gap-1">
-          counting from
+          {from ?? "counting from"}
           <input
             className={`input w-40 ${field}`}
             type="date"

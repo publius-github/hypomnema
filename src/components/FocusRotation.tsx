@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
-import { everyFields, parseEvery, type Every } from "../lib/every";
+import { parseEvery, type Every } from "../lib/every";
+import { todayISO } from "../lib/tasks";
 import { EveryControl } from "./ScheduleBuilder";
 
 /** By the week of the month: one phrase for each week, 5 at most
@@ -49,7 +50,12 @@ export default function FocusRotation({
     setMode(nextMode);
     setStep(nextStep);
     try {
-      const fields = nextMode === "cycle" ? everyFields(nextStep) : {};
+      // in order, the step and its start day always go together: one week
+      // each from a chosen Monday is as much a choice as two weeks each
+      const fields =
+        nextMode === "cycle"
+          ? { every: `${nextStep.n}${nextStep.unit}`, from: nextStep.from || todayISO() }
+          : {};
       await invoke("focus_options_set", {
         rotation: nextMode,
         every: fields.every ?? null,
@@ -82,13 +88,14 @@ export default function FocusRotation({
             onChange={(next) => void save(mode, next)}
             size={size}
             label="Each phrase lasts"
+            from="starting"
           />
-          {step.n > 1 && (
-            <p className={hint}>
-              The list&apos;s first phrase starts on that day, then each next one
-              in turn; move a phrase up or down to change what comes when.
-            </p>
-          )}
+          <p className={hint}>
+            The list&apos;s first phrase starts with the{" "}
+            {step.unit === "w" ? "week (from its Monday)" : "month"} of that day, then
+            each next one in turn; move a phrase up or down to change what comes
+            when.
+          </p>
         </>
       ) : (
         <p className={hint}>

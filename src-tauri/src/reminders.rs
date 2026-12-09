@@ -79,9 +79,16 @@ fn focus_phrase(
         Some(week_of_month(date) - 1).filter(|&i| i < n)
     } else {
         let step = file.every.as_deref().and_then(|e| parse_every(e).ok());
+        let from = parse_from(file.from.as_deref()).ok().flatten();
         match step {
-            Some(step) if step.count() > 1 => {
-                let from = parse_from(file.from.as_deref()).ok().flatten();
+            // worked out from the date: a step longer than a week, or any
+            // step with a start day (one week each from a chosen Monday too);
+            // only a bare one-week cycle is pinned week by week
+            Some(step)
+                if step.count() > 1
+                    || from.is_some()
+                    || matches!(step, crate::config_files::EveryStep::Months(_)) =>
+            {
                 Some(
                     periods_since(step, from, date)
                         .div_euclid(step.count())
@@ -656,6 +663,17 @@ mod tests {
         assert_eq!(focus_on(&conn, &dir, "2027-01-01").as_deref(), Some("B"));
         assert_eq!(focus_on(&conn, &dir, "2027-03-31").as_deref(), Some("B"));
         assert_eq!(focus_on(&conn, &dir, "2027-04-01").as_deref(), Some("A"));
+        // one week each from a chosen day: the first phrase from that day's Monday
+        fs::write(
+            dir.join("weekly-focus.yml"),
+            "every: 1w\nfrom: 2026-12-09\nphrases:\n  - \"A\"\n  - \"B\"\n  - \"C\"\n",
+        )
+        .unwrap();
+        assert_eq!(focus_on(&conn, &dir, "2026-12-07").as_deref(), Some("A"));
+        assert_eq!(focus_on(&conn, &dir, "2026-12-13").as_deref(), Some("A"));
+        assert_eq!(focus_on(&conn, &dir, "2026-12-14").as_deref(), Some("B"));
+        assert_eq!(focus_on(&conn, &dir, "2026-12-21").as_deref(), Some("C"));
+        assert_eq!(focus_on(&conn, &dir, "2026-12-06").as_deref(), Some("C")); // the week before
         let _ = fs::remove_dir_all(&dir);
     }
 

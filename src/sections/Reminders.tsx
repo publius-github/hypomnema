@@ -278,10 +278,9 @@ function FocusTab({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-xs text-content-muted">
-        One phrase per week, in list order, unless the rotation below says
-        otherwise. In order with one week per phrase, the week's phrase is
-        pinned once assigned, so editing the list never changes it
-        mid-week; the other rotations are worked out from the date.
+        The week's phrase, picked by the rotation below: in list order from
+        a start day, each lasting the weeks or months set there, or one for
+        each week of the month.
       </p>
       <FocusRotation
         rotation={rotation}
