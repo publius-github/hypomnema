@@ -2,6 +2,13 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.30 - 2026-12-09
+
+- Schedules look and work the same everywhere (recurring rules and day reminders, desktop and phone). They read as one sentence: *Repeat weekly, every 2 weeks*, the weekdays as seven chips (*Weekdays*, *Weekend* and *Every day* only set the chips), monthly on a date or on the 1st/2nd/3rd/4th/last weekday, and *counting from* a date when it skips weeks or months. Under it the app says what you set in words and the next three days it falls on, so a wrong choice shows before you save. Cron sits behind *Advanced*.
+- Day reminders can fall on any days you pick (only Wednesdays, Tuesday and Thursday), on a weekday of the month, or every 2nd week. Existing reminders keep working; opening one shows its days as chips, and saving it stores the new form (`schedule:` in `day-reminders.yml`).
+- Recurring rules in the list say when they fire in words (*Weekly on Mon, Wed*) instead of the cron; the cron is in the tooltip.
+- *Weekly focus* is called *Focus* now, since a phrase can last a week, several weeks, a month or follow the week of the month. The file stays `weekly-focus.yml`.
+
 ## 0.154.29 - 2026-12-09
 
 - Reminders: the *Weekly focus* tab has a rotation setting. A phrase can last N weeks or N months counted from a date, or the focus can follow the week of the month: the 1st week of every month shows the 1st phrase, the 2nd week the 2nd, and so on. The phone has the same setting. In `weekly-focus.yml`: `every: 2w` / `3m`, `from: YYYY-MM-DD`, `rotation: week_of_month`. The default (one phrase per week, in order) is unchanged.
