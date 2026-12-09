@@ -157,7 +157,13 @@ html[data-compact] .water-tools .btn-ghost { border-color: var(--hy-line); }
    at the bar, as on the app's screens), no empty error line taking a gap */
 html[data-compact] .page { padding-top: 0; }
 #error:empty { display: none; }
-html[data-compact] #presets, html[data-compact] #charts { padding-top: 1rem; }
+html[data-compact] #charts { padding-top: 1rem; }
+/* the Library on the phone as on the desktop keeps still and scrolls its list: the search at
+   the top, the add row at the bottom, the rows between them */
+html[data-compact] body[data-section="presets"] .page { padding-bottom: 0; }
+.library-phone { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.library-phone > .hk-list { flex: 1; min-height: 0; overflow-y: auto; }
+.library-phone > .hk-add-bar { position: static; }
 /* the Dashboard ends on its add row, held at the bottom */
 html[data-compact] body[data-section="dashboard"] .page { padding-bottom: 0; }
 /* water: glasses a thumb hits, across the card */

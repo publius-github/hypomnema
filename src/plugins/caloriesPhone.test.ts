@@ -114,4 +114,31 @@ describe("Calories on the phone", () => {
     await tick();
     expect(byText("#settings .hk-row", "Set a goal")).toBeTruthy();
   });
+
+  it("opens the Library's rows on editors, and asks before throwing changes away", async () => {
+    navListeners.forEach((fn) => fn("presets"));
+    await vi.waitFor(() => expect($(".library-phone")).not.toBeNull());
+    const search = $<HTMLInputElement>(".library-phone .hk-add-field")!;
+    search.value = "oats";
+    search.dispatchEvent(new Event("input"));
+    byText(".library-phone .hk-list-row", "Oats")!.click();
+    expect($(".hk-screen-label")?.textContent).toBe("Food");
+    expect(byText(".hk-screen .hk-row", "Calories")?.textContent).toContain("kcal");
+    $<HTMLButtonElement>(".hk-back")!.click();
+    expect($(".hk-screen")).toBeNull();
+
+    $<HTMLButtonElement>(".library-phone .hk-add-button")!.click();
+    byText(".hk-sheet .hk-row", "Set or dish")!.click();
+    expect($(".hk-screen-label")?.textContent).toBe("New set or dish");
+    byText(".hk-screen .hk-row", "A dish")!.click();
+    expect(byText(".hk-screen .hk-row", "Whole dish weighs")).toBeTruthy();
+    $<HTMLButtonElement>(".hk-back")!.click();
+    expect($(".hk-sheet")?.getAttribute("aria-label")).toBe("Throw away your changes?");
+    byText(".hk-sheet .hk-row", "Keep editing")!.click();
+    expect($(".hk-screen")).not.toBeNull();
+    steps.pop()!();
+    byText(".hk-sheet .hk-row", "Discard")!.click();
+    expect($(".hk-screen")).toBeNull();
+    expect(steps).toHaveLength(0);
+  });
 });

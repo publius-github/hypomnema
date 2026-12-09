@@ -369,8 +369,240 @@
     return box;
   }
 
+
+  // ---- the phone ---------------------------------------------------------------------------
+  // The app's phone screens (hyKit): the search at the top, the list as plain rows under
+  // captions (Built-in dishes and Foods fold under theirs), the Day's add row at the bottom.
+  // A row opens its editor on a screen of its own, as the app's settings: one row a value,
+  // a tap opens a sheet; Duplicate, Hide and Delete are at the editor's foot.
+  const K = () => window.hyKit;
+  const textParse = (t) => (String(t).trim() ? String(t).trim() : undefined);
+
+  const presetInfo = (p) => {
+    const t = CalUI.totals(p);
+    const tags = (p.tags || []).map((x) => `#${x}`).join(" ");
+    const figures = CalUI.kindOf(p) === "recipe" ? `${Math.round((t.kcal / p.cooked) * 100)} kcal / 100 g` : `${Math.round(t.kcal)} kcal`;
+    return [tags, figures, CalUI.contents(p)].filter(Boolean).join(" · ");
+  };
+  const foodInfo = (f) => `${Math.round(f.kcal)} kcal · protein ${f.p} · fat ${f.f} · carbs ${f.c}${f.serving ? ` · portion ${f.serving} g` : ""}`;
+  const presetRowPhone = (p) => K().listRow({ title: p.name, sub: presetInfo(p), onClick: () => openPresetPhone(JSON.parse(JSON.stringify(p))) });
+  const foodRowPhone = (f) => K().listRow({ title: f.name, sub: foodInfo(f), onClick: () => openFoodPhone({ ...f }) });
+
+  function rowsPhone() {
+    const k = K();
+    const q = P.query.trim().toLowerCase();
+    if (q) {
+      const words = q.split(/\s+/);
+      const hit = (name, tags) => CalUI.matches(words, name, tags);
+      const presets = S.presets.filter((p) => hit(p.name, p.tags)).sort((a, b) => (a.builtIn ? 1 : 0) - (b.builtIn ? 1 : 0) || byUse(a, b));
+      const foods = S.foods.filter((f) => hit(f.name)).sort((a, b) => (CalUI.ownFood(a) ? 0 : 1) - (CalUI.ownFood(b) ? 0 : 1) || byUse(a, b));
+      if (!presets.length && !foods.length) return [k.section({ footer: "Nothing found." }, k.actionRow({ label: `Create food “${P.query.trim()}”`, onClick: () => openFoodPhone(emptyFood(P.query.trim())) }))];
+      return [k.section({ title: "Found", aside: String(presets.length + foods.length) }, ...presets.map(presetRowPhone), ...foods.slice(0, 60).map(foodRowPhone))];
+    }
+    const mine = S.presets.filter((p) => !p.builtIn).sort(byUse);
+    const myFoods = S.foods.filter(CalUI.ownFood).sort(byUse);
+    const built = S.presets.filter((p) => p.builtIn).sort((a, b) => a.name.localeCompare(b.name));
+    const hiddenDishes = S.ownPresets.filter((o) => o.deleted).length;
+    const hiddenFoods = S.ownFoods.filter((o) => o.deleted).length;
+    const restore = (n, fn) => (n ? k.actionRow({ label: "Show the hidden ones again", hint: `${n} hidden`, trailing: null, onClick: CalUI.safe(async () => { await fn(); paint(); }) }) : null);
+    const fold = (title, n, open, toggle, rows) => k.section({ title: `${open ? "▾" : "▸"} ${title}`, aside: String(n), onTitle: toggle }, ...(open ? rows() : []));
+    return [
+      mine.length || myFoods.length
+        ? k.section({ title: "Yours", aside: String(mine.length + myFoods.length) }, ...mine.map(presetRowPhone), ...myFoods.map(foodRowPhone))
+        : k.section({ title: "Yours", footer: "Your sets and dishes go here. The quickest way to make a set: log a meal once, then tap its name in the diary and Save as set." }),
+      fold("Built-in dishes", built.length, P.openBuilt, () => { P.openBuilt = !P.openBuilt; paint(); }, () => [...built.map(presetRowPhone), restore(hiddenDishes, S.restorePresets)]),
+      fold("Foods", S.foods.length, P.openFoods, () => { P.openFoods = !P.openFoods; paint(); }, () => [...S.foods.slice().sort((a, b) => a.name.localeCompare(b.name)).map(foodRowPhone), restore(hiddenFoods, S.restoreFoods)]),
+    ];
+  }
+
+  /** Throw away the changes? A sheet; `proceed` closes the editor. */
+  const confirmLeave = (proceed) => K().sheet({ title: "Throw away your changes?" }, (close) => [
+    K().actionRow({ label: "Discard", danger: true, trailing: null, onClick: () => { close(); proceed(); } }),
+    K().actionRow({ label: "Keep editing", trailing: null, onClick: close }),
+  ]);
+
+  /** The JSON way in, on the phone: the format, a template to put in the field, the field, Add. */
+  function jsonScreen({ label, samples, help, add }) {
+    const k = K();
+    const field = k.textarea({ rows: "12", spellcheck: "false", placeholder: "Paste the JSON here", "aria-label": "JSON" });
+    k.screen({ label }, (close) => [
+      k.section({ footer: help }, ...samples.map(([title, text]) => k.actionRow({ label: `Put in: ${title}`, hint: "An example with made-up values, to change", trailing: null, onClick: () => { field.value = text; field.focus(); } }))),
+      k.section({ title: "JSON" }, k.block(field)),
+      k.primary({ label: "Add", onClick: CalUI.safe(async () => { await add(field.value); close(); }) }),
+    ]);
+  }
+
+  /** A food's editor: its name, per 100 g, the extras, the usual portion; Save, then Hide or Delete. */
+  function openFoodPhone(f, after) {
+    const k = K();
+    const isNew = !f.key;
+    const builtIn = !isNew && window.CalSeed.foods.some((r) => r[0] === f.key);
+    const mine = !isNew && CalUI.ownFood(f);
+    const start = JSON.stringify(f);
+    let saved = false;
+    const finish = (food) => { saved = true; scr.close(); if (after) after(food); else paint(); };
+    const num = (key, label, unit, opts = {}) => k.numberRow({
+      label, value: f[key] === "" || f[key] === undefined ? null : f[key], min: 0, max: opts.max || 1000, decimals: 1, optional: !!opts.optional,
+      format: (n) => `${Cal.r1(n)} ${unit}`, onChange: (v) => { f[key] = v === null ? "" : v; scr.paint(); },
+    });
+    const scr = k.screen({
+      label: isNew ? "New food" : "Food",
+      onClose: () => { if (!saved && after) after(null); },
+      leave: (proceed) => (JSON.stringify(f) === start ? true : (confirmLeave(proceed), false)),
+    }, (close) => [
+      k.section({}, k.inputRow({ label: "Name", value: f.name, display: f.name || "Not set", parse: textParse, onChange: (v) => { f.name = v; scr.paint(); } })),
+      k.section({ title: "Per 100 g" }, num("kcal", "Calories", "kcal", { max: 1000 }), num("p", "Protein", "g", { max: 100 }), num("f", "Fat", "g", { max: 100 }), num("c", "Carbs", "g", { max: 100 })),
+      k.section({ title: "Also" }, num("fiber", "Fiber", "g", { max: 100, optional: true }), num("sugar", "Sugar", "g", { max: 100, optional: true }), num("salt", "Salt", "g", { max: 100, optional: true })),
+      k.section({ title: "Portion" }, num("serving", "Usual portion", "g", { max: 5000, optional: true })),
+      k.primary({
+        label: "Save", disabled: !f.name.trim() || ![f.kcal, f.p, f.f, f.c].every((n) => n !== "" && n >= 0),
+        onClick: CalUI.safe(async () => {
+          const food = { key: f.key, name: f.name.trim(), kcal: f.kcal, p: f.p, f: f.f, c: f.c };
+          for (const key of ["fiber", "sugar", "salt"]) food[key] = Number(f[key]) > 0 ? f[key] : 0;
+          if (Number(f.serving) > 0) food.serving = f.serving;
+          await S.saveFood(food);
+          finish(food);
+        }),
+      }),
+      isNew ? k.section({}, k.actionRow({ label: "Paste JSON instead", hint: "One food or a list, a whole dish by its totals", onClick: () => { saved = true; close(); jsonScreen({
+        label: "Foods as JSON", samples: [["Template", SAMPLE]], help: FORMAT_HELP,
+        add: async (text) => {
+          const foods = Cal.foodsFromJson(text);
+          for (const food of foods) await S.saveFood(food);
+          CalUI.toast(foods.length === 1 ? `Added ${foods[0].name}` : `Added ${foods.length} foods`);
+          if (after) after(foods[foods.length - 1]); else paint();
+        },
+      }); } }))
+        : k.section({}, k.actionRow({ label: builtIn ? "Hide" : "Delete", danger: true, trailing: null, onClick: CalUI.safe(async () => {
+          const backup = { ...JSON.parse(start) };
+          await S.deleteFood(f.key);
+          finish(null);
+          CalUI.toast(`${builtIn ? "Hid" : "Deleted"} ${backup.name}`, "Undo", async () => { if (builtIn && !mine) await S.restoreFood(backup.key); else await S.saveFood(backup); paint(); });
+        }) })),
+    ]);
+  }
+
+  /** The tags of a set or dish in a sheet: each to take off, a field to add one, the recent ones offered. */
+  function tagsSheet(p, done) {
+    const k = K();
+    const has = (t) => p.tags.some((x) => x.toLowerCase() === t.toLowerCase());
+    k.sheet({ title: "Tags" }, (close) => [
+      ...p.tags.map((t, i) => k.actionRow({ label: t, hint: "Tap to take it off", trailing: "✕", onClick: () => { p.tags.splice(i, 1); close(); done(); } })),
+      ...(S.settings.recentTags || []).filter((t) => !has(t)).map((t) => k.actionRow({ label: `+ ${t}`, hint: "Used lately", trailing: null, onClick: () => { p.tags.push(t); close(); done(); } })),
+      k.inputForm({ label: "New tag", initial: "", placeholder: "New tag", action: "Add", parse: (t) => { const v = String(t).trim().replace(/,/g, ""); return v && v.length <= 24 && !has(v) ? v : undefined; }, onSet: (v) => { p.tags.push(v); close(); done(); } }),
+    ]);
+  }
+
+  /** A set's or dish's editor: name, meal, tags, a dish's weight and portions, its foods with
+   *  their grams, Save; then Duplicate (Copy to yours) and Delete (Hide). */
+  function openPresetPhone(p) {
+    const k = K();
+    startEdit(p);
+    const isNew = p.isNew || !p.key;
+    const start = P.snapshot;
+    let saved = false;
+    const isDish = () => p.cooked !== null && p.cooked !== undefined;
+    const close = () => { saved = true; P.editing = null; scr.close(); paint(); };
+    const addItem = () => {
+      const pick = (x) => {
+        if (x.kind === "food") p.items.push({ food: x.food.key, g: x.food.serving || 100 });
+        else p.items.push({ inline: CalUI.asFood(x.preset), g: Cal.portionGrams(x.preset.cooked, x.preset.portions) || 100 });
+        found.close();
+        scr.paint();
+      };
+      const search = CalUI.foodSearch(pick, {
+        phone: true, usage, placeholder: "Search a food or one of your dishes", presets: true, skip: p.key,
+        describe: (x) => (x.kind === "food" ? CalUI.describe(x) : `${Math.round(CalUI.asFood(x.preset).kcal)} kcal / 100 g · a dish: its numbers are copied in`),
+        onCreate: (q) => { found.close(); openFoodPhone(emptyFood(q), (food) => { if (food) { p.items.push({ food: food.key, g: food.serving || 100 }); } scr.paint(); }); },
+      });
+      const found = k.screen({ label: "Add to it" }, () => [h("div", { class: "hk-search" }, search.input), search.list]);
+      setTimeout(() => search.input.focus(), 0);
+    };
+    const totals = () => {
+      const t = CalUI.totals(p);
+      const per = isDish() && Number(p.cooked) > 0 ? ` · ${Math.round((t.kcal / p.cooked) * 100)} kcal per 100 g` : "";
+      return `${Math.round(t.kcal)} kcal · protein ${Math.round(t.p)} · fat ${Math.round(t.f)} · carbs ${Math.round(t.c)} g${per}`;
+    };
+    const ok = () => p.name.trim() && p.items.length && p.items.every((it) => it.g > 0) && (!isDish() || Number(p.cooked) > 0);
+    const scr = k.screen({
+      label: isNew ? "New set or dish" : isDish() ? "Dish" : "Set",
+      onClose: () => { if (!saved) P.editing = null; },
+      leave: (proceed) => (JSON.stringify(p) === start ? true : (confirmLeave(proceed), false)),
+    }, () => [
+      k.section({},
+        k.inputRow({ label: "Name", value: p.name, display: p.name || "Not set", parse: textParse, onChange: (v) => { p.name = v; scr.paint(); } }),
+        k.choiceRow({ label: "Meal", value: p.meal || "", options: [{ value: "", label: "Any meal" }, ...Cal.MEALS.map(([value, label]) => ({ value, label }))], onChange: (v) => { p.meal = v; scr.paint(); } }),
+        k.valueRow({ label: "Tags", value: p.tags.length ? p.tags.join(", ") : "None", onClick: () => tagsSheet(p, scr.paint) })),
+      k.section({ footer: isDish() ? "You log the grams you ate of the whole; the calories are counted per 100 g of what it weighs finished." : "Logged as it is, all of it at once." },
+        k.switchRow({ label: "A dish", hint: "Not a fixed set: I log the grams I ate", checked: isDish(), onChange: (v) => { p.cooked = v ? "" : null; scr.paint(); } }),
+        isDish() ? k.numberRow({ label: "Whole dish weighs", value: Number(p.cooked) > 0 ? Number(p.cooked) : null, min: 1, max: 100000, format: (n) => `${n} g`, onChange: (v) => { p.cooked = v; scr.paint(); } }) : null,
+        isDish() ? k.numberRow({ label: "Portions it makes", hint: "Logging then says what one weighs", value: Number(p.portions) > 0 ? Number(p.portions) : null, min: 1, max: 100, optional: true, format: (n) => String(n), onChange: (v) => { p.portions = v === null ? "" : v; scr.paint(); } }) : null),
+      k.section({ title: isDish() ? "Ingredients" : "Foods", footer: p.items.length ? totals() : "Nothing in it yet." },
+        ...p.items.map((it, i) => {
+          const food = CalUI.foodOf(it);
+          const name = food ? food.name : "(removed food)";
+          return k.valueRow({
+            label: name, hint: food ? `${Math.round((food.kcal * (Number(it.g) || 0)) / 100)} kcal` : null, value: `${Cal.r1(Number(it.g) || 0)} g`,
+            onClick: () => k.askNumber({
+              title: name, hint: isDish() ? "Raw grams" : "Grams", value: it.g, min: 0.1, max: 100000, decimals: 1,
+              rows: (closeSheet) => k.section({}, k.actionRow({ label: "Remove", danger: true, trailing: null, onClick: () => { closeSheet(); p.items.splice(i, 1); scr.paint(); } })),
+              onSet: (v) => { it.g = v; scr.paint(); },
+            }),
+          });
+        }),
+        k.actionRow({ label: "Add a food or a dish", onClick: addItem })),
+      k.primary({
+        label: "Save", disabled: !ok(),
+        onClick: CalUI.safe(async () => {
+          const tags = p.tags || [];
+          await S.savePreset({ key: p.key, name: p.name.trim(), meal: p.meal || "", cooked: isDish() ? Number(p.cooked) : null, items: p.items.map((it) => ({ ...(it.inline ? { inline: it.inline } : { food: it.food }), g: it.g })), ...(isDish() && Number(p.portions) > 0 ? { portions: Number(p.portions) } : {}), ...(tags.length ? { tags } : {}) });
+          if (tags.length) {
+            S.settings.recentTags = [...tags, ...(S.settings.recentTags || []).filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase()))].slice(0, 5);
+            S.saveSettings();
+          }
+          close();
+        }),
+      }),
+      isNew
+        ? k.section({}, k.actionRow({ label: "Paste JSON instead", hint: "A ready dish by its totals, or from ingredients", onClick: () => { saved = true; P.editing = null; scr.close(); jsonScreen({
+          label: "A dish as JSON", samples: [["a ready dish", DISH_READY], ["from ingredients", DISH_ITEMS]], help: DISH_HELP,
+          add: async (text) => {
+            const d = Cal.dishFromJson(text, (n) => S.foods.find((f) => f.key === n || f.name.toLowerCase() === String(n).trim().toLowerCase()));
+            const items = d.items.map((it) => ({ ...(it.inline ? { inline: it.inline } : { food: it.food }), g: it.g }));
+            await S.savePreset({ name: d.name, meal: d.meal, cooked: d.cooked, items, ...(d.portions ? { portions: d.portions } : {}), ...(d.tags.length ? { tags: d.tags } : {}) });
+            paint();
+            CalUI.toast(`Added ${d.name}`);
+          },
+        }); } }))
+        : k.section({},
+          k.actionRow({ label: p.builtIn ? "Copy to yours" : "Duplicate", trailing: null, onClick: () => {
+            const c = JSON.parse(start); c.name = c.builtIn ? c.name : `${c.name} (copy)`; delete c.key; delete c.builtIn; c.isNew = true;
+            saved = true; scr.close(); openPresetPhone(c);
+          } }),
+          k.actionRow({ label: p.builtIn ? "Hide" : "Delete", danger: true, trailing: null, onClick: CalUI.safe(async () => {
+            const backup = JSON.parse(start);
+            await S.deletePreset(backup.key);
+            close();
+            CalUI.toast(`${backup.builtIn ? "Hid" : "Deleted"} ${backup.name}`, "Undo", async () => { if (backup.builtIn) await S.restorePreset(backup.key); else await S.savePreset(backup); paint(); });
+          }) })),
+    ]);
+  }
+
+  let listPhone;
+  function paintPhone() {
+    const k = K();
+    const search = k.field({ type: "search", placeholder: "Search sets, dishes, foods", value: P.query, "aria-label": "Search", oninput: (e) => { P.query = e.target.value; listPhone.replaceChildren(...rowsPhone()); } });
+    listPhone = h("div", { class: "hk-list" }, ...rowsPhone());
+    const add = k.addBar({ placeholder: "New set, dish or food", action: "Add", onClick: () => k.sheet({ title: "Add to the library" }, (close) => [
+      k.actionRow({ label: "Set or dish", hint: "Foods logged together, or a dish you log by the grams", onClick: () => { close(); openPresetPhone({ name: "", meal: "", cooked: null, items: [], isNew: true }); } }),
+      k.actionRow({ label: "Food", hint: "Its numbers per 100 g", onClick: () => { close(); openFoodPhone(emptyFood("")); } }),
+    ]) });
+    root().replaceChildren(h("div", { class: "hk-bleed library-phone" }, h("div", { class: "hk-search" }, search), listPhone, add));
+  }
+
   let list;
   function paint() {
+    if (CalUI.compact()) return paintPhone();
     const r = root();
     if (P.editingFood) return r.replaceChildren(foodEditor());
     if (P.editing) return r.replaceChildren(presetEditor());
@@ -387,8 +619,14 @@
   window.CalPresets = {
     show: paint,
     /** Opens the editor on a new set (from a meal in the diary). */
-    create: (preset) => { P.editingFood = null; startEdit({ ...preset, isNew: true }); App.show("presets"); },
+    create: (preset) => {
+      if (CalUI.compact()) return openPresetPhone({ tags: [], ...preset, isNew: true });
+      P.editingFood = null; startEdit({ ...preset, isNew: true }); App.show("presets");
+    },
     /** Opens the food editor with a name; `after(food|null)` runs when it is saved or cancelled. */
-    newFood: (name, after) => { P.editing = null; P.editingFood = emptyFood(name); P.afterFood = after; App.show("presets"); },
+    newFood: (name, after) => {
+      if (CalUI.compact()) return openFoodPhone(emptyFood(name), after);
+      P.editing = null; P.editingFood = emptyFood(name); P.afterFood = after; App.show("presets");
+    },
   };
 })();

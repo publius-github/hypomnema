@@ -614,7 +614,8 @@
       askGrams(x, reset);
     }, {
       phone: true, usage: () => S.settings.usage || {}, chips: true, presets: true, placeholder: "Search foods, recipes and sets",
-      onCreate: (name) => { scr.close(); CalPresets.newFood(name, async () => { await App.show("dashboard"); }); },
+      // a food made here comes back to the search, its grams asked at once
+      onCreate: (name) => CalPresets.newFood(name, (food) => { if (food) { reset(); askGrams({ kind: "food", food, name: food.name, key: food.key }, reset); } }),
     });
     const scr = k.screen({ label: k.dayLabel(App.day, Cal.today()) }, () => [h("div", { class: "hk-search" }, search.input), h("div", { class: "hk-search-chips" }, search.list)]);
     setTimeout(() => search.input.focus(), 0);

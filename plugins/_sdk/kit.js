@@ -240,10 +240,22 @@
 
   /** = the phone's full-screen editor (MobileTaskEditor): a bar with ‹ Back and a muted
    *  label at its right over a body that scrolls; back and the phone's back press close it.
-   *  `build(close)` gives the body; returns { close, paint } (paint rebuilds the body). */
-  function screen({ label, onClose }, build) {
+   *  `build(close)` gives the body; returns { close, paint } (paint rebuilds the body).
+   *  `leave(proceed)`, when given, is asked before Back closes it: it returns false to stay
+   *  (and calls proceed() once the user agrees - a "throw away your changes?" sheet). */
+  function screen({ label, onClose, leave }, build) {
     let drop = () => {};
     let open = true;
+    const pushBack = () => {
+      if (window.hypomnema && hypomnema.back) drop = hypomnema.back.push(() => { drop = () => {}; tryClose(); });
+    };
+    const tryClose = () => {
+      if (leave && leave(close) === false) {
+        if (open) pushBack();
+        return;
+      }
+      close();
+    };
     const close = () => {
       if (!open) return;
       open = false;
@@ -255,7 +267,7 @@
     const body = h("div", { class: "hk-screen-body" });
     const box = h("div", { class: "hk-screen", role: "dialog", "aria-modal": "true", "aria-label": label || "Back" },
       h("header", { class: "hk-bar hk-screen-bar" },
-        h("button", { type: "button", class: "hk-back", text: "‹ Back", onclick: close }),
+        h("button", { type: "button", class: "hk-back", text: "‹ Back", onclick: () => { drop(); drop = () => {}; tryClose(); } }),
         label ? h("span", { class: "hk-screen-label", text: label }) : null),
       body);
     const paint = () => body.replaceChildren(...[build(close)].flat().filter(Boolean));
@@ -263,7 +275,7 @@
     document.body.append(box);
     // the page under it stays where it was and does not scroll along
     document.documentElement.classList.add("hk-screen-open");
-    if (window.hypomnema && hypomnema.back) drop = hypomnema.back.push(() => { drop = () => {}; close(); });
+    pushBack();
     return { close, paint };
   }
 
@@ -278,5 +290,12 @@
   /** = ADD_FIELD as a real field (a search at the top of an add screen). */
   const field = (props) => h("input", { class: "hk-add-field", ...props });
 
-  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, dayHeader, screen, addBar, field, dayLabel };
+  /** = the task editor's textarea (rounded-lg border border-line bg-surface-alt px-3 py-2). */
+  const textarea = (props) => h("textarea", { class: "hk-textarea", ...props });
+
+  /** Content that is not a row (a field, a note) inside a section: px-4 py-3, as the vault
+   *  path in Settings > Vault. */
+  const block = (...kids) => h("div", { class: "hk-block" }, ...kids);
+
+  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, dayHeader, screen, addBar, field, textarea, block, dayLabel };
 })();
