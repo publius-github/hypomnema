@@ -9,6 +9,8 @@
 //   await hypomnema.theme.get()                    -> { dark, colors, fontFamily, fontSize, compact }
 //   hypomnema.theme.onChange((theme) => ...)
 //   await hypomnema.host.info()                    -> { apiVersion, locale }
+//   await hypomnema.nav.set([{ id, label }], current) -> true when the app's bar shows them
+//   hypomnema.nav.onSelect((id) => ...)            a section picked in the app's bar
 //   const drop = hypomnema.back.push(close)          the phone's back press calls close (once);
 //                                                    drop() when it was closed another way
 //   await hypomnema.metrics.overview()             -> { metrics: [{ def, latest, previous, mean }], ... }
@@ -73,6 +75,8 @@
     if (event.source !== parent || !m || m.channel !== CHANNEL) return;
     if (m.type === "theme") {
       paint(m.theme);
+    } else if (m.type === "nav") {
+      navListeners.forEach((fn) => fn(m.id));
     } else if (m.type === "back") {
       const top = backSteps.pop();
       syncBack();
@@ -85,6 +89,7 @@
     }
   });
 
+  const navListeners = new Set();
   // the page's own back steps, newest last: the phone's back press closes the newest
   const backSteps = [];
   const syncBack = () => call("back.depth", { depth: backSteps.length }).catch(() => {});
@@ -118,6 +123,17 @@
       },
     },
     host: { info: () => call("host.info") },
+    // the page's sections (Dashboard, Library...) for the app's own bar on the phone:
+    // set() resolves true when the app draws them (then hide the page's own tabs), false
+    // where it does not (the desktop); call it again when the section changes.
+    // onSelect(fn) hears a section picked in the app's bar
+    nav: {
+      set: (sections, current) => call("nav.set", { sections, current }),
+      onSelect: (fn) => {
+        navListeners.add(fn);
+        return () => navListeners.delete(fn);
+      },
+    },
     // a step the phone's back press undoes (closing a sheet, leaving a sub-screen):
     // push(fn) returns a function that drops the step when it is undone some other way
     back: {

@@ -35,12 +35,29 @@
     return el;
   };
 
-  /** = Section: an accent caption over rows parted by hairlines, a footnote under them. */
-  const section = ({ title, footer } = {}, ...rows) =>
-    h("section", { class: "hk-section" },
-      title ? h("h3", { class: "hk-section-title", text: title }) : null,
+  /** = Section: an accent caption over rows parted by hairlines, a footnote under them.
+   *  Beyond the app's: `aside`, a figure at the caption's right (a meal's kcal), and
+   *  `onTitle`, which makes the caption a button (a sheet of the group's actions). */
+  function section({ title, footer, aside, onTitle } = {}, ...rows) {
+    let caption = null;
+    if (title) {
+      const kids = [h("span", { class: "hk-section-name", text: title }), aside ? h("span", { class: "hk-section-aside", text: aside }) : null];
+      caption = onTitle
+        ? h("h3", { class: "hk-section-title" }, h("button", { type: "button", class: "hk-section-button", onclick: onTitle }, ...kids))
+        : h("h3", { class: "hk-section-title" + (aside ? " hk-section-split" : "") }, ...kids);
+    }
+    return h("section", { class: "hk-section" },
+      caption,
       h("div", { class: "hk-rows" }, ...rows),
       footer ? h("p", { class: "hk-footer", text: footer }) : null);
+  }
+
+  /** = a plain list's row (controls.tsx ROW: px-4 py-2.5, TEXT), as the notes, journal and
+   *  search lists: a title, a muted line under it, a muted figure on the right. */
+  const listRow = ({ title, sub, trailing, onClick }) =>
+    h(onClick ? "button" : "div", { type: onClick ? "button" : null, class: "hk-list-row", onclick: onClick },
+      h("span", { class: "hk-text" }, h("span", { class: "hk-list-title", text: title }), sub ? h("span", { class: "hk-hint", text: sub }) : null),
+      trailing ? h("span", { class: "hk-list-trailing", text: trailing }) : null);
 
   /** = RowText: the name, the hint under it. */
   const rowText = (label, hint) =>
@@ -103,9 +120,9 @@
   }
 
   /** The field and Set button at the foot of a sheet, for a value typed in. */
-  function inputForm({ label, initial, type = "text", inputmode, parse, onSet }) {
-    const input = h("input", { class: "hk-input", type, inputmode, value: initial, "aria-label": label });
-    const set = h("button", { type: "submit", class: "hk-set", text: "Set" });
+  function inputForm({ label, initial, type = "text", inputmode, parse, onSet, action = "Set", placeholder }) {
+    const input = h("input", { class: "hk-input", type, inputmode, value: initial, placeholder, "aria-label": label });
+    const set = h("button", { type: "submit", class: "hk-set", text: action });
     const check = () => (set.disabled = parse(input.value) === undefined);
     input.addEventListener("input", check);
     check();
@@ -113,17 +130,34 @@
     return h("form", { class: "hk-form", onsubmit: (e) => { e.preventDefault(); const v = parse(input.value); if (v !== undefined) onSet(v); } }, input, set);
   }
 
+  /** The number parser of numberRow: "," as a decimal mark, within min..max, whole when
+   *  decimals is 0; undefined for anything else. */
+  const numberParser = (min, max, decimals) => (text) => {
+    const n = Number(String(text).trim().replace(",", "."));
+    if (String(text).trim() === "" || !Number.isFinite(n) || n < min || n > max) return undefined;
+    if (decimals === 0 && !Number.isInteger(n)) return undefined;
+    return decimals === 0 ? n : Math.round(n * 10 ** decimals) / 10 ** decimals;
+  };
+
+  /** A number asked for in a sheet of its own, without a row (a figure tapped in a card:
+   *  the day's weight): `hint` over the field, `rows(close)` under it for more. */
+  const askNumber = ({ title, hint, value, min, max, decimals = 0, action = "Set", placeholder, rows, onSet }) =>
+    sheet({ title }, (close) => [
+      hint ? h("p", { class: "hk-footer hk-sheet-hint", text: hint }) : null,
+      inputForm({
+        label: title, initial: value === null || value === undefined ? "" : String(value), placeholder,
+        type: decimals === 0 ? "number" : "text", inputmode: decimals === 0 ? "numeric" : "decimal",
+        parse: numberParser(min, max, decimals), action, onSet: (v) => { close(); onSet(v); },
+      }),
+      rows ? rows(close) : null,
+    ]);
+
   /** = NumberRow: a number picked from the usual values, with Custom for the rest. With no
    *  presets the sheet opens on the field. Beyond the app's: `decimals` (0 = whole
    *  numbers), and `optional` for a value that may be left unset (null; "Not set"). */
   function numberRow({ label, hint, value, presets = [], min, max, format = String, decimals = 0, optional = false, onChange }) {
     const shown = (n) => (n === null || n === undefined ? "Not set" : format(n));
-    const parse = (text) => {
-      const n = Number(String(text).trim().replace(",", "."));
-      if (String(text).trim() === "" || !Number.isFinite(n) || n < min || n > max) return undefined;
-      if (decimals === 0 && !Number.isInteger(n)) return undefined;
-      return decimals === 0 ? n : Math.round(n * 10 ** decimals) / 10 ** decimals;
-    };
+    const parse = numberParser(min, max, decimals);
     return valueRow({
       label, hint, value: shown(value),
       onClick: () => sheet({ title: label }, (close) => {
@@ -164,5 +198,85 @@
   const primary = ({ label, onClick, disabled }) =>
     h("div", { class: "hk-actions" }, h("button", { type: "button", class: "hk-primary", disabled: !!disabled, text: label, onclick: onClick }));
 
-  window.hyKit = { h, section, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, primary };
+  // ---- screens ------------------------------------------------------------------------
+  const CHEVRON = (back) => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: "24", height: "24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) svg.setAttribute(k, v);
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", back ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6");
+    svg.append(path);
+    return svg;
+  };
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const shift = (day, n) => { const d = new Date(`${day}T00:00:00`); d.setDate(d.getDate() + n); return iso(d); };
+  /** = DayHeader's dayLabel: Today / Tomorrow / Yesterday, else "Wednesday, 9 Dec". */
+  const dayLabel = (day, today) => {
+    if (day === today) return "Today";
+    if (day === shift(today, 1)) return "Tomorrow";
+    if (day === shift(today, -1)) return "Yesterday";
+    return new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+  };
+  const dateLine = (day) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+
+  /** = DayHeader (src/mobile/DayHeader.tsx), the Day's and the Journal's: ‹ the day's name
+   *  over its date › in the middle - the name opens the system calendar - and Today on the
+   *  right away from today. `left` and `right` fill the side slots. It stays at the top of
+   *  the page as the page scrolls. */
+  function dayHeader({ date, today, onDate, left, right }) {
+    const pick = h("input", { type: "date", value: date, "aria-label": "Jump to date", class: "hk-day-pick", onchange: (e) => e.target.value && onDate(e.target.value) });
+    return h("header", { class: "hk-bar hk-day" },
+      h("div", { class: "hk-day-side" }, left || null),
+      h("div", { class: "hk-day-mid" },
+        h("button", { type: "button", class: "hk-icon-button", "aria-label": "Previous day", onclick: () => onDate(shift(date, -1)) }, CHEVRON(true)),
+        h("label", { class: "hk-day-label" },
+          h("div", { class: "hk-day-name", text: dayLabel(date, today) }),
+          h("div", { class: "hk-day-date", text: dateLine(date) }),
+          pick),
+        h("button", { type: "button", class: "hk-icon-button", "aria-label": "Next day", onclick: () => onDate(shift(date, 1)) }, CHEVRON(false))),
+      h("div", { class: "hk-day-side hk-day-right" },
+        date !== today ? h("button", { type: "button", class: "hk-today", "aria-label": "Back to today", text: "Today", onclick: () => onDate(today) }) : null,
+        right || null));
+  }
+
+  /** = the phone's full-screen editor (MobileTaskEditor): a bar with ‹ Back and a muted
+   *  label at its right over a body that scrolls; back and the phone's back press close it.
+   *  `build(close)` gives the body; returns { close, paint } (paint rebuilds the body). */
+  function screen({ label, onClose }, build) {
+    let drop = () => {};
+    let open = true;
+    const close = () => {
+      if (!open) return;
+      open = false;
+      drop();
+      box.remove();
+      document.documentElement.classList.remove("hk-screen-open");
+      if (onClose) onClose();
+    };
+    const body = h("div", { class: "hk-screen-body" });
+    const box = h("div", { class: "hk-screen", role: "dialog", "aria-modal": "true", "aria-label": label || "Back" },
+      h("header", { class: "hk-bar hk-screen-bar" },
+        h("button", { type: "button", class: "hk-back", text: "‹ Back", onclick: close }),
+        label ? h("span", { class: "hk-screen-label", text: label }) : null),
+      body);
+    const paint = () => body.replaceChildren(...[build(close)].flat().filter(Boolean));
+    paint();
+    document.body.append(box);
+    // the page under it stays where it was and does not scroll along
+    document.documentElement.classList.add("hk-screen-open");
+    if (window.hypomnema && hypomnema.back) drop = hypomnema.back.push(() => { drop = () => {}; close(); });
+    return { close, paint };
+  }
+
+  /** = the add row the Day and a list end with (controls.tsx ADD_FIELD and ADD_BUTTON over a
+   *  hairline, p-2), held at the bottom of the page. Here the field is a button that opens
+   *  the plugin's own add screen, where the typing happens. */
+  const addBar = ({ placeholder, action = "Add", onClick }) =>
+    h("div", { class: "hk-add-bar" },
+      h("button", { type: "button", class: "hk-add-field", text: placeholder, onclick: onClick }),
+      h("button", { type: "button", class: "hk-add-button", text: action, onclick: onClick }));
+
+  /** = ADD_FIELD as a real field (a search at the top of an add screen). */
+  const field = (props) => h("input", { class: "hk-add-field", ...props });
+
+  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, dayHeader, screen, addBar, field, dayLabel };
 })();

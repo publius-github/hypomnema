@@ -9,6 +9,7 @@ import MobileSettings from "./MobileSettings";
 import { BAR, ROW } from "./controls";
 import { useAppStore } from "../store";
 import { PluginPage } from "../plugins/PluginPanel";
+import type { PluginNav } from "../plugins/bridge";
 import PluginsTab from "../sections/settings/PluginsTab";
 
 type Screen =
@@ -71,6 +72,18 @@ export default function MobileMore() {
     return <MobileSettings onExit={() => setScreen(null)} />;
   }
 
+  if (screen?.startsWith("plugin:")) {
+    const entry = entries.find((s) => s.id === screen);
+    return (
+      <PluginScreen
+        key={screen}
+        id={screen.slice("plugin:".length)}
+        label={entry?.label ?? ""}
+        onBack={() => setScreen(null)}
+      />
+    );
+  }
+
   if (screen) {
     const entry = entries.find((s) => s.id === screen);
     return (
@@ -94,11 +107,6 @@ export default function MobileMore() {
           {screen === "plugins" && (
             <div className="flex flex-col gap-3 px-4 py-4">
               <PluginsTab />
-            </div>
-          )}
-          {screen.startsWith("plugin:") && (
-            <div className="h-full">
-              <PluginPage id={screen.slice("plugin:".length)} />
             </div>
           )}
         </div>
@@ -127,5 +135,66 @@ export default function MobileMore() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/**
+ * A plugin's page under the phone's bar. A page that names its sections
+ * (Dashboard, Library...) gets them in the bar as the Lists screen's
+ * Lists/Checklists switch, instead of drawing tabs of its own under a
+ * second bar; back is the More tab and the phone's back press. A page
+ * that names none keeps the ‹ More bar with its name.
+ */
+function PluginScreen({
+  id,
+  label,
+  onBack,
+}: {
+  id: string;
+  label: string;
+  onBack: () => void;
+}) {
+  const [nav, setNav] = useState<PluginNav | null>(null);
+  const [select, setSelect] = useState<{ id: string; seq: number } | null>(null);
+  const pick = (section: string) => {
+    setNav((n) => (n ? { ...n, current: section } : n));
+    setSelect((s) => ({ id: section, seq: (s?.seq ?? 0) + 1 }));
+  };
+  return (
+    <div className="flex h-full flex-col">
+      {nav ? (
+        <div
+          role="tablist"
+          aria-label={label}
+          className={`flex items-center gap-1 px-2 ${BAR}`}
+        >
+          {nav.sections.map((section) => (
+            <button
+              key={section.id}
+              role="tab"
+              aria-selected={nav.current === section.id}
+              onClick={() => pick(section.id)}
+              className={`min-w-0 flex-1 truncate rounded-lg py-2 text-sm font-medium ${
+                nav.current === section.id
+                  ? "bg-accent/15 text-accent"
+                  : "text-content-muted"
+              }`}
+            >
+              {section.label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <header className={`flex items-center gap-2 px-2 ${BAR}`}>
+          <button onClick={onBack} className="px-2 py-1 text-content-muted">
+            ‹ More
+          </button>
+          <span className="font-semibold">{label}</span>
+        </header>
+      )}
+      <div className="min-h-0 flex-1">
+        <PluginPage id={id} nav={{ onNav: setNav, select }} />
+      </div>
+    </div>
   );
 }

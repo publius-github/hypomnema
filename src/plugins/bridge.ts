@@ -21,6 +21,29 @@ export interface BridgeDeps {
   /** How many steps the page can go back by itself (an open sheet, a sub-screen):
    *  while it is above 0 the phone's back press goes to the page instead of the app. */
   back?: (depth: number) => void;
+  /** The page's sections for the app's bar; absent where the app keeps the page's own
+   *  tabs (the desktop), and the page is told so. */
+  nav?: (nav: PluginNav) => void;
+}
+
+function navOf(args: Record<string, unknown>): PluginNav {
+  const raw = args.sections;
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 6) throw new Error("sections must be a list of 1 to 6");
+  const sections = raw.map((s, i) => {
+    const o = obj(s, `sections[${i}]`);
+    const label = text(o.label, `sections[${i}].label`);
+    if (!label.trim() || label.length > 24) throw new Error(`sections[${i}].label must be 1 to 24 characters`);
+    return { id: text(o.id, `sections[${i}].id`), label };
+  });
+  const current = text(args.current, "current");
+  if (!sections.some((s) => s.id === current)) throw new Error("current must be one of the sections");
+  return { sections, current };
+}
+
+/** A page's own sections (Dashboard, Library...), which the phone draws in its bar. */
+export interface PluginNav {
+  sections: { id: string; label: string }[];
+  current: string;
 }
 
 export type BridgeReply =
@@ -114,6 +137,13 @@ export async function answer(
         if (depth < 0 || !Number.isInteger(depth)) throw new Error("depth must be a whole number, 0 or more");
         deps.back?.(depth);
         result = null;
+        break;
+      }
+      case "nav.set": {
+        const nav = navOf(args);
+        deps.nav?.(nav);
+        // whether the app draws them: the page hides its own tabs only then
+        result = !!deps.nav;
         break;
       }
       case "host.info":

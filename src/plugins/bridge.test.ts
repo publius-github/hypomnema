@@ -33,6 +33,18 @@ const request = (method: string, args?: unknown, id = 1) => ({
 });
 
 describe("plugin bridge", () => {
+  it("hands the page's sections to the phone's bar, and tells the desktop page it keeps its tabs", async () => {
+    const nav = vi.fn();
+    const sections = [{ id: "a", label: "Dashboard" }, { id: "b", label: "Settings" }];
+    expect(await answer(plugin, request("nav.set", { sections, current: "b" }), deps({ nav }))).toMatchObject({ ok: true, result: true });
+    expect(nav).toHaveBeenCalledWith({ sections, current: "b" });
+    expect(await answer(plugin, request("nav.set", { sections, current: "b" }), deps())).toMatchObject({ ok: true, result: false });
+    for (const args of [{ sections, current: "x" }, { sections: [], current: "a" }, { sections: [{ id: "a", label: "" }], current: "a" }]) {
+      expect(await answer(plugin, request("nav.set", args), deps({ nav }))).toMatchObject({ ok: false });
+    }
+    expect(nav).toHaveBeenCalledTimes(1);
+  });
+
   it("passes the page's back depth to the app, refusing what is not a count", async () => {
     const back = vi.fn();
     const d = deps({ back });

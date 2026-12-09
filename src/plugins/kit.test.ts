@@ -83,4 +83,43 @@ describe("plugin phone kit (= src/mobile/settings/rows.tsx)", () => {
     row.click();
     expect(onChange).toHaveBeenCalledWith(true);
   });
+
+  it("steps the day in its header and offers Today away from today", () => {
+    const onDate = vi.fn();
+    const header = K.dayHeader({ date: "2026-12-08", today: "2026-12-09", onDate });
+    expect(header.querySelector(".hk-day-name").textContent).toBe("Yesterday");
+    header.querySelector("[aria-label='Next day']").click();
+    expect(onDate).toHaveBeenLastCalledWith("2026-12-09");
+    header.querySelector("[aria-label='Previous day']").click();
+    expect(onDate).toHaveBeenLastCalledWith("2026-12-07");
+    header.querySelector(".hk-today").click();
+    expect(onDate).toHaveBeenLastCalledWith("2026-12-09");
+    expect(K.dayHeader({ date: "2026-12-09", today: "2026-12-09", onDate }).querySelector(".hk-today")).toBeNull();
+  });
+
+  it("opens a full screen that Back and the back step close, and repaints its body", () => {
+    let n = 0;
+    const onClose = vi.fn();
+    const scr = K.screen({ label: "Edit", onClose }, () => K.h("p", { text: `paint ${++n}` }));
+    expect(document.querySelector(".hk-screen-body")?.textContent).toBe("paint 1");
+    scr.paint();
+    expect(document.querySelector(".hk-screen-body")?.textContent).toBe("paint 2");
+    expect(steps).toHaveLength(1);
+    document.querySelector<HTMLButtonElement>(".hk-back")!.click();
+    expect(document.querySelector(".hk-screen")).toBeNull();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(steps).toHaveLength(0);
+  });
+
+  it("asks a number in a sheet with the action named", () => {
+    const onSet = vi.fn();
+    K.askNumber({ title: "Weight, kg", value: 80, min: 20, max: 400, decimals: 1, action: "Save", onSet });
+    expect(document.querySelector(".hk-set")?.textContent).toBe("Save");
+    const input = document.querySelector<HTMLInputElement>(".hk-input")!;
+    input.value = "81,2";
+    input.dispatchEvent(new Event("input"));
+    input.form!.requestSubmit();
+    expect(onSet).toHaveBeenCalledWith(81.2);
+    expect(sheet()).toBeNull();
+  });
 });

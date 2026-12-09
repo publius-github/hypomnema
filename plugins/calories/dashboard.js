@@ -78,7 +78,7 @@
       h("h3", { class: "h-card", text: "Get started" }),
       step(!!goal, "Set a daily goal", h("button", { class: "btn btn-sm", text: "Set goal", onclick: () => App.show("settings") })),
       step(S.weights.length > 0, "Log your weight (the water target and BMI use it)", h("button", { class: "btn btn-sm", text: "Log weight", onclick: () => { D.editWeight = true; paint(); } })),
-      step(D.entries.length > 0, "Add what you ate", h("button", { class: "btn btn-sm", text: "Log food", onclick: () => openAdd() })));
+      step(D.entries.length > 0, "Add what you ate", h("button", { class: "btn btn-sm", text: "Log food", onclick: () => (CalUI.compact() ? openAddPhone() : openAdd()) })));
   }
 
   // ---- the summary ----------------------------------------------------------------------
@@ -201,10 +201,21 @@
     return h("div", { class: "row small micro" }, ...spans.flatMap((s, i) => (i ? [h("span", { class: "muted", text: "·" }), s] : [s])));
   }
 
-  /** The day's weight: a line that turns into a field when pressed. */
+  /** The day's weight in a sheet (the phone): the number, Save. */
+  function askWeight() {
+    D.editWeight = false;
+    window.hyKit.askNumber({
+      title: "Weight, kg", hint: CalUI.dayLabel(App.day), value: S.weightOn(App.day) || (S.latestWeight() || {}).kg || null,
+      min: 20, max: 400, decimals: 1, action: "Save",
+      onSet: CalUI.safe(async (v) => { await S.setWeight(App.day, Cal.r1(v)); paint(); }),
+    });
+  }
+
+  /** The day's weight: a line that turns into a field when pressed (on the phone, a sheet). */
   function weightLine() {
     const w = S.weightOn(App.day);
-    if (D.editWeight) {
+    if (D.editWeight && CalUI.compact()) setTimeout(askWeight);
+    else if (D.editWeight) {
       const input = CalUI.numInput(w || (S.latestWeight() || {}).kg || "", { class: "input weight-input", "aria-label": "Weight in kg" });
       const cancel = () => { D.editWeight = false; paint(); };
       const ok = CalUI.safe(async () => {
@@ -219,7 +230,7 @@
       return h("div", { class: "row small weight-edit" }, h("span", { class: "muted", text: "Weight" }), input, h("span", { class: "muted", text: "kg" }),
         h("button", { class: "btn btn-primary btn-sm", text: "Save", onclick: ok }), h("button", { class: "btn btn-sm", text: "Cancel", onclick: cancel }));
     }
-    const edit = () => { D.editWeight = true; paint(); };
+    const edit = () => (CalUI.compact() ? askWeight() : ((D.editWeight = true), paint()));
     if (w === undefined) return h("div", { class: "row small" }, h("span", { class: "muted", text: "Weight —" }), h("button", { class: "link accent", text: "Log weight", onclick: edit }));
     let cls = "";
     if (heightOf()) {
@@ -380,6 +391,18 @@
     CalPresets.create({ name: "", meal: meal || "", cooked: null, items });
   }
 
+  /** Copies yesterday's entries (all, or one meal's) into the shown day, with Undo. */
+  const copyFrom = (meal) => CalUI.safe(async () => {
+    const from = Cal.shift(App.day, -1);
+    const src = (await S.readDay(from)).filter((e) => !meal || e.meal === meal);
+    if (!src.length) return CalUI.toast("Nothing to copy from yesterday");
+    const shift = Cal.epochDay(App.day) - Cal.epochDay(from);
+    const copies = src.map((e) => ({ ...e, id: S.newId(), at: (e.at || 0) + shift * 86400000 }));
+    const before = D.entries.slice();
+    await App.addEntries(App.day, copies);
+    CalUI.toast(`Copied ${copies.length} entries`, "Undo", async () => { D.entries = before; await save(); paint(); });
+  });
+
   /** "Copy from yesterday": the whole day, or one meal of it. */
   function copyMenu() {
     const from = Cal.shift(App.day, -1);
@@ -400,13 +423,7 @@
 
   /** Takes `items` out of the day (a whole row, or one ingredient of a dish), with Undo. */
   function removeButton(label, items) {
-    return CalUI.iconButton("close", `Delete ${label}`, CalUI.safe(async () => {
-      const before = D.entries.slice();
-      D.entries = D.entries.filter((e) => !items.includes(e));
-      await save();
-      paint();
-      CalUI.toast(`Deleted ${label}`, "Undo", async () => { D.entries = before; await save(); paint(); });
-    }), "danger");
+    return CalUI.iconButton("close", `Delete ${label}`, CalUI.safe(() => deleteRow(label, items)), "danger");
   }
 
   /** The grams of an entry as a button that turns into a field; the kcal and macros follow. The
@@ -441,6 +458,36 @@
     paint();
   }
 
+  /** Writes an edit draft into the day (grams, meal, ingredients taken out), with Undo;
+   *  false when a gram figure is missing. */
+  async function applyDraft(ed) {
+    if (ed.items.some((it) => !(it.g > 0))) { CalUI.error(new Error("Every ingredient needs its grams (or remove it)")); return false; }
+    const before = JSON.parse(JSON.stringify(D.entries));
+    const kept = new Set(ed.items.map((it) => it.e));
+    D.entries = D.entries.filter((e) => !ed.orig.includes(e) || kept.has(e));
+    for (const it of ed.items) {
+      const e = it.e;
+      if (it.g !== e.grams) {
+        const k = it.g / e.grams;
+        for (const key of ["kcal", "p", "f", "c", "fiber", "sugar", "salt"]) if (e[key] !== undefined) e[key] = key === "kcal" ? Math.round(e[key] * k) : Cal.r1(e[key] * k);
+        e.grams = Cal.r1(it.g);
+      }
+      e.meal = ed.meal;
+    }
+    await save();
+    CalUI.toast(`Saved ${ed.name}`, "Undo", async () => { D.entries = before; await save(); paint(); });
+    return true;
+  }
+
+  /** Takes a whole logged row out of the day, with Undo. */
+  async function deleteRow(label, items) {
+    const before = D.entries.slice();
+    D.entries = D.entries.filter((e) => !items.includes(e));
+    await save();
+    paint();
+    CalUI.toast(`Deleted ${label}`, "Undo", async () => { D.entries = before; await save(); paint(); });
+  }
+
   /** What an entry becomes at `g` grams: its snapshot scaled from the logged amount. */
   const scaledKcal = (it) => (it.g > 0 ? (it.e.kcal * it.g) / it.e.grams : 0);
 
@@ -465,25 +512,7 @@
       live();
     };
     const cancel = () => { D.edit = null; paint(); };
-    const apply = CalUI.safe(async () => {
-      if (ed.items.some((it) => !(it.g > 0))) return CalUI.error(new Error("Every ingredient needs its grams (or remove it)"));
-      const before = JSON.parse(JSON.stringify(D.entries));
-      const kept = new Set(ed.items.map((it) => it.e));
-      D.entries = D.entries.filter((e) => !ed.orig.includes(e) || kept.has(e));
-      for (const it of ed.items) {
-        const e = it.e;
-        if (it.g !== e.grams) {
-          const k = it.g / e.grams;
-          for (const key of ["kcal", "p", "f", "c", "fiber", "sugar", "salt"]) if (e[key] !== undefined) e[key] = key === "kcal" ? Math.round(e[key] * k) : Cal.r1(e[key] * k);
-          e.grams = Cal.r1(it.g);
-        }
-        e.meal = ed.meal;
-      }
-      D.edit = null;
-      await save();
-      paint();
-      CalUI.toast(`Saved ${ed.name}`, "Undo", async () => { D.entries = before; await save(); paint(); });
-    });
+    const apply = CalUI.safe(async () => { if (await applyDraft(ed)) { D.edit = null; paint(); } });
     renderItems();
     const box = h("div", { class: "item entry-edit" },
       h("div", { class: "row" }, h("strong", { class: "grow name", text: ed.name }), total),
@@ -510,9 +539,136 @@
     return h("div", { class: "item" }, h("div", { class: "row" }, open(h("span", { class: "muted small", text: `${row.items.length} items` })), weight, h("span", { class: "kcal", text: `${kcal} kcal` }), tools));
   }
 
+
+  // ---- the phone -----------------------------------------------------------------------------
+  // The app's phone screens (hyKit): the Day's header, the diary as a plain list under meal
+  // captions, a row tapped opens its editor on a screen of its own (delete is in there), and
+  // the Day's add row at the bottom opens the food search on a screen of its own.
+  const K = () => window.hyKit;
+  const meals = () => Cal.MEALS.map(([value, label]) => ({ value, label }));
+
+  /** The editor of a logged food or dish, as the phone's task editor: meal, grams (each
+   *  ingredient of a dish), Save, and Delete at the foot. */
+  function editPhone(row) {
+    const k = K();
+    const one = row.items.length === 1 && !row.items[0].group;
+    const ed = { name: row.name, meal: row.items[0].meal, orig: row.items.slice(), items: row.items.map((e) => ({ e, g: e.grams })) };
+    const kcalOf = () => Math.round(ed.items.reduce((n, it) => n + scaledKcal(it), 0));
+    const scr = k.screen({ label: one ? "Logged food" : "Logged dish" }, (close) => [
+      k.section({}, k.valueRow({ label: ed.name, value: `${kcalOf()} kcal` })),
+      k.section({}, k.choiceRow({ label: "Meal", value: ed.meal, options: meals(), onChange: (v) => { ed.meal = v; scr.paint(); } })),
+      k.section({ title: one ? "Amount" : "Ingredients", footer: ed.items.length ? "Changes this entry only: the food or recipe it came from stays as it is." : "Nothing left: saving removes it from the day." },
+        ...ed.items.map((it, i) => k.valueRow({
+          label: one ? "Grams" : it.e.name, hint: `${Math.round(scaledKcal(it))} kcal`, value: `${Cal.r1(it.g)} g`,
+          onClick: () => k.askNumber({
+            title: one ? ed.name : it.e.name, hint: "Grams", value: Cal.r1(it.g), min: 0.1, max: 10000, decimals: 1,
+            rows: one ? null : (closeSheet) => k.section({}, k.actionRow({ label: "Remove from this dish", danger: true, trailing: null, onClick: () => { closeSheet(); ed.items.splice(i, 1); scr.paint(); } })),
+            onSet: (v) => { it.g = v; scr.paint(); },
+          }),
+        }))),
+      k.primary({ label: "Save", onClick: CalUI.safe(async () => { if (await applyDraft(ed)) { close(); paint(); } }) }),
+      k.section({}, k.actionRow({ label: "Delete from the day", danger: true, trailing: null, onClick: CalUI.safe(async () => { close(); await deleteRow(ed.name, ed.orig); }) })),
+    ]);
+  }
+
+  /** What a food or dish picked in the search asks: its grams and the meal, then Add. */
+  function askGrams(x, onAdded) {
+    const k = K();
+    let chosen = x.kind === "recipe" && x.preset.meal ? x.preset.meal : D.meal || Cal.mealAt(Cal.minuteOfDay(new Date()));
+    let mealNode;
+    const mealRow = () => k.choiceRow({ label: "Meal", value: chosen, options: meals(), onChange: (v) => { chosen = v; const next = mealRow(); mealNode.replaceWith(next); mealNode = next; } });
+    if (x.kind === "recipe") {
+      const p = x.preset;
+      const one = Cal.portionGrams(p.cooked, p.portions);
+      return k.askNumber({
+        title: p.name, hint: CalUI.describe(x).replace(" · type the grams you ate", "") + " · the grams you ate", value: one || null, placeholder: "grams",
+        min: 0.1, max: 10000, decimals: 1, action: "Add",
+        rows: () => k.section({}, (mealNode = mealRow())),
+        onSet: CalUI.safe(async (g) => {
+          D.meal = chosen;
+          await logWithUndo(CalUI.portion(p, Cal.dishFactor(p.cooked, g), chosen, App.atFor(App.day)), p.name, p.key);
+          onAdded();
+        }),
+      });
+    }
+    const food = x.food;
+    return k.askNumber({
+      title: food.name, hint: `${CalUI.describe(x)} · grams`, value: food.serving || 100, min: 0.1, max: 10000, decimals: 1, action: "Add",
+      rows: () => k.section({}, (mealNode = mealRow())),
+      onSet: CalUI.safe(async (g) => {
+        D.meal = chosen;
+        await logWithUndo([{ id: S.newId(), food: food.key, ...Cal.entryOf(food, g, chosen, App.atFor(App.day)) }], food.name);
+        onAdded();
+      }),
+    });
+  }
+
+  /** Log food: the search on a screen of its own, the field at the top. A set logs at once;
+   *  a food or a dish asks its grams in a sheet. The screen stays for the next one. */
+  function openAddPhone() {
+    const k = K();
+    let search;
+    const reset = () => { search.input.value = ""; search.render(); };
+    search = CalUI.foodSearch((x) => {
+      if (x.kind === "set") return CalUI.safe(async () => { await logWithUndo(CalUI.portion(x.preset, 1, x.preset.meal || Cal.mealAt(Cal.minuteOfDay(new Date())), App.atFor(App.day)), x.preset.name, x.preset.key); reset(); })();
+      askGrams(x, reset);
+    }, {
+      phone: true, usage: () => S.settings.usage || {}, chips: true, presets: true, placeholder: "Search foods, recipes and sets",
+      onCreate: (name) => { scr.close(); CalPresets.newFood(name, async () => { await App.show("dashboard"); }); },
+    });
+    const scr = k.screen({ label: k.dayLabel(App.day, Cal.today()) }, () => [h("div", { class: "hk-search" }, search.input), h("div", { class: "hk-search-chips" }, search.list)]);
+    setTimeout(() => search.input.focus(), 0);
+  }
+
+  function copySheet() {
+    const k = K();
+    k.sheet({ title: `Copy from ${CalUI.dayLabel(Cal.shift(App.day, -1))}` }, (close) => [
+      k.actionRow({ label: "Whole day", trailing: null, onClick: () => { close(); copyFrom(null)(); } }),
+      ...Cal.MEALS.map(([id, name]) => k.actionRow({ label: name, trailing: null, onClick: () => { close(); copyFrom(id)(); } })),
+    ]);
+  }
+
+  function mealSheet(meal, list) {
+    const k = K();
+    k.sheet({ title: Cal.mealName(meal) }, (close) => [
+      k.actionRow({ label: "Save as set", hint: "To log this meal again with one tap", trailing: null, onClick: () => { close(); saveAsSet(meal, list); } }),
+      meal ? k.actionRow({ label: "Copy from yesterday", hint: `${Cal.mealName(meal)} of ${CalUI.dayLabel(Cal.shift(App.day, -1))}`, trailing: null, onClick: () => { close(); copyFrom(meal)(); } }) : null,
+    ]);
+  }
+
+  function diaryPhone() {
+    const k = K();
+    const box = h("div", { class: "hk-bleed diary-phone" });
+    if (!D.entries.length) {
+      box.append(k.section({ title: "Eaten", footer: "Nothing logged for this day yet. Log food below finds foods, recipes and your sets." }, k.actionRow({ label: "Copy from yesterday", onClick: copySheet })));
+      return box;
+    }
+    for (const meal of [...Cal.MEALS.map((m) => m[0]), ""]) {
+      const list = D.entries.filter((e) => (meal ? e.meal === meal : !Cal.MEALS.some((m) => m[0] === e.meal)));
+      if (!list.length) continue;
+      box.append(k.section({ title: Cal.mealName(meal), aside: `${Math.round(Cal.sum(list, "kcal"))} kcal`, onTitle: () => mealSheet(meal, list) },
+        ...Cal.groupRows(list).map((row) => {
+          const one = row.items.length === 1 && !row.items[0].group;
+          return k.listRow({ title: row.name, sub: one ? null : `${row.items.length} items`, trailing: `${Cal.r1(Cal.sum(row.items, "grams"))} g · ${Math.round(Cal.sum(row.items, "kcal"))} kcal`, onClick: () => editPhone(row) });
+        })));
+    }
+    box.append(k.section({}, k.actionRow({ label: "Copy from yesterday", onClick: copySheet })));
+    return box;
+  }
+
+  function paintPhone() {
+    const k = K();
+    const header = k.dayHeader({ date: App.day, today: Cal.today(), onDate: App.setDay });
+    header.classList.add("hk-bleed");
+    const add = k.addBar({ placeholder: `Log food for ${k.dayLabel(App.day, Cal.today()).toLowerCase()}`, action: "Add", onClick: openAddPhone });
+    add.classList.add("hk-bleed");
+    root().replaceChildren(...[header, checklist(), summary(), diaryPhone(), add].filter(Boolean));
+  }
+
   // ---- the page ---------------------------------------------------------------------------
   function paint() {
     if (App.section === "settings") return CalSettings.show();
+    if (CalUI.compact()) return paintPhone();
     if (!D.food) D.food = buildFoodCard();
     root().replaceChildren(...[dayNav(), checklist(), summary(), diary()].filter(Boolean));
   }

@@ -172,12 +172,16 @@
   /** Search: a field and a list of matches; `onPick(x)` with x = {kind, food|preset, name, key}.
    *  opts.presets: presets too, not only foods; opts.chips: with nothing typed, the most
    *  used as chips; opts.lazy: with nothing typed, no list at all; opts.onCreate(name):
-   *  "Nothing found" offers to create a food of that name. */
+   *  "Nothing found" offers to create a food of that name. opts.phone: the phone kit's
+   *  rows (hyKit) and field instead of the desktop's. */
   U.foodSearch = (onPick, opts) => {
     opts = opts || {};
     const list = h("div", { class: "results" });
     const usage = () => ((typeof opts.usage === "function" && opts.usage()) || {});
-    const input = h("input", { class: "input grow", type: "search", placeholder: opts.placeholder || "Search foods", oninput: render });
+    const K = window.hyKit;
+    const input = opts.phone
+      ? K.field({ type: "search", placeholder: opts.placeholder || "Search foods", "aria-label": "Search", oninput: render })
+      : h("input", { class: "input grow", type: "search", placeholder: opts.placeholder || "Search foods", oninput: render });
     const asItem = (p) => ({ kind: U.kindOf(p), preset: p, name: p.name, key: p.key, mine: !p.builtIn, tags: p.tags || [] });
     function pool() {
       const out = CalStore.foods.map((f) => ({ kind: "food", food: f, name: f.name, key: f.key, mine: U.ownFood(f) }));
@@ -217,6 +221,15 @@
       list.className = "results";
       if (!q && opts.lazy) return list.replaceChildren();
       const found = q ? rank(q).slice(0, 30) : top(12);
+      if (opts.phone) {
+        list.className = "hk-rows";
+        const out = found.map((x) => K.listRow({ title: x.name, sub: opts.describe ? opts.describe(x) : U.describe(x), onClick: () => onPick(x) }));
+        if (!found.length) {
+          out.push(h("p", { class: "hk-footer", text: q ? "Nothing found." : "Type a name. What you log often will show here." }));
+          if (q && opts.onCreate) out.push(K.actionRow({ label: `Create food “${q}”`, onClick: () => opts.onCreate(q) }));
+        }
+        return list.replaceChildren(...out);
+      }
       const rowsOut = found.map((x) =>
         h("button", { class: "item", type: "button", onclick: () => onPick(x) },
           h("div", { class: "row" }, h("span", { class: "name", text: x.name }), U.tags(x.tags)),

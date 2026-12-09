@@ -152,3 +152,20 @@ html[data-compact] .summary-card { padding: 0.75rem; gap: 1rem; }
 html[data-compact] .chart-card { padding: 0.75rem; }
 /* "-250" is a button like the ones beside it, not loose text */
 html[data-compact] .water-tools .btn-ghost { border-color: var(--hy-line); }
+
+/* the page under the app's bar: no top padding (the Day header and the settings rows start
+   at the bar, as on the app's screens), no empty error line taking a gap */
+html[data-compact] .page { padding-top: 0; }
+#error:empty { display: none; }
+html[data-compact] #presets, html[data-compact] #charts { padding-top: 1rem; }
+/* the Dashboard ends on its add row, held at the bottom */
+html[data-compact] body[data-section="dashboard"] .page { padding-bottom: 0; }
+/* water: glasses a thumb hits, across the card */
+html[data-compact] .water-tools { padding-left: 0; flex-wrap: nowrap; }
+html[data-compact] .water-tools .btn { flex: 1; min-height: 2.5rem; font-size: 0.9375rem; }
+/* the toast over a full screen (hyKit.screen) */
+html[data-compact] .toast { z-index: 40; left: 1rem; right: 1rem; bottom: 4.5rem; max-width: none; }
+/* Log food: the search field at the top, px-2 py-2 as the Day's add row */
+.hk-search { padding: 0.5rem; display: flex; }
+.hk-search-chips > .chips { padding: 0.5rem 1rem; }
+html[data-compact] .chip { font-size: 0.875rem; line-height: 1.25rem; padding: 0.375rem 0.75rem; }

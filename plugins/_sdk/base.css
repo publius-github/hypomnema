@@ -203,3 +203,46 @@ div.hk-row { cursor: default; }
 /* a form's main action under its rows, = the phone's Save and Remove passphrase buttons:
    self-start rounded-lg bg-accent-fill px-4 py-2 font-medium, in a px-4 py-4 block */
 .hk-actions { display: flex; padding: 1rem; }
+
+/* Section's caption, beyond the app's: a figure at its right (aside), or the caption as a button */
+.hk-section-split, .hk-section-button { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+.hk-section-button { width: 100%; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: none; padding: 0; cursor: pointer; text-align: left; }
+.hk-section-aside { text-transform: none; letter-spacing: normal; font-weight: var(--hy-w-normal); color: var(--hy-content-muted, #888); font-variant-numeric: tabular-nums; }
+/* = controls.tsx ROW in a plain list: flex w-full items-center gap-3 text-left px-4 py-2.5, TEXT;
+     the line under the title text-xs text-content-muted */
+.hk-list-row { display: flex; box-sizing: border-box; width: 100%; align-items: center; gap: 0.75rem; padding: 0.625rem 1rem; text-align: left; font: inherit; font-size: 0.9375rem; line-height: 1.5rem; color: inherit; background: none; border: none; }
+button.hk-list-row { cursor: pointer; }
+.hk-list-title { display: block; overflow-wrap: anywhere; }
+.hk-list-trailing { flex-shrink: 0; white-space: nowrap; font-size: 0.875rem; line-height: 1.25rem; color: var(--hy-content-muted, #888); font-variant-numeric: tabular-nums; }
+/* = controls.tsx BAR: h-14 shrink-0 border-b border-line */
+.hk-bar { box-sizing: border-box; height: 3.5rem; flex-shrink: 0; border-bottom: 1px solid var(--hy-line, #444); background: var(--hy-surface, #1e1e1e); }
+.hk-icon-button { display: flex; height: 2.75rem; width: 2.75rem; flex-shrink: 0; align-items: center; justify-content: center; color: var(--hy-content-muted, #888); background: none; border: none; padding: 0; cursor: pointer; }
+/* = DayHeader: grid grid-cols-[3.25rem_1fr_auto] items-center px-1, held at the top as the page scrolls */
+.hk-day { display: grid; grid-template-columns: 3.25rem 1fr auto; align-items: center; padding: 0 0.25rem; position: sticky; top: 0; z-index: 10; }
+.hk-day-side { display: flex; justify-content: center; }
+.hk-day-right { min-width: 3.25rem; align-items: center; justify-content: flex-end; }
+.hk-day-mid { display: flex; min-width: 0; align-items: center; justify-content: center; }
+.hk-day-label { position: relative; min-width: 0; flex: 1; text-align: center; }
+.hk-day-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; line-height: 1.25; font-weight: var(--hy-w-semibold); }
+.hk-day-date { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; line-height: 1.25; color: var(--hy-content-muted, #888); }
+/* a transparent date field over the label opens the system calendar, as in DayHeader */
+.hk-day-pick { position: absolute; inset: 0; height: 100%; width: 100%; cursor: pointer; opacity: 0; border: none; padding: 0; }
+/* = DayHeader's Today: h-11 px-2 text-sm font-semibold text-accent */
+.hk-today { height: 2.75rem; padding: 0 0.5rem; font: inherit; font-size: 0.875rem; font-weight: var(--hy-w-semibold); color: var(--hy-accent, #6aa); background: none; border: none; cursor: pointer; }
+/* = MobileTaskEditor: fixed inset-0 z-20 flex flex-col bg-surface; its bar flex items-center
+     justify-between gap-2 px-2 (BAR), ‹ Back px-2 py-1 text-content-muted, the label text-sm text-content-muted */
+.hk-screen { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--hy-surface, #1e1e1e); }
+.hk-screen-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.5rem; }
+.hk-back { font: inherit; font-size: 1rem; padding: 0.25rem 0.5rem; color: var(--hy-content-muted, #888); background: none; border: none; cursor: pointer; }
+.hk-screen-label { font-size: 0.875rem; color: var(--hy-content-muted, #888); padding-right: 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hk-screen-body { min-height: 0; flex: 1; overflow: auto; padding-bottom: 1.5rem; }
+html.hk-screen-open body { overflow: hidden; }
+/* = the Day's add row: flex gap-2 border-t border-line p-2; ADD_FIELD min-w-0 flex-1 rounded-lg border
+     border-line bg-surface-alt px-3 py-1.5 text-[0.9375rem] leading-6; ADD_BUTTON rounded-lg bg-accent-fill
+     px-3 py-1.5 text-[0.9375rem] font-medium leading-6 text-white. Held at the bottom of the page. */
+.hk-add-bar { position: sticky; bottom: 0; z-index: 10; display: flex; gap: 0.5rem; border-top: 1px solid var(--hy-line, #444); padding: 0.5rem; background: var(--hy-surface, #1e1e1e); }
+.hk-add-field { min-width: 0; flex: 1; box-sizing: border-box; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: var(--hy-surface-alt, #252526); padding: 0.375rem 0.75rem; font: inherit; font-size: 0.9375rem; line-height: 1.5rem; color: inherit; outline: none; text-align: left; }
+button.hk-add-field { color: var(--hy-content-muted, #888); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hk-add-field:focus { border-color: var(--hy-accent, #6aa); }
+.hk-add-field::placeholder { color: var(--hy-content-muted, #888); opacity: 1; }
+.hk-add-button { border-radius: 0.5rem; border: none; background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); padding: 0.375rem 0.75rem; font: inherit; font-size: 0.9375rem; line-height: 1.5rem; font-weight: var(--hy-w-medium); color: #fff; cursor: pointer; }

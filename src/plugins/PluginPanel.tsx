@@ -3,7 +3,7 @@ import { useBackStep } from "../mobile/back";
 import { invoke, type Commands } from "../lib/ipc";
 import { useAppStore } from "../store";
 import type { PluginInfo } from "../types";
-import { answer, CHANNEL, type BridgeDeps } from "./bridge";
+import { answer, CHANNEL, type BridgeDeps, type PluginNav } from "./bridge";
 import { readTheme } from "./theme";
 import { pluginUrl } from "./url";
 
@@ -17,14 +17,25 @@ import { pluginUrl } from "./url";
  */
 /** The page of the plugin `id`: its panel, when it is on here and its
  *  manifest is sound, nothing otherwise (the rail drops the entry). */
-export function PluginPage({ id }: { id: string }) {
+/** On the phone the app draws the page's sections in its own bar: `onNav`
+ *  hears them, and a new `select` (a section picked there, with a count
+ *  so the same one can be picked twice) is passed to the page. */
+export type NavHooks = {
+  onNav: (nav: PluginNav) => void;
+  select: { id: string; seq: number } | null;
+};
+
+export function PluginPage({ id, nav }: { id: string; nav?: NavHooks }) {
   const plugin = useAppStore((s) => s.plugins.find((p) => p.id === id));
   const enabled = useAppStore((s) => s.config?.plugins_enabled.includes(id));
   if (!plugin || plugin.error || !enabled) return null;
-  return <PluginPanel plugin={plugin} />;
+  return <PluginPanel plugin={plugin} nav={nav} />;
 }
 
-function PluginPanel({ plugin }: { plugin: PluginInfo }) {
+function PluginPanel({ plugin, nav }: { plugin: PluginInfo; nav?: NavHooks }) {
+  const onNav = useRef(nav?.onNav);
+  onNav.current = nav?.onNav;
+  const hasNav = !!nav;
   const frame = useRef<HTMLIFrameElement>(null);
   // the theme moves with these: the document is re-themed whenever the
   // config changes, before this effect runs
@@ -49,8 +60,14 @@ function PluginPanel({ plugin }: { plugin: PluginInfo }) {
       theme: readTheme,
       metric: (command, args) => invoke(command as keyof Commands, args as never),
       back: setDepth,
+      nav: hasNav ? (n) => onNav.current?.(n) : undefined,
     };
-  }, [plugin.id]);
+  }, [plugin.id, hasNav]);
+
+  const select = nav?.select;
+  useEffect(() => {
+    if (select) post({ type: "nav", id: select.id });
+  }, [select, post]);
 
   useBackStep(phone && depth > 0, () => post({ type: "back" }));
 
