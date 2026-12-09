@@ -7,34 +7,10 @@ import { DeleteRowButton, EditFormButtons } from "../components/rowForms";
 import type { DayReminder, RemindersOverview, ScheduleBlock } from "../types";
 import { pressable } from "../lib/a11y";
 import FocusRotation from "../components/FocusRotation";
+import { ScheduleBuilder, type BuilderState } from "../components/ScheduleBuilder";
+import { NEW_REMINDER, reminderOf, reminderState, reminderWhen } from "../lib/reminderSchedule";
 
 type SubTab = "focus" | "reminders" | "schedule";
-
-// day-reminders.yml day_type values, in the order the picker offers
-// them; the Rust side validates against the same list.
-const DAY_TYPES = [
-  "workday",
-  "weekend",
-  "mon",
-  "tue",
-  "wed",
-  "thu",
-  "fri",
-  "sat",
-  "sun",
-];
-
-const DAY_TYPE_LABELS: Record<string, string> = {
-  workday: "Every workday",
-  weekend: "Every weekend day",
-  mon: "Mondays",
-  tue: "Tuesdays",
-  wed: "Wednesdays",
-  thu: "Thursdays",
-  fri: "Fridays",
-  sat: "Saturdays",
-  sun: "Sundays",
-};
 
 const EMPTY: RemindersOverview = {
   focus: null,
@@ -94,7 +70,7 @@ export default function Reminders() {
       <div className="flex gap-1 border-b border-line">
         {(
           [
-            ["focus", "Weekly focus"],
+            ["focus", "Focus"],
             ["reminders", "Day reminders"],
             ["schedule", "Day schedule"],
           ] as const
@@ -417,44 +393,46 @@ function DayRemindersTab({
   onWrite: () => Promise<void>;
 }) {
   const write = useConfigWrite(onWrite);
-  const [dayType, setDayType] = useState("workday");
+  const [schedule, setSchedule] = useState<BuilderState>(NEW_REMINDER);
   const [text, setText] = useState("");
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-xs text-content-muted">
-        A line shown under the header of every matching day column.
+        A line shown under the header of every day column it falls on.
       </p>
       <form
-        className="flex gap-2"
+        className="flex flex-col gap-2 rounded-lg border border-line p-3"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!text.trim()) return;
+          const entry = reminderOf(schedule, text);
+          if (!entry) return;
           void write(async () => {
-            await invoke("day_reminder_add", {
-              entry: { day_type: dayType, text: text.trim() },
-            });
+            await invoke("day_reminder_add", { entry });
             setText("");
+            setSchedule(NEW_REMINDER());
           });
         }}
       >
-        <DayTypeSelect value={dayType} onChange={setDayType} />
-        <input
-          className="input min-w-0 flex-1"
-          placeholder="Reminder text"
-          required
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <button className="btn-primary py-0">Add</button>
+        <div className="flex gap-2">
+          <input
+            className="input min-w-0 flex-1"
+            placeholder="Reminder text"
+            required
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button className="btn-primary py-0">Add</button>
+        </div>
+        <ScheduleBuilder state={schedule} onChange={setSchedule} />
       </form>
       <RowListEditor
         items={reminders}
-        rowKey={(entry, i) => `${entry.day_type}-${entry.text}-${i}`}
+        rowKey={(entry, i) => `${entry.schedule ?? entry.day_type}-${entry.text}-${i}`}
         empty="No day reminders yet."
         lead={(entry) => (
-          <span className="w-36 shrink-0 text-content-muted">
-            {DAY_TYPE_LABELS[entry.day_type] ?? entry.day_type}
+          <span className="w-48 shrink-0 truncate text-content-muted" title={reminderWhen(entry)}>
+            {reminderWhen(entry)}
           </span>
         )}
         text={(entry) => entry.text}
@@ -489,28 +467,6 @@ function DayRemindersTab({
   );
 }
 
-function DayTypeSelect({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  return (
-    <select
-      className="input w-40 shrink-0"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {DAY_TYPES.map((type) => (
-        <option key={type} value={type}>
-          {DAY_TYPE_LABELS[type]}
-        </option>
-      ))}
-    </select>
-  );
-}
-
 function ReminderEditRow({
   entry,
   onSave,
@@ -520,27 +476,29 @@ function ReminderEditRow({
   onSave: (replacement: DayReminder) => void;
   onCancel: () => void;
 }) {
-  const [dayType, setDayType] = useState(entry.day_type);
+  const [schedule, setSchedule] = useState<BuilderState>(() => reminderState(entry));
   const [text, setText] = useState(entry.text);
 
   return (
     <form
-      className="flex items-center gap-2 border-b border-line py-2"
+      className="flex flex-col gap-2 border-b border-line py-2"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!text.trim()) return;
-        onSave({ day_type: dayType, text: text.trim() });
+        const replacement = reminderOf(schedule, text);
+        if (replacement) onSave(replacement);
       }}
     >
-      <DayTypeSelect value={dayType} onChange={setDayType} />
-      <input
-        className="input min-w-0 flex-1"
-        required
-        autoFocus
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      <EditFormButtons onCancel={onCancel} />
+      <div className="flex items-center gap-2">
+        <input
+          className="input min-w-0 flex-1"
+          required
+          autoFocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <EditFormButtons onCancel={onCancel} />
+      </div>
+      <ScheduleBuilder state={schedule} onChange={setSchedule} />
     </form>
   );
 }

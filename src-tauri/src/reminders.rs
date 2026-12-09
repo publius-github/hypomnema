@@ -4,7 +4,9 @@ use chrono::{Datelike, NaiveDate, Weekday};
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use crate::config_files::{load_yaml, parse_every, parse_from, periods_since, ConfigError};
+use crate::config_files::{
+    load_yaml, parse_every, parse_from, periods_since, schedule_fires_on, ConfigError,
+};
 use crate::error::Result;
 
 #[derive(Debug, Default, Deserialize)]
@@ -94,9 +96,64 @@ pub(crate) struct DayRemindersFile {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, ts_rs::TS)]
 #[ts(export, export_to = "../../src/bindings/")]
 pub struct DayReminder {
-    /// workday | weekend | mon..sun
+    /// The older way to say when: workday | weekend | mon..sun. Still
+    /// read; the app writes `schedule` instead, and an entry with a
+    /// schedule ignores it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[ts(as = "Option<String>", optional)]
     pub day_type: String,
+    /// When it shows: a cron like the recurring rules' ("0 0 * * 1,3",
+    /// "0 0 * * 5L"); only the day matters, not the time.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub schedule: Option<String>,
+    /// Only every 2nd week / 3rd month of the schedule ("2w", "3m"),
+    /// counted from `from`, as on a recurring rule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub every: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub from: Option<String>,
     pub text: String,
+}
+
+impl DayReminder {
+    /// Whether the reminder shows on the day.
+    pub(crate) fn shows_on(&self, date: NaiveDate) -> bool {
+        match &self.schedule {
+            Some(schedule) => schedule_fires_on(
+                schedule,
+                self.every.as_deref(),
+                self.from.as_deref(),
+                date,
+            ),
+            None => matches_day_type(&self.day_type, date),
+        }
+    }
+
+    /// What is wrong with the entry, if anything.
+    pub(crate) fn problem(&self) -> Option<String> {
+        if self.text.trim().is_empty() {
+            return Some("a reminder needs some text".into());
+        }
+        match &self.schedule {
+            Some(schedule) => {
+                if let Err(e) = croner::Cron::new(schedule).parse() {
+                    return Some(format!("invalid schedule '{schedule}': {e}"));
+                }
+                if let Some(Err(e)) = self.every.as_deref().map(parse_every) {
+                    return Some(e);
+                }
+                parse_from(self.from.as_deref()).err()
+            }
+            None if !DAY_TYPES.contains(&self.day_type.to_lowercase().as_str()) => Some(format!(
+                "a reminder needs a schedule (or a day type: {})",
+                DAY_TYPES.join(", ")
+            )),
+            None => None,
+        }
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -263,7 +320,7 @@ pub fn overview(
     let today_reminders = reminders_file
         .reminders
         .iter()
-        .filter(|r| matches_day_type(&r.day_type, today))
+        .filter(|r| r.shows_on(today))
         .map(|r| r.text.clone())
         .collect();
 
@@ -316,7 +373,7 @@ pub fn dashboard_context(
             reminders: reminders_file
                 .reminders
                 .iter()
-                .filter(|r| matches_day_type(&r.day_type, date))
+                .filter(|r| r.shows_on(date))
                 .map(|r| r.text.clone())
                 .collect(),
         });
@@ -585,5 +642,51 @@ mod tests {
         assert!(crate::config_files::set_focus_options(&dir, "random", None, None).is_err());
         assert!(crate::config_files::set_focus_options(&dir, "cycle", Some("zz".into()), None).is_err());
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_scheduled_reminder_shows_on_its_days_and_an_old_day_type_still_works() {
+        let (conn, dir) = setup("scheduled");
+        fs::write(
+            dir.join("day-reminders.yml"),
+            "reminders:\n  - schedule: \"0 0 * * 3,5\"\n    text: \"Wed or Fri\"\n  - schedule: \"0 0 * * 3\"\n    every: 2w\n    from: 2026-12-07\n    text: \"Every other Wed\"\n  - schedule: \"0 0 * * 1#1\"\n    text: \"First Monday\"\n  - day_type: weekend\n    text: \"Rest\"\n",
+        )
+        .unwrap();
+        let days = ["2026-12-07", "2026-12-09", "2026-12-11", "2026-12-12", "2026-12-16", "2026-12-23"]
+            .map(String::from);
+        let ctx = dashboard_context(&conn, &dir, &days).unwrap();
+        assert!(ctx.errors.is_empty(), "{:?}", ctx.errors);
+        let on = |i: usize| ctx.days[i].reminders.clone();
+        assert_eq!(on(0), vec!["First Monday"]); // Mon Dec 7
+        assert_eq!(on(1), vec!["Wed or Fri", "Every other Wed"]); // Wed Dec 9
+        assert_eq!(on(2), vec!["Wed or Fri"]); // Fri
+        assert_eq!(on(3), vec!["Rest"]); // Sat
+        assert_eq!(on(4), vec!["Wed or Fri"]); // Wed Dec 16: the off week
+        assert_eq!(on(5), vec!["Wed or Fri", "Every other Wed"]);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_reminder_without_a_schedule_or_day_type_is_refused() {
+        let bare = DayReminder {
+            day_type: String::new(),
+            schedule: None,
+            every: None,
+            from: None,
+            text: "x".into(),
+        };
+        assert!(bare.problem().is_some());
+        let bad = DayReminder { schedule: Some("nope".into()), ..bare.clone() };
+        assert!(bad.problem().is_some());
+        let good = DayReminder { schedule: Some("0 0 * * 1-5".into()), ..bare };
+        assert!(good.problem().is_none());
+    }
+
+    #[test]
+    fn the_preview_lists_the_next_firing_days_from_today() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 9).unwrap(); // a Wednesday
+        let next = crate::config_files::schedule_preview("0 0 * * 3", Some("2w"), Some("2026-12-14"), today, 3).unwrap();
+        assert_eq!(next, vec!["2026-12-16", "2026-12-30", "2027-01-13"]);
+        assert!(crate::config_files::schedule_preview("bad", None, None, today, 3).is_err());
     }
 }

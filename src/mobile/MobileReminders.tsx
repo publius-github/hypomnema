@@ -3,18 +3,8 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import type { RemindersOverview } from "../types";
 import FocusRotation from "../components/FocusRotation";
-
-const DAY_TYPES = [
-  "workday",
-  "weekend",
-  "mon",
-  "tue",
-  "wed",
-  "thu",
-  "fri",
-  "sat",
-  "sun",
-];
+import { ScheduleBuilder, type BuilderState } from "../components/ScheduleBuilder";
+import { NEW_REMINDER, reminderOf, reminderWhen } from "../lib/reminderSchedule";
 
 /**
  * The three ambient files behind the day view: the weekly focus phrase,
@@ -50,7 +40,7 @@ export default function MobileReminders() {
 
   const [phrase, setPhrase] = useState("");
   const [reminderText, setReminderText] = useState("");
-  const [dayType, setDayType] = useState("workday");
+  const [reminderWhenState, setReminderWhenState] = useState<BuilderState>(NEW_REMINDER);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [label, setLabel] = useState("");
@@ -132,13 +122,13 @@ export default function MobileReminders() {
         <ul>
           {overview.reminders.map((reminder, index) => (
             <li
-              key={`${reminder.day_type}-${reminder.text}-${index}`}
+              key={`${reminder.schedule ?? reminder.day_type}-${reminder.text}-${index}`}
               className="flex items-start justify-between gap-3 border-b border-line/60 py-2"
             >
               <span className="min-w-0 text-sm">
                 <span className="block wrap-break-word">{reminder.text}</span>
                 <span className="text-xs text-content-muted">
-                  {reminder.day_type}
+                  {reminderWhen(reminder)}
                 </span>
               </span>
               <button
@@ -158,29 +148,23 @@ export default function MobileReminders() {
             </li>
           ))}
         </ul>
-        <div className="flex gap-2">
-          <select
-            value={dayType}
-            onChange={(e) => setDayType(e.target.value)}
-            className="rounded-lg border border-line bg-surface-alt px-2 py-2 text-sm"
-          >
-            {DAY_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {type}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-col gap-2">
+          <ScheduleBuilder
+            state={reminderWhenState}
+            onChange={setReminderWhenState}
+            size="touch"
+          />
           <Add
             value={reminderText}
             onChange={setReminderText}
             placeholder="Reminder"
             onAdd={() => {
-              if (!reminderText.trim()) return;
-              void act(() =>
-                invoke("day_reminder_add", {
-                  entry: { day_type: dayType, text: reminderText.trim() },
-                }),
-              ).then(() => setReminderText(""));
+              const entry = reminderOf(reminderWhenState, reminderText);
+              if (!entry) return;
+              void act(() => invoke("day_reminder_add", { entry })).then(() => {
+                setReminderText("");
+                setReminderWhenState(NEW_REMINDER());
+              });
             }}
           />
         </div>

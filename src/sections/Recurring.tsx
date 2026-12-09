@@ -6,7 +6,7 @@ import { ConfirmModal } from "../components/dialogs";
 import type { ConfigError, RecurringRule, RecurringRuleView } from "../types";
 import { pressable } from "../lib/a11y";
 import { RULE_HISTORY_NOTE, ruleOf } from "../lib/rules";
-import { everyText } from "../lib/every";
+import { scheduleWords } from "../lib/rules";
 import {
   ScheduleBuilder,
   buildEvery,
@@ -132,14 +132,12 @@ export default function Recurring() {
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-3 text-sm">
-                  <span className="shrink-0 rounded-sm bg-line/40 px-2 py-0.5 font-mono text-xs">
-                    {rule.schedule}
+                  <span
+                    className="shrink-0 rounded-sm bg-line/40 px-2 py-0.5 text-xs"
+                    title={`cron ${rule.schedule}${rule.every ? `, every ${rule.every}` : ""}`}
+                  >
+                    {scheduleWords(rule)}
                   </span>
-                  {everyText(rule.every, rule.from) !== "" && (
-                    <span className="shrink-0 rounded-sm bg-accent/15 px-2 py-0.5 text-xs text-accent">
-                      {everyText(rule.every, rule.from)}
-                    </span>
-                  )}
                   <span
                     className="min-w-0 flex-1 truncate font-medium"
                     {...(editable

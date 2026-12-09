@@ -126,6 +126,72 @@ pub(crate) fn periods_since(step: EveryStep, from: Option<NaiveDate>, day: Naive
     }
 }
 
+/// Whether a schedule - a cron plus the optional `every` / `from`
+/// thinning, as recurring rules and day reminders hold it - fires on
+/// the day (at any time of it). A cron that does not parse never fires.
+pub(crate) fn schedule_fires_on(
+    schedule: &str,
+    every: Option<&str>,
+    from: Option<&str>,
+    day: NaiveDate,
+) -> bool {
+    use chrono::TimeZone;
+    let Ok(cron) = Cron::new(schedule).parse() else {
+        return false;
+    };
+    let Some(start) = day
+        .and_hms_opt(0, 0, 0)
+        .and_then(|t| chrono::Local.from_local_datetime(&t).earliest())
+    else {
+        return false;
+    };
+    let fires = cron
+        .find_next_occurrence(&start, true)
+        .is_ok_and(|at| at.date_naive() == day);
+    fires && thinning_passes(every, from, day)
+}
+
+/// The `every` / `from` thinning alone; one that does not parse passes
+/// (validation reports it).
+pub(crate) fn thinning_passes(every: Option<&str>, from: Option<&str>, day: NaiveDate) -> bool {
+    let Some(Ok(step)) = every.map(parse_every) else {
+        return true;
+    };
+    let from = parse_from(from).ok().flatten();
+    periods_since(step, from, day).rem_euclid(step.count()) == 0
+}
+
+/// The next `count` days a schedule fires on, from `today` on (today
+/// included), for the builders' "Next: ..." line. Looks at most two
+/// years ahead.
+pub fn schedule_preview(
+    schedule: &str,
+    every: Option<&str>,
+    from: Option<&str>,
+    today: NaiveDate,
+    count: usize,
+) -> Result<Vec<String>> {
+    Cron::new(schedule)
+        .parse()
+        .map_err(|e| crate::error::Error::State(format!("invalid cron '{schedule}': {e}")))?;
+    if let Some(e) = every {
+        parse_every(e).map_err(crate::error::Error::State)?;
+    }
+    parse_from(from).map_err(crate::error::Error::State)?;
+    let mut out = Vec::new();
+    let mut day = today;
+    for _ in 0..731 {
+        if out.len() >= count {
+            break;
+        }
+        if schedule_fires_on(schedule, every, from, day) {
+            out.push(day.format("%Y-%m-%d").to_string());
+        }
+        day = day.succ_opt().unwrap_or(day);
+    }
+    Ok(out)
+}
+
 impl EveryStep {
     pub(crate) fn count(self) -> i64 {
         match self {
@@ -144,11 +210,7 @@ impl RecurringRule {
     /// (or with one that does not parse - validation reports it) lets
     /// every firing through.
     pub(crate) fn fires_on(&self, day: NaiveDate) -> bool {
-        let Ok(Some(step)) = self.every_step() else {
-            return true;
-        };
-        let from = parse_from(self.from.as_deref()).ok().flatten();
-        periods_since(step, from, day).rem_euclid(step.count()) == 0
+        thinning_passes(self.every.as_deref(), self.from.as_deref(), day)
     }
 
     pub(crate) fn every_problem(&self) -> Option<String> {
@@ -799,17 +861,8 @@ fn check_day_schedule(content: &str) -> Option<String> {
 }
 
 fn validate_reminder(entry: &DayReminder) -> Result<()> {
-    if !crate::reminders::DAY_TYPES.contains(&entry.day_type.as_str()) {
-        return Err(crate::error::Error::State(format!(
-            "unknown day type '{}', expected one of {}",
-            entry.day_type,
-            crate::reminders::DAY_TYPES.join(", ")
-        )));
-    }
-    if entry.text.trim().is_empty() {
-        return Err(crate::error::Error::State(
-            "a reminder needs some text".into(),
-        ));
+    if let Some(problem) = entry.problem() {
+        return Err(crate::error::Error::State(problem));
     }
     Ok(())
 }

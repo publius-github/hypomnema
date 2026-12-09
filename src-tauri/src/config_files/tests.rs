@@ -350,6 +350,9 @@ fn reminder_edits_check_the_item_they_were_opened_on() {
 
     let reminder = DayReminder {
         day_type: "workday".into(),
+        schedule: None,
+        every: None,
+        from: None,
         text: "stand-up".into(),
     };
     append_day_reminder(&dir, reminder.clone()).unwrap();

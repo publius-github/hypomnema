@@ -19,7 +19,7 @@ const SCREENS: { id: Screen; label: string; hint: string }[] = [
   {
     id: "reminders",
     label: "Reminders",
-    hint: "Weekly focus, day reminders, schedule blocks",
+    hint: "Focus, day reminders, schedule blocks",
   },
   { id: "calendar", label: "Calendar", hint: "The month, to look at" },
   { id: "review", label: "Review", hint: "How the week went" },

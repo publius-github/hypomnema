@@ -112,6 +112,10 @@ export interface Commands {
   google_sign_out: { args: void; result: GoogleStatus };
   google_status: { args: void; result: GoogleStatus };
   focus_phrase_add: { args: { phrase: string }; result: void };
+  schedule_preview: {
+    args: { schedule: string; every: string | null; from: string | null; count: number };
+    result: string[];
+  };
   focus_options_set: {
     args: { rotation: string; every: string | null; from: string | null };
     result: void;

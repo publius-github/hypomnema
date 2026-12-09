@@ -267,6 +267,7 @@ pub fn run() {
             cmd_rules::focus_phrase_add,
             cmd_rules::focus_phrase_edit,
             cmd_rules::focus_options_set,
+            cmd_rules::schedule_preview,
             cmd_rules::day_reminder_add,
             cmd_rules::day_reminder_edit,
             cmd_rules::schedule_block_add,

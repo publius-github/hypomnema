@@ -5,7 +5,7 @@ import { everyFields, parseEvery, type Every } from "../lib/every";
 import { EveryControl } from "./ScheduleBuilder";
 
 /**
- * How the weekly focus moves through its phrases: one per week in order
+ * How the focus moves through its phrases: one per week in order
  * (the default), each phrase held for N weeks or months counted from a
  * date, or by the week of the month (the 1st week of every month gets the
  * 1st phrase, the 2nd week the 2nd...). The count part is the same

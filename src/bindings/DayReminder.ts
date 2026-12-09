@@ -2,6 +2,18 @@
 
 export type DayReminder = { 
 /**
- * workday | weekend | mon..sun
+ * The older way to say when: workday | weekend | mon..sun. Still
+ * read; the app writes `schedule` instead, and an entry with a
+ * schedule ignores it.
  */
-day_type: string, text: string, };
+day_type?: string, 
+/**
+ * When it shows: a cron like the recurring rules' ("0 0 * * 1,3",
+ * "0 0 * * 5L"); only the day matters, not the time.
+ */
+schedule?: string, 
+/**
+ * Only every 2nd week / 3rd month of the schedule ("2w", "3m"),
+ * counted from `from`, as on a recurring rule.
+ */
+every?: string, from?: string, text: string, };

@@ -1,4 +1,16 @@
 import type { RecurringRule, RecurringRuleView } from "../types";
+import { describeSchedule, parseSchedule } from "../components/ScheduleBuilder";
+
+/** When a rule fires, in words ("Weekly on Mon, Wed"); the cron itself
+ *  when the sentence cannot say it. */
+export function scheduleWords(rule: {
+  schedule: string;
+  every?: string | null;
+  from?: string | null;
+}): string {
+  const state = parseSchedule(rule.schedule, rule.every, rule.from);
+  return describeSchedule(state) ?? rule.schedule;
+}
 
 /** The rule a Recurring row shows, in the shape `recurring.yml` holds
  *  it: what an edit sends back as `original`, so the core can refuse

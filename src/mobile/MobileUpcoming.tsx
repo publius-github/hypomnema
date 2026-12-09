@@ -10,8 +10,7 @@ import type {
   ScheduledEvent,
   UpcomingResult,
 } from "../types";
-import { ruleOf } from "../lib/rules";
-import { everyText } from "../lib/every";
+import { ruleOf, scheduleWords } from "../lib/rules";
 import {
   ScheduleBuilder,
   buildEvery,
@@ -544,9 +543,7 @@ function Recurring({
                 </span>
                 <span className="block wrap-break-word text-xs text-content-muted">
                   {rule.next_occurrence && `${rule.next_occurrence} · `}
-                  {rule.schedule}
-                  {everyText(rule.every, rule.from) &&
-                    ` · ${everyText(rule.every, rule.from)}`}
+                  {scheduleWords(rule)}
                   {rule.source !== "recurring.yml" && ` · ${rule.source}`}
                 </span>
                 {rule.description && (

@@ -113,6 +113,24 @@ pub(crate) async fn focus_phrase_edit(
     config_files::edit_focus_phrase(&vault.config_dir(), index, &original, replacement)
 }
 
+/// The next days a schedule fires on, for the schedule builder's
+/// "Next: ..." line. Needs no vault: it is the cron and the date alone.
+#[tauri::command]
+pub(crate) async fn schedule_preview(
+    schedule: String,
+    every: Option<String>,
+    from: Option<String>,
+    count: Option<usize>,
+) -> Result<Vec<String>> {
+    config_files::schedule_preview(
+        &schedule,
+        every.as_deref(),
+        from.as_deref(),
+        chrono::Local::now().date_naive(),
+        count.unwrap_or(3).min(10),
+    )
+}
+
 #[tauri::command]
 pub(crate) async fn focus_options_set(
     state: State<'_, AppState>,
