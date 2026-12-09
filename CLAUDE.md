@@ -27,7 +27,8 @@ already there.
      `NumberRow`, `ChoiceRow`, `ActionRow`, `Sheet`), `src/mobile/DayHeader.tsx` (the day
      navigator), the Lists/Checklists tab switch in `src/mobile/MobileLists.tsx`.
    - **Plugins:** `plugins/_sdk/base.css` and the SDK modules (`chart.js`, `metric-card.js`,
-     `icons.js`); on the phone a plugin follows the phone kit above through `html[data-compact]`.
+     `icons.js`); on the phone (`html[data-compact]`) `kit.js` (`hyKit`), the mirror of the
+     phone kit above, with `hypomnema.back` for the phone's back press.
 3. If it exists, use it, or match it exactly (sizes, spacing, type, colors, behaviour such as
    "tap the row to edit", "a value opens a sheet"). Grep for a similar screen and copy its
    pattern rather than inventing one.
