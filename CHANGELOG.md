@@ -2,6 +2,12 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.26 - 2026-12-09
+
+- Calories: in the dish editor the "Add a tag" field stays at the left however many tags a dish has. Tags that came with a pasted JSON dish stay on the dish and no longer fill the tag suggestions.
+- Calories: a dish can say how many portions it makes (`portions` in JSON, or "Makes" in the editor); choosing it to log then shows "1 portion ≈ N g".
+- Calories: the JSON templates are marked as examples with made-up values, and every field says `// required` or `// optional`. `// notes` are accepted in pasted JSON, so a template can be used as it is.
+
 ## 0.154.25 - 2026-12-09
 
 - Lists: closing a task in a list now closes its subtasks that are still open (a postponed or waiting one stays as it is). Unchecking the task, or ticking a subtask, moves nothing; checklists keep their own two-way ticking.
