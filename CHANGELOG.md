@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.31 - 2026-12-09
+
+- Phone: plugins, first pass. *More > Plugins* switches the bundled plugins on or off on this phone, and each one switched on gets its own entry in More that opens its page. Their data is the same as on the desktop, since it lives in the vault. The plugin pages are still laid out for a wide screen.
+
 ## 0.154.30 - 2026-12-09
 
 - Schedules look and work the same everywhere (recurring rules and day reminders, desktop and phone). They read as one sentence: *Repeat weekly, every 2 weeks*, the weekdays as seven chips (*Weekdays*, *Weekend* and *Every day* only set the chips), monthly on a date or on the 1st/2nd/3rd/4th/last weekday, and *counting from* a date when it skips weeks or months. Under it the app says what you set in words and the next three days it falls on, so a wrong choice shows before you save. Cron sits behind *Advanced*.
