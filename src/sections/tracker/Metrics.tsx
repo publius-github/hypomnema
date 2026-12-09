@@ -197,11 +197,14 @@ function MetricCard({
 
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface-alt/50 p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      {/* the ⋯ holds the top right corner on its own: when the figures wrap
+          under the name on a narrow screen, it stays where it was */}
+      <div className="flex items-start gap-2">
+      <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
         <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-content-muted">
           {metricName(def)}
         </span>
-        <span className="flex items-baseline gap-2">
+        <span className="flex flex-wrap items-baseline gap-x-2">
           {view.latest && headline !== null ? (
             <>
               <span
@@ -225,16 +228,17 @@ function MetricCard({
               {reach && ` · ~${dateLabel(reach, "day")}`}
             </span>
           )}
-          <button
-            type="button"
-            className="btn-ghost min-h-6 min-w-6 px-1 text-sm leading-none text-content-muted"
-            aria-label={`Edit ${metricName(def)}`}
-            title="Edit this metric"
-            onClick={() => setEditing(true)}
-          >
-            ⋯
-          </button>
         </span>
+      </div>
+      <button
+        type="button"
+        className="btn-ghost min-h-6 min-w-6 shrink-0 px-1 text-sm leading-none text-content-muted"
+        aria-label={`Edit ${metricName(def)}`}
+        title="Edit this metric"
+        onClick={() => setEditing(true)}
+      >
+        ⋯
+      </button>
       </div>
       {def.description && (
         <p className="whitespace-pre-line text-xs text-content-muted">{def.description}</p>

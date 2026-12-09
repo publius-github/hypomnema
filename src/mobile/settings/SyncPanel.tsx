@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BUTTON, BUTTON_PRIMARY } from "../controls";
 import { listen } from "@tauri-apps/api/event";
 import { errorKind, errorMessage, invoke } from "../../lib/ipc";
 import { useAppStore } from "../../store";
@@ -152,7 +153,7 @@ export default function SyncPanel({
         <button
           disabled={busy}
           onClick={() => void syncNow()}
-          className="rounded-lg bg-accent-fill px-4 py-3 font-medium text-white disabled:opacity-50"
+          className={BUTTON_PRIMARY}
         >
           {busy ? "Syncing..." : "Sync now"}
         </button>
@@ -165,7 +166,7 @@ export default function SyncPanel({
           <button
             disabled={busy}
             onClick={() => void signIn()}
-            className="rounded-lg border border-warn/60 px-4 py-2 text-sm disabled:opacity-50"
+            className="rounded-lg border border-warn/60 px-3 py-1.5 text-sm leading-5 disabled:opacity-50"
           >
             Sign in again
           </button>
@@ -181,7 +182,7 @@ export default function SyncPanel({
             <button
               disabled={busy}
               onClick={() => void syncNow(true)}
-              className="rounded-lg border border-line px-4 py-2 disabled:opacity-50"
+              className={BUTTON}
             >
               Upload this vault again
             </button>
@@ -272,7 +273,7 @@ export default function SyncPanel({
                   setShowConflicts(false);
                 })
               }
-              className="mt-3 w-full rounded-lg border border-line px-4 py-2 text-sm text-content-muted"
+              className={`${BUTTON} mt-3 w-full text-content-muted`}
             >
               Clear the log
             </button>

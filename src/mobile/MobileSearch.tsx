@@ -9,7 +9,7 @@ import { useEditTask } from "./editing";
 import { useMobileNav } from "./nav";
 import { useBackStep } from "./back";
 import type { Task } from "../types";
-import { BAR, ROW } from "./controls";
+import { BAR, FIELD, ROW } from "./controls";
 
 const STATUS_GLYPH: Record<string, string> = {
   todo: "○",
@@ -93,7 +93,7 @@ export default function MobileSearch({ onClose }: { onClose: () => void }) {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search tasks, notes and journal..."
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className={`${FIELD} min-w-0 flex-1 bg-surface-alt`}
         />
       </header>
       <div className="min-h-0 flex-1 overflow-auto pb-2">

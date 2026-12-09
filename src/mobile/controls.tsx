@@ -7,14 +7,26 @@
 export const BAR = "h-14 shrink-0 border-b border-line";
 
 /**
- * The field and Add button that end Day, a list and the Lists index: the
- * Day rows' 15px type on a 38px row, so the input reads as one more line
- * of the screen rather than the loudest thing on it.
+ * The phone's one control size: every button and one-line field in a
+ * screen's content stands 34px (Notes' + Note: a 20px line, 6px over and
+ * under, a 1px border), so no screen has a bigger or a smaller one. Rows
+ * stay 44px - the whole row is the target - and so do the bar's icons.
+ * plugins/_sdk/base.css mirrors these (.hk-add-*, .hk-set, .hk-primary,
+ * .hk-secondary, .touch-controls).
  */
-export const ADD_FIELD =
-  "min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-1.5 text-[0.9375rem] leading-6";
-export const ADD_BUTTON =
-  "rounded-lg bg-accent-fill px-3 py-1.5 text-[0.9375rem] font-medium leading-6 text-white";
+export const BUTTON =
+  "rounded-lg border border-line px-3 py-1.5 text-sm leading-5 disabled:opacity-50";
+export const BUTTON_PRIMARY =
+  "rounded-lg border border-accent-fill bg-accent-fill px-3 py-1.5 text-sm font-medium leading-5 text-white disabled:opacity-50";
+export const BUTTON_DANGER =
+  "rounded-lg border border-danger/50 px-3 py-1.5 text-sm leading-5 text-danger disabled:opacity-50";
+/** A one-line field or a select at the same 34px; the 15px body type. */
+export const FIELD =
+  "rounded-lg border border-line px-3 py-1.5 text-[0.9375rem] leading-5";
+
+/** The field and Add button that end Day, a list and the Lists index. */
+export const ADD_FIELD = `min-w-0 flex-1 bg-surface-alt ${FIELD}`;
+export const ADD_BUTTON = BUTTON_PRIMARY;
 
 /**
  * The phone's body type: the Day rows' 15px on a 24px line. Task rows,

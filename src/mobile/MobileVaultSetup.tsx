@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BUTTON, BUTTON_PRIMARY } from "./controls";
 import { listen } from "@tauri-apps/api/event";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
@@ -87,7 +88,7 @@ export default function MobileVaultSetup() {
               .catch((e) => setError(errorMessage(e)))
               .finally(() => setBusy(false));
           }}
-          className="rounded-lg bg-accent-fill px-5 py-3 font-medium text-white disabled:opacity-50"
+          className={BUTTON_PRIMARY}
         >
           Use a vault on this device
         </button>
@@ -99,7 +100,7 @@ export default function MobileVaultSetup() {
         <button
           disabled={busy || signingIn}
           onClick={() => setScreen("folder")}
-          className="rounded-lg border border-line px-5 py-3 disabled:opacity-50"
+          className={BUTTON}
         >
           Choose a folder…
         </button>

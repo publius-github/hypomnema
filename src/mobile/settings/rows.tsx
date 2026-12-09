@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useBackStep } from "../back";
-import { SwitchKnob, TEXT } from "../controls";
+import { BUTTON_PRIMARY, FIELD, SwitchKnob, TEXT } from "../controls";
 
 /**
  * The phone's settings kit, after the Android settings pattern: every
@@ -379,12 +379,12 @@ export function NumberRow({
                 value={custom}
                 aria-label={label}
                 onChange={(e) => setCustom(e.target.value)}
-                className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+                className={`${FIELD} min-w-0 flex-1 bg-surface-alt`}
               />
               <button
                 type="submit"
                 disabled={!valid}
-                className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-white disabled:opacity-50"
+                className={BUTTON_PRIMARY}
               >
                 Set
               </button>

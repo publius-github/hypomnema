@@ -36,7 +36,7 @@ import CadenceBadge, {
 } from "../components/CadenceBadge";
 import Icon, { type IconName } from "../components/icons";
 import { Sheet } from "./settings/rows";
-import { TEXT } from "./controls";
+import { BUTTON, FIELD, TEXT } from "./controls";
 import type { SectionLine } from "../components/ColumnSection";
 
 /** A status badge in the row's right-hand column: small enough not to
@@ -546,12 +546,12 @@ export default function TaskRow({
                   placeholder="New subtask"
                   enterKeyHint="done"
                   aria-label="New subtask"
-                  className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2 text-sm"
+                  className={`${FIELD} min-w-0 flex-1 bg-surface-alt`}
                 />
                 <button
                   type="submit"
                   onMouseDown={(e) => e.preventDefault()}
-                  className="shrink-0 rounded-lg border border-line px-3 py-2 text-sm"
+                  className={`${BUTTON} shrink-0`}
                 >
                   Add
                 </button>

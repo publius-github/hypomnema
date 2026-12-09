@@ -13,7 +13,7 @@ import Sections from "./Sections";
 import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import ListCard from "./ListCards";
 import { useBackStep } from "./back";
-import { ADD_BUTTON, ADD_FIELD, BAR, ROW, Toggle } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, BAR, BUTTON, BUTTON_DANGER, FIELD, ROW, Toggle } from "./controls";
 import type { List } from "../types";
 import { readable } from "../lib/color";
 
@@ -277,7 +277,7 @@ export default function MobileLists() {
                     });
                   }
                 }}
-                className="rounded-lg border border-line bg-surface px-3 py-2"
+                className={`${FIELD} bg-surface`}
               />
             </label>
             <div className="flex flex-wrap items-center gap-3">
@@ -318,7 +318,7 @@ export default function MobileLists() {
                 setGroupId(null);
                 setGroupSettings(false);
               }}
-              className="rounded-lg border border-danger/50 px-4 py-2 text-danger"
+              className={BUTTON_DANGER}
             >
               Delete group (its lists stay)
             </button>
@@ -337,7 +337,7 @@ export default function MobileLists() {
                   setGroupId(null);
                   setGroupSettings(false);
                 }}
-                className="rounded-lg border border-danger/50 px-4 py-2 text-danger"
+                className={BUTTON_DANGER}
               >
                 Delete this group
               </button>
@@ -383,7 +383,7 @@ export default function MobileLists() {
                 if (!e.target.value) return;
                 void setListGroup(Number(e.target.value), currentGroup.id);
               }}
-              className="rounded-lg border border-line bg-surface-alt px-3 py-2 text-sm"
+              className={`${FIELD} bg-surface-alt`}
             >
               <option value="">Move an existing list in…</option>
               {outsiders.map((list) => (
@@ -521,7 +521,7 @@ export default function MobileLists() {
                 value={jumpQuery}
                 onChange={(e) => setJumpQuery(e.target.value)}
                 placeholder={`Go to a ${noun}`}
-                className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+                className={`${FIELD} min-w-0 flex-1 bg-surface-alt`}
               />
               <button
                 onClick={() => setJumpOpen(false)}
@@ -723,7 +723,7 @@ export default function MobileLists() {
                   void renameList(current.id, trimmed);
                 }
               }}
-              className="rounded-lg border border-line bg-surface px-3 py-2"
+              className={`${FIELD} bg-surface`}
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -791,7 +791,7 @@ export default function MobileLists() {
                   kind: e.target.value as List["kind"],
                 })
               }
-              className="rounded-lg border border-line bg-surface px-3 py-2"
+              className={`${FIELD} bg-surface`}
             >
               <option value="todo">Todo (done clears overnight)</option>
               <option value="checklist">Checklist (checked items stay)</option>
@@ -801,13 +801,13 @@ export default function MobileLists() {
             <div className="flex gap-2">
               <button
                 onClick={() => void setListStatuses(current.id, true)}
-                className="flex-1 rounded-lg border border-line px-4 py-2"
+                className={`${BUTTON} flex-1`}
               >
                 Check all
               </button>
               <button
                 onClick={() => void setListStatuses(current.id, false)}
-                className="flex-1 rounded-lg border border-line px-4 py-2"
+                className={`${BUTTON} flex-1`}
               >
                 Uncheck all
               </button>
@@ -826,7 +826,7 @@ export default function MobileLists() {
                     e.target.value === "" ? null : Number(e.target.value),
                   )
                 }
-                className="rounded-lg border border-line bg-surface px-3 py-2"
+                className={`${FIELD} bg-surface`}
               >
                 <option value="">No group</option>
                 {groups.map((g) => (
@@ -851,7 +851,7 @@ export default function MobileLists() {
               setOpenId(null);
               setSettingsOpen(false);
             }}
-            className="rounded-lg border border-danger/50 px-4 py-2 text-danger"
+            className={BUTTON_DANGER}
           >
             Archive list
           </button>

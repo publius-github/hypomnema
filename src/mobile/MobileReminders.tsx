@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { BUTTON, FIELD } from "./controls";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import type { RemindersOverview } from "../types";
@@ -233,13 +234,13 @@ export default function MobileReminders() {
               type="time"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+              className={`${FIELD} min-w-0 flex-1 bg-surface-alt`}
             />
             <input
               type="time"
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+              className={`${FIELD} min-w-0 flex-1 bg-surface-alt`}
             />
           </div>
           <Add
@@ -283,11 +284,11 @@ function Add({
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && onAdd()}
         placeholder={placeholder}
-        className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+        className={`${FIELD} min-w-0 flex-1 bg-surface-alt`}
       />
       <button
         onClick={onAdd}
-        className="shrink-0 rounded-lg border border-line px-4 py-2"
+        className={`${BUTTON} shrink-0`}
       >
         Add
       </button>

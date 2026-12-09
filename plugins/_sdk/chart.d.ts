@@ -28,6 +28,7 @@ export interface ChartOptions {
   onPick?: (date: string, value: number) => void;
   bars?: boolean;
   lines?: { value: number; label?: string; color?: string }[];
+  legend?: { color: string; label: string; shape?: "dot" | "bar" }[];
   dotColor?: (point: ChartPoint) => string | undefined;
   note?: (point: ChartPoint) => string;
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BUTTON_PRIMARY, FIELD } from "./controls";
 import { errorMessage, invoke } from "../lib/ipc";
 import type { LockState } from "../types";
 
@@ -53,12 +54,12 @@ export function LockSettings({
         value={passphrase}
         onChange={(e) => setPassphrase(e.target.value)}
         placeholder="Current passphrase"
-        className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+        className={`${FIELD} bg-surface-alt`}
       />
       {error && <p className="text-sm text-danger">{error}</p>}
       <button
         onClick={() => void remove()}
-        className="self-start rounded-lg bg-accent-fill px-4 py-2 font-medium text-white"
+        className={`${BUTTON_PRIMARY} self-start`}
       >
         Remove passphrase
       </button>

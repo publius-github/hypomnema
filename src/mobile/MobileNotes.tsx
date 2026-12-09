@@ -26,7 +26,7 @@ import Icon, { type IconName } from "../components/icons";
 import type { BacklinksResult, KbNode, KbSearchHit, KbStatus } from "../types";
 import type { Reveal } from "../lib/reveal";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
-import { BAR, ROW } from "./controls";
+import { BAR, BUTTON, BUTTON_PRIMARY, FIELD, ROW } from "./controls";
 
 const MarkdownEditor = lazy(() => import("../components/MarkdownEditor"));
 
@@ -239,7 +239,7 @@ export default function MobileNotes() {
               .catch((err) => setError(String(err)));
           }}
           placeholder="Search notes"
-          className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className={`${FIELD} min-w-0 flex-1 bg-surface-alt`}
         />
         {hits && (
           <button
@@ -406,7 +406,7 @@ export default function MobileNotes() {
                     setNewName("");
                     setCreating("note");
                   }}
-                  className="rounded-lg border border-line px-3 py-1.5 text-sm text-accent"
+                  className={`${BUTTON} text-accent`}
                 >
                   + Note
                 </button>
@@ -415,7 +415,7 @@ export default function MobileNotes() {
                     setNewName("");
                     setCreating("folder");
                   }}
-                  className="rounded-lg border border-line px-3 py-1.5 text-sm text-content-muted"
+                  className={`${BUTTON} text-content-muted`}
                 >
                   + Folder
                 </button>
@@ -438,13 +438,13 @@ export default function MobileNotes() {
                 />
                 <button
                   onClick={create}
-                  className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-white"
+                  className={BUTTON_PRIMARY}
                 >
                   Create
                 </button>
                 <button
                   onClick={() => setCreating(null)}
-                  className="rounded-lg border border-line px-3 py-2"
+                  className={BUTTON}
                 >
                   Cancel
                 </button>
@@ -701,7 +701,7 @@ function NoteEditor({
             />
             <button
               onClick={applyAction}
-              className="rounded-lg bg-accent-fill px-3 py-2 text-sm font-medium text-white"
+              className={BUTTON_PRIMARY}
             >
               {action === "rename" ? "Rename" : "Move"}
             </button>

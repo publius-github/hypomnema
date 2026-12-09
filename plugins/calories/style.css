@@ -167,7 +167,7 @@ html[data-compact] body[data-section="presets"] .page { padding-bottom: 0; }
 html[data-compact] body[data-section="dashboard"] .page { padding-bottom: 0; }
 /* water: glasses a thumb hits, across the card */
 html[data-compact] .water-tools { padding-left: 0; flex-wrap: nowrap; }
-html[data-compact] .water-tools .btn { flex: 1; min-height: 2.75rem; font-size: 0.9375rem; }
+html[data-compact] .water-tools .btn { flex: 1; }
 /* the toast over a full screen (hyKit.screen) */
 html[data-compact] .toast { z-index: 40; left: 1rem; right: 1rem; bottom: 4.5rem; max-width: none; }
 /* Log food: the search field at the top, px-2 py-2 as the Day's add row */

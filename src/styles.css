@@ -299,11 +299,12 @@ html.mobile body {
    metric's value row) kept as it is, only at a thumb's size. Mirrored for
    plugins in plugins/_sdk/base.css (.touch-controls). */
 html.mobile .touch-controls :is(button, select, input) {
-  min-height: 2.75rem;
+  /* = controls.tsx BUTTON / FIELD: the phone's one control height */
+  min-height: 2.125rem;
   font-size: 0.875rem;
 }
 html.mobile .touch-controls button {
-  min-width: 2.75rem;
+  min-width: 2.125rem;
 }
 
 html.mobile .phone-prose {

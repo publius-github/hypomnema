@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { BUTTON } from "./controls";
 import { useAppStore } from "../store";
 import {
   useNextByDay,
@@ -105,7 +106,7 @@ export default function MobileReview() {
               .openJournalDate(offset === 0 ? today : end);
             setTab("journal");
           }}
-          className="shrink-0 rounded-lg border border-line px-3 py-2 text-xs text-content-muted"
+          className={`${BUTTON} shrink-0 text-content-muted`}
         >
           Weekly note
         </button>

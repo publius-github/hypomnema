@@ -4,7 +4,7 @@ import { useAppStore } from "../store";
 import { useTaskTextDraft } from "../hooks/useTaskTextDraft";
 import { priorityPatch, sortSubtasks } from "../lib/tasks";
 import { useBackStep } from "./back";
-import { BAR, Toggle } from "./controls";
+import { BAR, BUTTON, BUTTON_DANGER, FIELD, Toggle } from "./controls";
 import type { Task, TaskStatus } from "../types";
 
 const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
@@ -159,7 +159,7 @@ export default function MobileTaskEditor({
                   scheduled_date: e.target.value || null,
                 });
               }}
-              className="rounded-lg border border-line bg-surface-alt px-3 py-2 disabled:opacity-70"
+              className={`${FIELD} bg-surface-alt disabled:opacity-70`}
             />
           </label>
           <label className="flex min-w-0 flex-1 flex-col gap-1">
@@ -174,7 +174,7 @@ export default function MobileTaskEditor({
                 setTime(e.target.value);
                 void updateTask(task.id, { time: e.target.value || null });
               }}
-              className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+              className={`${FIELD} bg-surface-alt`}
             />
           </label>
         </div>
@@ -191,7 +191,7 @@ export default function MobileTaskEditor({
                 list_id: e.target.value ? Number(e.target.value) : null,
               })
             }
-            className="rounded-lg border border-line bg-surface-alt px-3 py-2 disabled:opacity-70"
+            className={`${FIELD} bg-surface-alt disabled:opacity-70`}
           >
             <option value="">No list</option>
             {lists
@@ -222,7 +222,7 @@ export default function MobileTaskEditor({
               <button
                 key={entry.id}
                 onClick={() => void updateTask(task.id, { status: entry.id })}
-                className={`flex-1 rounded-lg border px-2 py-2 text-sm ${
+                className={`flex-1 rounded-lg border px-2 py-1.5 text-sm leading-5 ${
                   task.status === entry.id
                     ? "border-accent text-accent"
                     : "border-line"
@@ -346,7 +346,7 @@ export default function MobileTaskEditor({
               value={subtaskTitle}
               onChange={(e) => setSubtaskTitle(e.target.value)}
               placeholder="New subtask"
-              className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+              className={`${FIELD} min-w-0 flex-1 bg-surface-alt`}
             />
             <button
               onClick={() => {
@@ -360,7 +360,7 @@ export default function MobileTaskEditor({
                 });
                 setSubtaskTitle("");
               }}
-              className="rounded-lg border border-line px-4 py-2"
+              className={BUTTON}
             >
               Add
             </button>
@@ -373,7 +373,7 @@ export default function MobileTaskEditor({
             void deleteTask(task.id);
             onClose();
           }}
-          className="rounded-lg border border-danger/50 px-4 py-3 text-danger"
+          className={BUTTON_DANGER}
         >
           Delete task
         </button>

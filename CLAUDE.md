@@ -22,7 +22,8 @@ already there.
      in `dateFields.tsx`, row edit buttons in `rowForms.tsx`, settings groups in
      `SettingsGroup.tsx`, `TabBar.tsx`, `ScheduleBuilder.tsx`, icons in `icons.tsx`) and the
      shared utilities in `src/styles.css` (`input`, `btn-primary`, `btn-ghost`, `btn-danger`).
-   - **Phone:** `src/mobile/controls.tsx` (`BAR`, `ROW`, `TEXT`, `ADD_FIELD`, `ADD_BUTTON`,
+   - **Phone:** `src/mobile/controls.tsx` (`BAR`, `ROW`, `TEXT`, `BUTTON`, `BUTTON_PRIMARY`,
+     `BUTTON_DANGER`, `FIELD`, `ADD_FIELD`, `ADD_BUTTON`,
      `Toggle`), `src/mobile/settings/rows.tsx` (`Section`, `ValueRow`, `SwitchRow`,
      `NumberRow`, `ChoiceRow`, `ActionRow`, `Sheet`), `src/mobile/DayHeader.tsx` (the day
      navigator), the Lists/Checklists tab switch in `src/mobile/MobileLists.tsx`.
@@ -47,7 +48,10 @@ the other way round.
 
 ### Platform conventions to follow
 
-- **Phone:** touch targets at least 44px; the body type is `TEXT` (15px); a whole row is the
+- **Phone:** one control size: every button and one-line field in a screen's content is 34px
+  (`BUTTON`, `BUTTON_PRIMARY`, `BUTTON_DANGER`, `FIELD`; in plugins the kit's buttons and, on
+  the phone, `.btn` / `.input`), never a bigger or smaller one; rows and the bar's icons stay
+  44px; the body type is `TEXT` (15px); a whole row is the
   touch target; a value or a choice is picked in a `Sheet` from the bottom, not edited inline
   or in a dropdown; destructive actions live inside the editor, not next to the row; back is the
   system back gesture (`useBackStep`).

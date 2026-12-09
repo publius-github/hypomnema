@@ -56,11 +56,15 @@ describe("plugin chart: the metric chart for plugins", () => {
       height: 200,
       lines: [{ value: 2400, label: "maintenance", color: "red" }],
       dotColor: (p) => (p.value !== null && p.value > 2400 ? "red" : undefined),
+      legend: [{ color: "red", label: "over maintenance" }],
       onPick: (d) => picks.push(d),
     });
     const svg = host.querySelector("svg") as SVGSVGElement;
     expect(svg.getAttribute("aria-label")).toBe("Calories: 2 values from 2100 kcal on 7 Dec 2026 to 2600 kcal on 8 Dec 2026");
-    expect(host.textContent).toContain("maintenance 2400");
+    // the lines and the colours are named in the legend under the chart, not over it
+    expect(svg.querySelector("text")?.textContent).not.toContain("maintenance");
+    const legend = host.querySelector("[data-chart-legend]")!;
+    expect(legend.textContent).toBe("goal 2000 kcalmaintenance 2400 kcalover maintenance");
     expect(host.textContent).toContain("8 Dec 2026: 2600 kcal");
     expect([...svg.querySelectorAll("circle")].some((c) => c.getAttribute("fill") === "red")).toBe(true);
     svg.dispatchEvent(new MouseEvent("click", { clientX: 10_000 }));

@@ -18,7 +18,7 @@ import {
   parseSchedule,
   type BuilderState,
 } from "../components/ScheduleBuilder";
-import { ROW } from "./controls";
+import { BUTTON, BUTTON_PRIMARY, FIELD, ROW } from "./controls";
 
 type Sub = "scheduled" | "birthdays" | "recurring";
 
@@ -153,19 +153,19 @@ function Scheduled({
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className={`${FIELD} bg-surface-alt`}
         />
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="What happens"
-          className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className={`${FIELD} bg-surface-alt`}
         />
         <input
           type="time"
           value={time}
           onChange={(e) => setTime(e.target.value)}
-          className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className={`${FIELD} bg-surface-alt`}
         />
       </AddBox>
       <ul>
@@ -227,14 +227,14 @@ function Scheduled({
                   type="date"
                   value={draft.date}
                   onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-                  className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+                  className={`${FIELD} bg-surface-alt`}
                 />
                 <input
                   value={draft.title}
                   onChange={(e) =>
                     setDraft({ ...draft, title: e.target.value })
                   }
-                  className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+                  className={`${FIELD} bg-surface-alt`}
                 />
                 <input
                   type="time"
@@ -242,7 +242,7 @@ function Scheduled({
                   onChange={(e) =>
                     setDraft({ ...draft, time: e.target.value || null })
                   }
-                  className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+                  className={`${FIELD} bg-surface-alt`}
                 />
                 <button
                   onClick={() => {
@@ -261,7 +261,7 @@ function Scheduled({
                       }),
                     ).then(() => setEditing(null));
                   }}
-                  className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-white"
+                  className={BUTTON_PRIMARY}
                 >
                   Save
                 </button>
@@ -318,21 +318,21 @@ function Birthdays({
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Whose birthday"
-          className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className={`${FIELD} bg-surface-alt`}
         />
         <input
           value={date}
           onChange={(e) => setDate(e.target.value)}
           placeholder="MM-DD"
           inputMode="numeric"
-          className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className={`${FIELD} bg-surface-alt`}
         />
         <input
           value={year}
           onChange={(e) => setYear(e.target.value)}
           placeholder="Year born (optional)"
           inputMode="numeric"
-          className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className={`${FIELD} bg-surface-alt`}
         />
       </AddBox>
       <ul>
@@ -388,14 +388,14 @@ function Birthdays({
                   value={draft.name}
                   onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                   placeholder="Whose birthday"
-                  className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+                  className={`${FIELD} bg-surface-alt`}
                 />
                 <input
                   value={draft.date}
                   onChange={(e) => setDraft({ ...draft, date: e.target.value })}
                   placeholder="MM-DD"
                   inputMode="numeric"
-                  className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+                  className={`${FIELD} bg-surface-alt`}
                 />
                 <input
                   value={draft.year === null ? "" : String(draft.year)}
@@ -407,7 +407,7 @@ function Birthdays({
                   }
                   placeholder="Year born (optional)"
                   inputMode="numeric"
-                  className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+                  className={`${FIELD} bg-surface-alt`}
                 />
                 <button
                   onClick={() => {
@@ -427,7 +427,7 @@ function Birthdays({
                       }),
                     ).then(() => setEditing(null));
                   }}
-                  className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-white"
+                  className={BUTTON_PRIMARY}
                 >
                   Save
                 </button>
@@ -588,7 +588,7 @@ function Recurring({
                     setDraft({ ...draft, description: e.target.value })
                   }
                   placeholder="Description (optional)"
-                  className="rounded-lg border border-line bg-surface-alt px-3 py-2"
+                  className={`${FIELD} bg-surface-alt`}
                 />
                 <textarea
                   // no Android suggestion popup over the keyboard (see MobileJournal)
@@ -628,7 +628,7 @@ function Recurring({
                       }),
                     ).then(() => setEditing(null));
                   }}
-                  className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-white"
+                  className={BUTTON_PRIMARY}
                 >
                   Save
                 </button>
@@ -686,7 +686,7 @@ function AddBox({
     return (
       <button
         onClick={() => setOpen(true)}
-        className="m-2 rounded-lg bg-accent-fill px-4 py-3 font-medium text-white"
+        className={`${BUTTON_PRIMARY} m-2`}
       >
         + Add
       </button>
@@ -698,13 +698,13 @@ function AddBox({
       <div className="flex gap-2">
         <button
           onClick={onAdd}
-          className="flex-1 rounded-lg bg-accent-fill px-4 py-2 font-medium text-white"
+          className={`${BUTTON_PRIMARY} flex-1`}
         >
           Add
         </button>
         <button
           onClick={() => setOpen(false)}
-          className="rounded-lg border border-line px-4 py-2"
+          className={BUTTON}
         >
           Cancel
         </button>

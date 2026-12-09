@@ -3,7 +3,7 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { PromptModal } from "../components/dialogs";
 import type { DirListing } from "../types";
-import { ROW } from "./controls";
+import { BUTTON_PRIMARY, ROW } from "./controls";
 
 /**
  * The folder chooser, as a screen of its own.
@@ -135,7 +135,7 @@ export default function MobileVaultFolder({
                 setError(errorMessage(e)),
               )
             }
-            className="shrink-0 rounded-lg bg-accent-fill px-3 py-2 text-sm font-medium text-white"
+            className={`${BUTTON_PRIMARY} shrink-0`}
           >
             Allow
           </button>
@@ -216,7 +216,7 @@ export default function MobileVaultFolder({
         <button
           disabled={busy || !listing?.writable}
           onClick={() => listing && use(listing.path)}
-          className="w-full rounded-lg bg-accent-fill px-4 py-3 font-medium text-white disabled:opacity-50"
+          className={`${BUTTON_PRIMARY} w-full`}
         >
           {listing?.has_vault
             ? "Open the vault here"

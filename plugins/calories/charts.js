@@ -95,10 +95,14 @@
   function calorieChart({ def }) {
     const mk = maintenanceOf(S.settings.goal);
     const zone = (p) => (def.goal && p.value !== null ? Cal.calorieZone(p.value, def.goal, mk) : null);
+    // what the colours mean goes to the chart's legend, not into the line over it
+    const legend = !def.goal ? [] : mk
+      ? [{ color: zoneColor.on, label: zoneText.on }, { color: zoneColor.between, label: "over the goal" }, { color: zoneColor.off, label: zoneText.off }]
+      : [{ color: zoneColor.on, label: zoneText.on }, { color: zoneColor.off, label: "over the goal" }];
     return {
       lines: mk ? [{ value: mk, label: "maintenance", color: "var(--hy-danger)" }] : [],
       dotColor: (p) => (zone(p) ? zoneColor[zone(p)] : undefined),
-      note: (p) => (zone(p) ? ` — ${zoneText[zone(p)]}` : ""),
+      legend,
       onPick: (date) => { C.picked = date; showPicked(); },
     };
   }

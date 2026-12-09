@@ -23,8 +23,10 @@
 // unit: "day" | "week" | "month"
 //
 // What a plugin may bend (the base stays the app's own):
-//   lines:    [{ value, label, color }]  more dashed reference lines, labelled
-//             at the left (maintenance next to a calorie goal)
+//   lines:    [{ value, label, color }]  more dashed reference lines (maintenance next to
+//             a calorie goal), named in the legend
+//   legend:   [{ color, label, shape?: "dot"|"bar" }]  what a tint means, added to the
+//             legend under the chart (within the goal, over maintenance)
 //   bars:     true                       columns from zero instead of a line, for a chart
 //             that is always columns (a metric chooses with its own `chart: bars`)
 //   dotColor: (point) => css color       tint a point or a column (a day over its goal)
@@ -183,7 +185,7 @@ export function seriesOf(rows, { unit, count, today, rollup = "avg" }) {
 
 function el(tag, attrs, ...kids) {
   const node = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, String(v));
+  for (const [k, v] of Object.entries(attrs || {})) if (v !== null && v !== undefined) node.setAttribute(k, String(v));
   for (const kid of kids) if (kid) node.append(kid);
   return node;
 }
@@ -202,7 +204,12 @@ export function mountChart(host, initial) {
   const foot = document.createElement("div");
   foot.setAttribute("aria-hidden", "true");
   foot.style.cssText = `display:flex;justify-content:space-between;font-size:0.6875rem;line-height:1rem;color:${MUTED}`;
-  box.append(head, holder, foot);
+  // the legend: what the dashed lines and the colours are, under the chart rather than
+  // written over it, so a narrow chart stays a chart
+  const legend = document.createElement("div");
+  legend.setAttribute("data-chart-legend", "");
+  legend.style.cssText = `display:flex;flex-wrap:wrap;gap:0.125rem 0.75rem;font-size:0.6875rem;line-height:1rem;color:${MUTED}`;
+  box.append(head, holder, foot, legend);
   host.replaceChildren(box);
 
   let geometry = null; // set by draw(): what pointing needs
@@ -284,13 +291,8 @@ export function mountChart(host, initial) {
       svg.append(el("line", { x1: padLeft, x2: padLeft + plotW, y1: y(t), y2: y(t), stroke: LINE, "stroke-opacity": 0.5 }), label);
     }
     if (def.goal !== undefined) svg.append(el("line", { x1: padLeft, x2: padLeft + plotW, y1: y(def.goal), y2: y(def.goal), stroke: MUTED, "stroke-dasharray": "4 3" }));
-    // extra reference lines are named at the left; two close ones part
-    lines.forEach((l, i) => {
-      const near = i > 0 && Math.abs(y(l.value) - y(lines[i - 1].value)) < 14;
-      const text = el("text", { x: padLeft + 6, y: near ? y(l.value) + 12 : y(l.value) - 4, "font-size": 11, fill: l.color || MUTED });
-      text.textContent = l.label ? `${l.label} ${formatValue(l.value, def)}` : formatValue(l.value, def);
-      svg.append(el("line", { x1: padLeft, x2: padLeft + plotW, y1: y(l.value), y2: y(l.value), stroke: l.color || MUTED, "stroke-dasharray": "4 3" }), text);
-    });
+    // extra reference lines: drawn here, named in the legend
+    for (const l of lines) svg.append(el("line", { x1: padLeft, x2: padLeft + plotW, y1: y(l.value), y2: y(l.value), stroke: l.color || MUTED, "stroke-dasharray": "4 3" }));
     const tint = (p) => (o.dotColor && o.dotColor(p)) || ACCENT;
     if (bars) {
       const w = Math.max(slot * 0.7, 1.5);
@@ -332,9 +334,30 @@ export function mountChart(host, initial) {
       Object.assign(document.createElement("span"), { textContent: dateLabel(series.end, unit, false) }),
     );
     foot.style.paddingLeft = `${padLeft}px`;
+    const keys = [
+      ...(smooth ? [{ shape: "line", color: ACCENT, label: "7-day mean" }, { shape: "dot", color: ACCENT, faded: true, label: "a day's value" }] : []),
+      ...(def.goal !== undefined ? [{ shape: "dash", color: MUTED, label: `goal ${withUnit(def.goal, def)}` }] : []),
+      ...lines.map((l) => ({ shape: "dash", color: l.color || MUTED, label: l.label ? `${l.label} ${withUnit(l.value, def)}` : withUnit(l.value, def) })),
+      ...(o.legend || []).map((k) => ({ shape: k.shape || (bars ? "bar" : "dot"), color: k.color, label: k.label })),
+    ];
+    legend.replaceChildren(...keys.map(legendKey));
+    legend.style.paddingLeft = `${padLeft}px`;
+    legend.hidden = keys.length === 0;
     holder.replaceChildren(svg);
     geometry = { points, measured, unit, def, smooth, bars, x, y, marker, padTop, plotH };
     show(active);
+  }
+
+  function legendKey(k) {
+    const mark = el("svg", { width: 16, height: 8, "aria-hidden": "true" });
+    mark.style.cssText = "flex:none";
+    if (k.shape === "line" || k.shape === "dash") mark.append(el("line", { x1: 0, x2: 16, y1: 4, y2: 4, stroke: k.color, "stroke-width": k.shape === "line" ? 2 : 1, "stroke-dasharray": k.shape === "dash" ? "4 3" : null }));
+    else if (k.shape === "bar") mark.append(el("rect", { x: 4, y: 0, width: 8, height: 8, rx: 1.5, fill: k.color, "fill-opacity": 0.85 }));
+    else mark.append(el("circle", { cx: 8, cy: 4, r: 3, fill: k.color, "fill-opacity": k.faded ? 0.45 : 1 }));
+    const item = document.createElement("span");
+    item.style.cssText = "display:inline-flex;align-items:center;gap:0.25rem";
+    item.append(mark, document.createTextNode(k.label));
+    return item;
   }
 
   /** The line above the chart and the marker follow the picked point (the last one, when none is). */

@@ -84,9 +84,13 @@ h1, h2, h3, p { margin: 0; }
 /* the phone: a card as the Tracker's metric card there (= Metrics.tsx MetricCard
    rounded-lg border bg-surface-alt/50 p-4) */
 html[data-compact] .card { padding: 1rem; background: color-mix(in srgb, var(--hy-surface-alt, #252526) 50%, transparent); }
-/* = styles.css html.mobile .touch-controls: the small controls at a thumb's size */
-html[data-compact] .touch-controls :is(button, select, input) { min-height: 2.75rem; font-size: 0.875rem; }
-html[data-compact] .touch-controls button { min-width: 2.75rem; }
+/* = controls.tsx BUTTON / FIELD: on the phone every button and one-line field of a plugin
+   stands 34px, the desktop's look kept (the header's small icon buttons aside) */
+html[data-compact] :is(.btn:not(.btn-icon), input.input, select.input, .seg button) { box-sizing: border-box; min-height: 2.125rem; font-size: 0.875rem; }
+html[data-compact] .touch-controls .btn-icon { min-height: 2.125rem; min-width: 2.125rem; }
+/* = Metrics.tsx's ⋯ (btn-ghost min-h-6 min-w-6 px-1 text-sm leading-none text-content-muted) */
+.mc-more { flex: none; min-height: 1.5rem; min-width: 1.5rem; padding: 0 0.25rem; border: 1px solid var(--hy-line, #444); border-radius: 0.375rem; background: none; font: inherit; font-size: 0.875rem; line-height: 1; color: var(--hy-content-muted, #888); cursor: pointer; }
+.mc-more:hover { border-color: var(--hy-accent, #6aa); color: var(--hy-accent, #6aa); }
 /* a part of a card set off by a rule instead of a plate of its own */
 .divided { border-top: 1px solid var(--hy-line, #444); padding-top: 0.75rem; }
 
@@ -204,15 +208,17 @@ div.hk-row { cursor: default; }
 /* = NumberRow's Custom form: flex items-center gap-2 px-4 pb-4; the field rounded-lg border
      border-line bg-surface-alt px-3 py-2; Set rounded-lg bg-accent-fill px-4 py-2 font-medium text-white */
 .hk-form { display: flex; align-items: center; gap: 0.5rem; padding: 0 1rem 1rem; }
-.hk-input { min-width: 0; flex: 1; font: inherit; font-size: 1rem; line-height: 1.5rem; color: inherit; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: var(--hy-surface-alt, #252526); padding: 0.5rem 0.75rem; outline: none; }
+/* = controls.tsx FIELD: 34px, the 15px type on a 20px line */
+.hk-input { min-width: 0; flex: 1; box-sizing: border-box; font: inherit; font-size: 0.9375rem; line-height: 1.25rem; color: inherit; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: var(--hy-surface-alt, #252526); padding: 0.375rem 0.75rem; outline: none; }
 .hk-input:focus { border-color: var(--hy-accent, #6aa); }
-.hk-set, .hk-primary { font: inherit; font-size: 1rem; line-height: 1.5rem; border: none; border-radius: 0.5rem; background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); color: #fff; font-weight: var(--hy-w-medium); padding: 0.5rem 1rem; cursor: pointer; }
+/* = controls.tsx BUTTON_PRIMARY: 34px */
+.hk-set, .hk-primary { font: inherit; font-size: 0.875rem; line-height: 1.25rem; border: 1px solid transparent; border-radius: 0.5rem; background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); color: #fff; font-weight: var(--hy-w-medium); padding: 0.375rem 0.75rem; cursor: pointer; }
 .hk-set:disabled, .hk-primary:disabled { opacity: 0.5; cursor: default; }
 /* a form's main action under its rows, = the phone's Save and Remove passphrase buttons:
    self-start rounded-lg bg-accent-fill px-4 py-2 font-medium, in a px-4 py-4 block */
 .hk-actions { display: flex; padding: 1rem; }
-/* = the phone's plain button (MobileReminders' Add: rounded-lg border border-line px-4 py-2, TEXT) */
-.hk-secondary { display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: none; padding: 0.5rem 1rem; font: inherit; font-size: 0.9375rem; line-height: 1.5rem; color: inherit; cursor: pointer; }
+/* = controls.tsx BUTTON: 34px */
+.hk-secondary { display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: none; padding: 0.375rem 0.75rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; color: inherit; cursor: pointer; }
 
 /* Section's caption, beyond the app's: a figure at its right (aside), or the caption as a button */
 .hk-section-split, .hk-section-button { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
@@ -251,11 +257,11 @@ html.hk-screen-open body { overflow: hidden; }
      border-line bg-surface-alt px-3 py-1.5 text-[0.9375rem] leading-6; ADD_BUTTON rounded-lg bg-accent-fill
      px-3 py-1.5 text-[0.9375rem] font-medium leading-6 text-white. Held at the bottom of the page. */
 .hk-add-bar { position: sticky; bottom: 0; z-index: 10; display: flex; gap: 0.5rem; border-top: 1px solid var(--hy-line, #444); padding: 0.5rem; background: var(--hy-surface, #1e1e1e); }
-.hk-add-field { min-width: 0; flex: 1; box-sizing: border-box; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: var(--hy-surface-alt, #252526); padding: 0.375rem 0.75rem; font: inherit; font-size: 0.9375rem; line-height: 1.5rem; color: inherit; outline: none; text-align: left; }
+.hk-add-field { min-width: 0; flex: 1; box-sizing: border-box; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: var(--hy-surface-alt, #252526); padding: 0.375rem 0.75rem; font: inherit; font-size: 0.9375rem; line-height: 1.25rem; color: inherit; outline: none; text-align: left; }
 button.hk-add-field { color: var(--hy-content-muted, #888); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hk-add-field:focus { border-color: var(--hy-accent, #6aa); }
 .hk-add-field::placeholder { color: var(--hy-content-muted, #888); opacity: 1; }
-.hk-add-button { border-radius: 0.5rem; border: none; background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); padding: 0.375rem 0.75rem; font: inherit; font-size: 0.9375rem; line-height: 1.5rem; font-weight: var(--hy-w-medium); color: #fff; cursor: pointer; }
+.hk-add-button { border-radius: 0.5rem; border: 1px solid transparent; background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); padding: 0.375rem 0.75rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; font-weight: var(--hy-w-medium); color: #fff; cursor: pointer; }
 /* = MobileTaskEditor's textarea: rounded-lg border border-line bg-surface-alt px-3 py-2 */
 .hk-textarea { display: block; box-sizing: border-box; width: 100%; resize: vertical; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: var(--hy-surface-alt, #252526); padding: 0.5rem 0.75rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; color: inherit; outline: none; }
 .hk-textarea:focus { border-color: var(--hy-accent, #6aa); }
