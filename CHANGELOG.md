@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.32 - 2026-12-09
+
+- Phone: pressing *More* in the tab bar while you are somewhere inside it (a plugin, Tracker, Settings) takes you back to the More menu.
+
 ## 0.154.31 - 2026-12-09
 
 - Phone: plugins, first pass. *More > Plugins* switches the bundled plugins on or off on this phone, and each one switched on gets its own entry in More that opens its page. Their data is the same as on the desktop, since it lives in the vault. The plugin pages are still laid out for a wide screen.
