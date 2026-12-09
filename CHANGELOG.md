@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.34 - 2026-12-09
+
+- Calories on the phone: Settings looks and works like the app's own phone settings - one row per setting with its value on the right, a tap opens the usual values in a sheet from the bottom, and the goal is set on a screen of its own.
+- Plugins on the phone: the back button closes an open sheet or screen inside a plugin before it leaves the plugin.
+
 ## 0.154.33 - 2026-12-09
 
 - Plugins on the phone are laid out like the app's own phone screens: the same padding, the slightly heavier text and the same chart height as Tracker, so the charts in Calories and Tracker now look alike.
