@@ -2,7 +2,7 @@
 
 A plugin adds one page to the left bar: a small web page that keeps its own data in the vault. Plugins live in this repository under `plugins/<id>/`, ship inside the installer and are switched on per device in Settings > Plugins. They cannot be installed from outside the build: a new plugin arrives through a pull request and a release.
 
-This is the desktop only; the phone has no plugins.
+Plugins run on the desktop and on the phone. A desktop install reads them from its resource folder; a phone build carries them in its binary (`build.rs`), and each plugin switched on there gets an entry in More. On the phone the theme says `compact: true` and the SDK sets `html[data-compact]`: `_sdk/base.css` then follows the app's phone rules (16px page padding, text a weight heavier, the metric chart 120 high), and a page keys its own phone CSS on the same attribute.
 
 ## A plugin's folder
 
@@ -42,7 +42,7 @@ await hypomnema.storage.read("foods.yml");       // text, or null when there is 
 await hypomnema.storage.write("foods.yml", text);
 await hypomnema.storage.list("log");             // ["2026-12-05.yml", "old/"]  ("" = the root)
 await hypomnema.storage.remove("foods.yml");
-await hypomnema.theme.get();                     // { dark, colors, fontFamily, fontSize }
+await hypomnema.theme.get();                     // { dark, colors, fontFamily, fontSize, compact }
 hypomnema.theme.onChange((theme) => { /* ... */ });
 await hypomnema.host.info();                     // { apiVersion, locale }
 ```

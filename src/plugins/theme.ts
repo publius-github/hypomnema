@@ -10,6 +10,10 @@ export interface PluginTheme {
   fontSize: string;
   /** how much of the accent a filled button keeps (the rest is black), e.g. "70%" */
   fillMix: string;
+  /** the phone's layout: what the app's own screens switch on there (the
+   *  Tracker's `compact`, html.mobile) - less padding, the shorter chart,
+   *  text a weight heavier - so a plugin page can follow the same rules */
+  compact: boolean;
 }
 
 const TOKENS = {
@@ -41,5 +45,6 @@ export function readTheme(): PluginTheme {
     fontFamily: getComputedStyle(document.body).fontFamily,
     fontSize: style.fontSize,
     fillMix: style.getPropertyValue("--accent-fill-mix").trim() || "100%",
+    compact: root.classList.contains("mobile"),
   };
 }

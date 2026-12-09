@@ -374,7 +374,7 @@
     const r = root();
     if (P.editingFood) return r.replaceChildren(foodEditor());
     if (P.editing) return r.replaceChildren(presetEditor());
-    const search = h("input", { class: "input grow", type: "search", placeholder: "Search your sets, dishes and foods", value: P.query, "aria-label": "Search", oninput: (e) => { P.query = e.target.value; list.replaceChildren(...rows()); } });
+    const search = h("input", { class: "input grow", type: "search", placeholder: "Search sets, dishes, foods", value: P.query, "aria-label": "Search", oninput: (e) => { P.query = e.target.value; list.replaceChildren(...rows()); } });
     const add = h("details", { class: "menu" },
       h("summary", { class: "btn btn-primary" }, CalUI.icon("plus"), "Add", CalUI.icon("chevronDown")),
       h("div", { class: "menu-pop" },

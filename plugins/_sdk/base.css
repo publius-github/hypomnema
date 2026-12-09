@@ -16,7 +16,9 @@
    Status colors (done, warn, danger, info) mark state and data, never a button's fill:
    a green button would read as "done". */
 *, *::before, *::after { box-sizing: border-box; }
-body { margin: 0; padding: 0; font-size: 0.875rem; line-height: 1.25rem; }
+/* the text weights, one step heavier on the phone (below) */
+:root { --hy-w-normal: 400; --hy-w-medium: 500; --hy-w-semibold: 600; --hy-w-bold: 700; }
+body { margin: 0; padding: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: var(--hy-w-normal); }
 h1, h2, h3, p { margin: 0; }
 
 /* a centered column like the Tracker's, not the whole width */
@@ -33,7 +35,7 @@ h1, h2, h3, p { margin: 0; }
 .btn { background: transparent; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
 .btn:hover:not(:disabled) { border-color: var(--hy-accent, #6aa); color: var(--hy-accent, #6aa); }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.btn-primary { background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); border-color: transparent; color: #fff; font-weight: 500; padding-left: 1rem; padding-right: 1rem; }
+.btn-primary { background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); border-color: transparent; color: #fff; font-weight: var(--hy-w-medium); padding-left: 1rem; padding-right: 1rem; }
 .btn-primary:hover:not(:disabled) { opacity: 0.9; color: #fff; border-color: transparent; }
 .btn-danger { border-color: color-mix(in srgb, var(--hy-danger, #c55) 50%, transparent); color: var(--hy-danger, #c55); }
 .btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--hy-danger, #c55) 10%, transparent); color: var(--hy-danger, #c55); border-color: color-mix(in srgb, var(--hy-danger, #c55) 50%, transparent); }
@@ -70,7 +72,7 @@ h1, h2, h3, p { margin: 0; }
 /* ---- blocks ------------------------------------------------------------------------ */
 /* the top-level page switcher, like the app's tab rows */
 .tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid var(--hy-line, #444); }
-.tab { font: inherit; background: none; border: none; border-bottom: 2px solid transparent; color: var(--hy-content-muted, #888); padding: 0.5rem 1rem; font-weight: 500; cursor: pointer; margin-bottom: -1px; }
+.tab { font: inherit; background: none; border: none; border-bottom: 2px solid transparent; color: var(--hy-content-muted, #888); padding: 0.5rem 1rem; font-weight: var(--hy-w-medium); cursor: pointer; margin-bottom: -1px; }
 .tab:hover { color: var(--hy-content, #ddd); }
 .tab[aria-selected="true"] { color: var(--hy-accent, #6aa); border-bottom-color: var(--hy-accent, #6aa); }
 
@@ -101,18 +103,18 @@ button.item { font: inherit; color: inherit; background: none; border-left: none
 .toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; max-width: 24rem; display: flex; align-items: center; gap: 0.75rem; background: var(--hy-surface-alt, #252526); border: 1px solid var(--hy-line, #444); border-radius: 0.5rem; padding: 0.5rem 0.75rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
 
 /* ---- headings: three levels, no more ------------------------------------------------ */
-.h-card { font-size: 1rem; line-height: 1.5rem; font-weight: 600; }
+.h-card { font-size: 1rem; line-height: 1.5rem; font-weight: var(--hy-w-semibold); }
 .sgroup { display: flex; flex-direction: column; gap: 0.75rem; }
 .sgroup-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid var(--hy-line, #444); padding-bottom: 0.25rem; margin-top: 0.5rem; }
-.sgroup-title { font-size: 0.875rem; font-weight: 600; }
+.sgroup-title { font-size: 0.875rem; font-weight: var(--hy-w-semibold); }
 .sgroup-links { display: flex; align-items: baseline; gap: 0.75rem; }
-.cat { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.5rem 0.125rem; font-size: 0.875rem; font-weight: 700; color: var(--hy-accent, #6aa); }
-.cat .count { font-weight: 400; font-size: 0.75rem; color: var(--hy-content-muted, #888); font-variant-numeric: tabular-nums; }
+.cat { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.5rem 0.125rem; font-size: 0.875rem; font-weight: var(--hy-w-bold); color: var(--hy-accent, #6aa); }
+.cat .count { font-weight: var(--hy-w-normal); font-size: 0.75rem; color: var(--hy-content-muted, #888); font-variant-numeric: tabular-nums; }
 
 /* a settings field as the app's Field: the name, a hint, the control under it */
 .sfield { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 .sfield .input { width: 100%; }
-.sname { font-size: 0.875rem; font-weight: 500; }
+.sname { font-size: 0.875rem; font-weight: var(--hy-w-medium); }
 .shint { font-size: 0.75rem; line-height: 1rem; color: var(--hy-content-muted, #888); }
 .sfields { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: 0.75rem; }
 
@@ -120,12 +122,12 @@ button.item { font: inherit; color: inherit; background: none; border-left: none
 .stats { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; }
 .stat { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
 .stat-label { font-size: 0.75rem; line-height: 1rem; color: var(--hy-content-muted, #888); }
-.stat-value { font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat-value { font-size: 0.875rem; font-weight: var(--hy-w-semibold); font-variant-numeric: tabular-nums; }
 
 /* ---- text ------------------------------------------------------------------------------ */
 .muted { color: var(--hy-content-muted, #888); }
 .small { font-size: 0.75rem; line-height: 1rem; }
-.strong { font-weight: 600; }
+.strong { font-weight: var(--hy-w-semibold); }
 .error { color: var(--hy-danger, #c55); }
 .ok { color: var(--hy-done, #2a9d5c); }
 .info { color: var(--hy-info, #38bdf8); }
@@ -133,3 +135,15 @@ button.item { font: inherit; color: inherit; background: none; border-left: none
 .bad { color: var(--hy-danger, #c55); }
 .accent { color: var(--hy-accent, #6aa); }
 [hidden] { display: none !important; }
+
+/* ---- the phone ----------------------------------------------------------------------
+   html[data-compact] is set by sdk.js when the app says it is laid out for the phone,
+   the switch its own screens use (html.mobile, the Tracker's compact): the same rules,
+   so a plugin page and the app's pages look alike there. */
+html[data-compact] {
+  /* = html.mobile: Roboto at 400 reads strained on a phone, every weight steps up one */
+  --hy-w-normal: 500; --hy-w-medium: 600; --hy-w-semibold: 700; --hy-w-bold: 800;
+}
+/* = the Tracker's compact column: p-4, gap-4 */
+html[data-compact] .page { padding: 1rem; gap: 1rem; }
+html[data-compact] .tab { padding: 0.5rem 0.75rem; }

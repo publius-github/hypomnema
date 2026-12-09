@@ -6,7 +6,7 @@
 //   await hypomnema.storage.write("foods.yml", s)  -> void
 //   await hypomnema.storage.list("log")            -> ["2026-12-05.yml", "old/"]
 //   await hypomnema.storage.remove("foods.yml")    -> void
-//   await hypomnema.theme.get()                    -> { dark, colors, fontFamily, fontSize }
+//   await hypomnema.theme.get()                    -> { dark, colors, fontFamily, fontSize, compact }
 //   hypomnema.theme.onChange((theme) => ...)
 //   await hypomnema.host.info()                    -> { apiVersion, locale }
 //   await hypomnema.metrics.overview()             -> { metrics: [{ def, latest, previous, mean }], ... }
@@ -58,6 +58,11 @@
     root.style.setProperty("--hy-font", theme.fontFamily);
     if (theme.fillMix) root.style.setProperty("--hy-fill-mix", theme.fillMix);
     root.style.fontSize = theme.fontSize;
+    // the phone's layout (theme.compact): base.css and a page's own CSS
+    // key their phone rules on html[data-compact], as the app's own
+    // screens do on html.mobile
+    if (theme.compact) root.dataset.compact = "";
+    else delete root.dataset.compact;
     listeners.forEach((fn) => fn(theme));
   }
 

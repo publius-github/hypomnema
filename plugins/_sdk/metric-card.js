@@ -12,7 +12,7 @@
 //   api, id, unit, count     as above; the metric must exist (add it with api.add)
 //   entry: false             no row to enter a value (values that come from elsewhere)
 //   canRemove: true          "Remove metric" in the form; a plugin cannot do it, so no
-//   height                   of the chart, 160 as in the Tracker
+//   height                   of the chart, 160 as in the Tracker (120 on the phone)
 //   chart                    options handed to the chart (chart.js): bars, lines, dotColor,
 //                            note, onPick(date, value); or a function of ({ series, def })
 //                            returning them, so they follow a goal the user just changed
@@ -45,10 +45,12 @@ const todayISO = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-const LABEL = "font-size:0.6875rem;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:var(--hy-content-muted)";
+const LABEL = "font-size:0.6875rem;font-weight:var(--hy-w-semibold,600);letter-spacing:0.05em;text-transform:uppercase;color:var(--hy-content-muted)";
 
 export function mountMetricCard(host, initial) {
-  let o = { entry: true, canRemove: false, height: 160, ...initial };
+  // the Tracker's card is 160 high, 120 on the phone (html[data-compact], sdk.js)
+  const compact = document.documentElement.dataset.compact !== undefined;
+  let o = { entry: true, canRemove: false, height: compact ? 120 : 160, ...initial };
   const st = { editing: false, view: null, series: null, existing: null, date: todayISO(), text: "" };
   let chart = null;
   let gone = false;
@@ -88,7 +90,7 @@ export function mountMetricCard(host, initial) {
     const head = el("div", { class: "row", style: "align-items:baseline;justify-content:space-between;gap:0.5rem" }, el("span", { style: LABEL, text: metricName(def) }));
     const right = el("span", { class: "row", style: "align-items:baseline;gap:0.5rem" });
     if (view.latest && headline !== null) {
-      right.append(el("span", { style: "font-weight:600", title: smooth ? `mean of the 7 days to ${dateLabel(view.latest.date, "day")}; last value ${withUnit(view.latest.value, def)}` : "", text: withUnit(headline, def) }));
+      right.append(el("span", { style: "font-weight:var(--hy-w-semibold,600)", title: smooth ? `mean of the 7 days to ${dateLabel(view.latest.date, "day")}; last value ${withUnit(view.latest.value, def)}` : "", text: withUnit(headline, def) }));
       right.append(smooth ? (trend ? paceBadge(trend, def) : null) : change(view));
     } else right.append(el("span", { class: "muted small", text: "no values yet" }));
     if (def.goal !== undefined) right.append(el("span", { class: "muted small", title: reach ? "at this pace" : "", text: `goal ${withUnit(def.goal, def)}${reach ? ` · ~${dateLabel(reach, "day")}` : ""}` }));
