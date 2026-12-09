@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "../components/icons";
+import PeriodBar from "../components/PeriodBar";
 import { Sheet } from "../mobile/settings/rows";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
@@ -393,32 +394,18 @@ export function TrackerView({
       <Metrics compact={compact} highlightId={highlightId} onIndex={setMetricRows} />
       <div className="touch-controls flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold">Habits</h2>
-        <div className="flex rounded-md border border-line" role="group" aria-label="Habit period">
-          {(["week", "month"] as Unit[]).map((u) => (
-            <button
-              key={u}
-              aria-pressed={unit === u}
-              className={`px-3 py-1 text-xs ${
-                unit === u ? "bg-accent-fill text-white" : "text-content-muted"
-              }`}
-              onClick={() => switchUnit(u)}
-            >
-              {u === "week" ? "Weeks" : "Months"}
-            </button>
-          ))}
-        </div>
-        <select
-          aria-label="Habit range"
-          className="input w-36 text-xs"
-          value={count}
-          onChange={(e) => setCount(Number(e.target.value))}
-        >
-          {RANGES[unit].map((n) => (
-            <option key={n} value={n}>
-              Last {n} {unitWord}
-            </option>
-          ))}
-        </select>
+        <PeriodBar
+          label="Habit"
+          units={["week", "month"] as Unit[]}
+          unit={unit}
+          unitLabel={(u) => (u === "week" ? "Weeks" : "Months")}
+          onUnit={switchUnit}
+          ranges={RANGES[unit]}
+          count={count}
+          rangeLabel={(n) => `Last ${n} ${unitWord}`}
+          onCount={setCount}
+          compact={compact}
+        />
       </div>
 
       {trends && trends.rules.length === 0 && (

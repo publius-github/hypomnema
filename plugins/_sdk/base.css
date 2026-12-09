@@ -5,7 +5,8 @@
      layout   .page .row .grow .stack
      buttons  .btn + .btn-primary (one per screen: its main action) / .btn-danger /
               .btn-ghost (quiet, for row tools) / .btn-icon (an icon alone) / .btn-sm;
-              .link (a word that acts); .seg (a switch between views); .chip
+              .link (a word that acts); .seg (a switch between views); .chip;
+              .period-bar (a .seg of days/weeks/months and a range dropdown, as the Tracker's)
      fields   .input
      blocks   .tabs/.tab (top-level pages), .card (the grey plate), .item (a list row),
               .menu (a ⋯ popover), .toast
@@ -61,6 +62,13 @@ h1, h2, h3, p { margin: 0; }
 .seg button { font: inherit; font-size: 0.75rem; line-height: 1rem; padding: 0.25rem 0.75rem; background: none; border: none; color: var(--hy-content-muted, #888); cursor: pointer; }
 .seg button:hover { color: var(--hy-content, #ddd); }
 .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); color: #fff; }
+/* = components/PeriodBar.tsx: the period's words in one .seg of equal columns, how many in a
+   dropdown beside it (w-36); on the phone the pair spans the row, the dropdown taking the rest */
+.period-bar { display: flex; align-items: center; gap: 0.5rem; }
+.period-bar .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; align-self: auto; }
+.period-bar .seg button { text-align: center; }
+.period-bar select.input { width: 9rem; }
+html[data-compact] .period-bar select.input { flex: 1; width: auto; }
 .chip { font: inherit; font-size: 0.75rem; line-height: 1rem; padding: 0.25rem 0.625rem; border-radius: 999px; border: 1px solid var(--hy-line, #444); background: transparent; color: inherit; cursor: pointer; }
 .chip:hover { border-color: var(--hy-accent, #6aa); }
 .chip[aria-pressed="true"] { border-color: var(--hy-accent, #6aa); color: var(--hy-accent, #6aa); }

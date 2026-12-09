@@ -15,12 +15,16 @@ import {
   pace,
   parseNumber,
   RANGES,
+  trendOf,
   UNIT_LABEL,
   UNIT_WORD,
   withUnit,
   type ChartUnit,
   type Pace,
+  type Trend,
 } from "../../../plugins/_sdk/chart.js";
+import PeriodBar from "../../components/PeriodBar";
+import { BUTTON } from "../../mobile/controls";
 import type {
   MetricDef,
   MetricSeries,
@@ -49,17 +53,27 @@ export function MetricChart({
   unit,
   height,
   onPick,
+  trend = null,
+  goalLabel,
+  caption,
 }: {
   series: MetricSeries;
   def: MetricDef;
   unit: MetricUnit;
   height: number;
   onPick?: (date: string, value: number) => void;
+  /** the legend's figures: the pace or change, the goal's name, a note */
+  trend?: Trend | null;
+  goalLabel?: string;
+  caption?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   // the latest onPick, so a re-render of the card (a key typed in its form) does not redraw the chart
   const picked = useRef(onPick);
   picked.current = onPick;
+  // a new object each render, made from the series and the def: it changes when they do
+  const trendNow = useRef(trend);
+  trendNow.current = trend;
   useEffect(() => {
     const chart = mountChart(host.current as HTMLDivElement, {
       series,
@@ -67,44 +81,13 @@ export function MetricChart({
       unit,
       height,
       onPick: (d, v) => picked.current?.(d, v),
+      trend: trendNow.current,
+      goalLabel,
+      caption,
     });
     return () => chart.destroy();
-  }, [series, def, unit, height]);
+  }, [series, def, unit, height, goalLabel, caption]);
   return <div ref={host} />;
-}
-
-/** "▼ 0.3 kg" since the value before, toned by the metric's direction. */
-function Change({ view }: { view: MetricView }) {
-  if (!view.latest || !view.previous) return null;
-  const delta = view.latest.value - view.previous.value;
-  if (Math.abs(delta) < 1e-9) return <span className="text-xs text-content-muted">no change</span>;
-  const better = view.def.better ?? "none";
-  const good = better === "none" ? null : (better === "up") === delta > 0;
-  return (
-    <span
-      className={`text-xs ${good === null ? "text-content-muted" : good ? "text-accent" : "text-danger"}`}
-      title={`since ${view.previous.date}`}
-    >
-      {delta > 0 ? "▲" : "▼"} {withUnit(Math.abs(delta), view.def)}
-    </span>
-  );
-}
-
-/** "▼ 0.6 kg/wk", toned by the metric's direction. */
-function PaceBadge({ pace: p, def }: { pace: Pace; def: MetricDef }) {
-  const shown = formatValue(Math.abs(p.rate), def);
-  const title = `from ${withUnit(p.from.value, def)} on ${dateLabel(p.from.date, "day")} to ${withUnit(p.to.value, def)} on ${dateLabel(p.to.date, "day")}`;
-  if (Number(shown) === 0) return <span className="text-xs text-content-muted" title={title}>flat</span>;
-  const better = def.better ?? "none";
-  const good = better === "none" ? null : (better === "up") === p.rate > 0;
-  return (
-    <span
-      className={`text-xs ${good === null ? "text-content-muted" : good ? "text-accent" : "text-danger"}`}
-      title={title}
-    >
-      {p.rate > 0 ? "▲" : "▼"} {def.unit ? `${shown} ${def.unit}` : shown}/wk
-    </span>
-  );
 }
 
 function MetricCard({
@@ -197,38 +180,27 @@ function MetricCard({
 
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface-alt/50 p-4">
-      {/* the ⋯ holds the top right corner on its own: when the figures wrap
-          under the name on a narrow screen, it stays where it was */}
+      {/* the ⋯ holds the top right corner on its own */}
       <div className="flex items-start gap-2">
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
         <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-content-muted">
           {metricName(def)}
         </span>
-        <span className="flex flex-wrap items-baseline gap-x-2">
-          {view.latest && headline !== null ? (
-            <>
-              <span
-                className="text-sm font-semibold"
-                title={
-                  smooth
-                    ? `mean of the 7 days to ${dateLabel(view.latest.date, "day")}; last value ${withUnit(view.latest.value, def)}`
-                    : undefined
-                }
-              >
-                {withUnit(headline, def)}
-              </span>
-              {smooth ? trend && <PaceBadge pace={trend} def={def} /> : <Change view={view} />}
-            </>
-          ) : (
-            <span className="text-xs text-content-muted">no values yet</span>
-          )}
-          {def.goal !== undefined && (
-            <span className="text-xs text-content-muted" title={reach ? "at this pace" : undefined}>
-              goal {withUnit(def.goal, def)}
-              {reach && ` · ~${dateLabel(reach, "day")}`}
-            </span>
-          )}
-        </span>
+        {/* where it stands, and no more: the pace, the goal and the keys are in the legend under the chart */}
+        {view.latest && headline !== null ? (
+          <span
+            className="text-sm font-semibold"
+            title={
+              smooth
+                ? `mean of the 7 days to ${dateLabel(view.latest.date, "day")}; last value ${withUnit(view.latest.value, def)}`
+                : undefined
+            }
+          >
+            {withUnit(headline, def)}
+          </span>
+        ) : (
+          <span className="text-xs text-content-muted">no values yet</span>
+        )}
       </div>
       <button
         type="button"
@@ -240,15 +212,19 @@ function MetricCard({
         ⋯
       </button>
       </div>
-      {def.description && (
-        <p className="whitespace-pre-line text-xs text-content-muted">{def.description}</p>
-      )}
       {series && (
         <MetricChart
           series={series}
           def={def}
           unit={unit}
           height={compact ? 120 : 160}
+          trend={trendOf(view, trend)}
+          goalLabel={
+            def.goal !== undefined
+              ? `goal ${withUnit(def.goal, def)}${reach ? ` · at this pace ~${dateLabel(reach, "day")}` : ""}`
+              : undefined
+          }
+          caption={def.description}
           onPick={(d, v) => {
             setDate(d);
             setText(formatValue(v, def));
@@ -608,44 +584,34 @@ export default function Metrics({
 
   return (
     <section className="flex flex-col gap-3" aria-label="Metrics">
+      {/* the heading and its add button at the left, as Notes' "+ Note"; the period
+          under them on the phone, beside them on the desktop */}
       <div className="touch-controls flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold">Metrics</h2>
-        {overview.metrics.length > 0 && (
-          <>
-            <div className="flex rounded-md border border-line" role="group" aria-label="Metric period">
-              {(["day", "week", "month"] as MetricUnit[]).map((u) => (
-                <button
-                  key={u}
-                  aria-pressed={unit === u}
-                  className={`px-3 py-1 text-xs ${unit === u ? "bg-accent-fill text-white" : "text-content-muted"}`}
-                  onClick={() => {
-                    setUnit(u);
-                    setCount(DEFAULT_RANGE[u]);
-                  }}
-                >
-                  {UNIT_LABEL[u]}
-                </button>
-              ))}
-            </div>
-            <select
-              aria-label="Metric range"
-              className="input w-36 text-xs"
-              value={count}
-              onChange={(e) => setCount(Number(e.target.value))}
-            >
-              {RANGES[unit].map((n) => (
-                <option key={n} value={n}>
-                  Last {n} {UNIT_WORD[unit]}
-                </option>
-              ))}
-            </select>
-          </>
-        )}
-        <div className="flex-1" />
         {!adding && (
-          <button className={`btn-ghost py-1 text-xs ${BTN_LONG}`} onClick={() => setAdding(true)}>
-            New metric
+          <button
+            className={compact ? `${BUTTON} text-accent` : "btn-ghost py-1 text-xs text-accent"}
+            onClick={() => setAdding(true)}
+          >
+            + Metric
           </button>
+        )}
+        {overview.metrics.length > 0 && (
+          <PeriodBar
+            label="Metric"
+            units={["day", "week", "month"] as MetricUnit[]}
+            unit={unit}
+            unitLabel={(u) => UNIT_LABEL[u]}
+            onUnit={(u) => {
+              setUnit(u);
+              setCount(DEFAULT_RANGE[u]);
+            }}
+            ranges={RANGES[unit]}
+            count={count}
+            rangeLabel={(n) => `Last ${n} ${UNIT_WORD[unit]}`}
+            onCount={setCount}
+            compact={compact}
+          />
         )}
       </div>
       {overview.errors.length > 0 && (

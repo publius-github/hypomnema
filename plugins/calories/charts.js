@@ -139,9 +139,9 @@
     const L = C.lib;
     const units = h("div", { class: "seg", role: "group", "aria-label": "Period" }, ["day", "week", "month"].map((u) =>
       h("button", { "aria-pressed": String(C.unit === u), text: L.UNIT_LABEL[u], onclick: () => { C.unit = u; paintBar(); load(); } })));
-    const range = CalUI.select(L.RANGES[C.unit].map((n) => [String(n), `Last ${n} ${L.UNIT_WORD[C.unit]}`]), String(C.count[C.unit]), (v) => { C.count[C.unit] = Number(v); load(); }, "w-40");
+    const range = CalUI.select(L.RANGES[C.unit].map((n) => [String(n), `Last ${n} ${L.UNIT_WORD[C.unit]}`]), String(C.count[C.unit]), (v) => { C.count[C.unit] = Number(v); load(); });
     range.setAttribute("aria-label", "Range");
-    return h("div", { class: "row touch-controls", id: "chart-bar" }, units, range);
+    return h("div", { class: "period-bar touch-controls", id: "chart-bar" }, units, range);
   }
   function paintBar() {
     const bar = document.getElementById("chart-bar");

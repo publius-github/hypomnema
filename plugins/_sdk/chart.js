@@ -30,8 +30,14 @@
 //   bars:     true                       columns from zero instead of a line, for a chart
 //             that is always columns (a metric chooses with its own `chart: bars`)
 //   dotColor: (point) => css color       tint a point or a column (a day over its goal)
-//   note:     (point) => string          appended to the line above the chart
-//             (what the tint means: " — over the goal")
+//   note:     (point) => string          appended to the picked point's line in the legend
+//   trend:    { text, tone: "good"|"bad"|null, title }  the metric's pace or change, at the
+//             right of the picked point's line (trendOf builds it)
+//   goalLabel: string                    the goal's name in the legend ("goal 90 kg · ~3 Mar")
+//   caption:  string                     a sentence about the chart, the legend's last line
+//
+// On the chart itself only the axes: the figures and the keys sit under it, past a hairline,
+// so a narrow chart stays a chart (the card over it holds the name and where it stands).
 //
 // Colors come from the page's own theme: the plugin SDK's --hy-* variables,
 // the app's --color-* ones inside the app.
@@ -42,6 +48,8 @@ const MUTED = "var(--hy-content-muted, var(--color-content-muted))";
 const LINE = "var(--hy-line, var(--color-line))";
 const SURFACE = "var(--hy-surface, var(--color-surface))";
 const SURFACE_ALT = "var(--hy-surface-alt, var(--color-surface-alt))";
+const CONTENT = "var(--hy-content, var(--color-content))";
+const DANGER = "var(--hy-danger, var(--color-danger))";
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -121,6 +129,29 @@ export function goalDate(date, value, goal, rate) {
   return days > MAX_GOAL_DAYS ? null : dayISO(dayNumber(date) + days);
 }
 
+/**
+ * What stands beside a metric's value: the pace of the line drawn for a 7-day
+ * mean (`trend`, from pace()), else the change since the value before; toned
+ * by the def's `better`. { text, tone: "good"|"bad"|null, title } or null.
+ */
+export function trendOf(view, trend) {
+  const def = view.def;
+  const better = def.better || "none";
+  const tone = (up) => (better === "none" ? null : (better === "up") === up ? "good" : "bad");
+  if (def.line === "mean") {
+    if (!trend) return null;
+    const shown = formatValue(Math.abs(trend.rate), def);
+    const title = `from ${withUnit(trend.from.value, def)} on ${dateLabel(trend.from.date, "day")} to ${withUnit(trend.to.value, def)} on ${dateLabel(trend.to.date, "day")}`;
+    if (Number(shown) === 0) return { text: "flat", tone: null, title };
+    return { text: `${trend.rate > 0 ? "▲" : "▼"} ${def.unit ? `${shown} ${def.unit}` : shown}/wk`, tone: tone(trend.rate > 0), title };
+  }
+  if (!view.latest || !view.previous) return null;
+  const delta = view.latest.value - view.previous.value;
+  const since = `since ${dateLabel(view.previous.date, "day", false)}`;
+  if (Math.abs(delta) < 1e-9) return { text: `no change ${since}`, tone: null, title: "" };
+  return { text: `${delta > 0 ? "▲" : "▼"} ${withUnit(Math.abs(delta), def)} ${since}`, tone: tone(delta > 0), title: "" };
+}
+
 // ---- building a series from plain rows (the backend's metric_series, for a plugin) ----------
 
 /** The first day of each of the last `count` days, weeks (from Monday) or months up to `today`. */
@@ -195,21 +226,28 @@ export function mountChart(host, initial) {
   let o = initial;
   let width = 600;
   let active = null;
-  const box = document.createElement("div");
-  box.style.cssText = "display:flex;flex-direction:column;gap:0.25rem";
-  const head = document.createElement("div");
-  head.setAttribute("aria-hidden", "true");
-  head.style.cssText = `min-height:1rem;font-size:0.75rem;line-height:1rem;color:${MUTED}`;
+  const div = (css, tag = "div") => {
+    const node = document.createElement(tag);
+    node.style.cssText = css;
+    return node;
+  };
+  const box = div("display:flex;flex-direction:column;gap:0.25rem");
   const holder = document.createElement("div");
-  const foot = document.createElement("div");
+  const foot = div(`display:flex;justify-content:space-between;font-size:0.6875rem;line-height:1rem;color:${MUTED}`);
   foot.setAttribute("aria-hidden", "true");
-  foot.style.cssText = `display:flex;justify-content:space-between;font-size:0.6875rem;line-height:1rem;color:${MUTED}`;
-  // the legend: what the dashed lines and the colours are, under the chart rather than
-  // written over it, so a narrow chart stays a chart
-  const legend = document.createElement("div");
+  // under a hairline, apart from the chart: the picked point and the trend, what the
+  // lines and the colours are, a note
+  const below = div(`display:flex;flex-direction:column;gap:0.25rem;margin-top:0.25rem;padding-top:0.5rem;border-top:1px solid color-mix(in srgb, ${LINE} 60%, transparent)`);
+  const readout = div("display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 0.75rem;font-size:0.75rem;line-height:1rem");
+  readout.setAttribute("aria-hidden", "true");
+  const head = div(`color:${CONTENT}`, "span");
+  const trendNode = document.createElement("span");
+  readout.append(head, trendNode);
+  const legend = div(`display:flex;flex-wrap:wrap;gap:0.125rem 0.75rem;font-size:0.6875rem;line-height:1rem;color:${MUTED}`);
   legend.setAttribute("data-chart-legend", "");
-  legend.style.cssText = `display:flex;flex-wrap:wrap;gap:0.125rem 0.75rem;font-size:0.6875rem;line-height:1rem;color:${MUTED}`;
-  box.append(head, holder, foot, legend);
+  const caption = div(`white-space:pre-line;font-size:0.6875rem;line-height:1rem;color:${MUTED}`);
+  below.append(readout, legend, caption);
+  box.append(holder, foot, below);
   host.replaceChildren(box);
 
   let geometry = null; // set by draw(): what pointing needs
@@ -336,13 +374,18 @@ export function mountChart(host, initial) {
     foot.style.paddingLeft = `${padLeft}px`;
     const keys = [
       ...(smooth ? [{ shape: "line", color: ACCENT, label: "7-day mean" }, { shape: "dot", color: ACCENT, faded: true, label: "a day's value" }] : []),
-      ...(def.goal !== undefined ? [{ shape: "dash", color: MUTED, label: `goal ${withUnit(def.goal, def)}` }] : []),
+      ...(def.goal !== undefined ? [{ shape: "dash", color: MUTED, label: o.goalLabel || `goal ${withUnit(def.goal, def)}` }] : []),
       ...lines.map((l) => ({ shape: "dash", color: l.color || MUTED, label: l.label ? `${l.label} ${withUnit(l.value, def)}` : withUnit(l.value, def) })),
       ...(o.legend || []).map((k) => ({ shape: k.shape || (bars ? "bar" : "dot"), color: k.color, label: k.label })),
     ];
     legend.replaceChildren(...keys.map(legendKey));
-    legend.style.paddingLeft = `${padLeft}px`;
     legend.hidden = keys.length === 0;
+    const t = o.trend;
+    trendNode.textContent = t ? t.text : "";
+    trendNode.title = t && t.title ? t.title : "";
+    trendNode.style.color = t && t.tone === "good" ? ACCENT : t && t.tone === "bad" ? DANGER : MUTED;
+    caption.textContent = o.caption || "";
+    caption.hidden = !o.caption;
     holder.replaceChildren(svg);
     geometry = { points, measured, unit, def, smooth, bars, x, y, marker, padTop, plotH };
     show(active);
@@ -360,7 +403,7 @@ export function mountChart(host, initial) {
     return item;
   }
 
-  /** The line above the chart and the marker follow the picked point (the last one, when none is). */
+  /** The legend's first line and the marker follow the picked point (the last one, when none is). */
   function show(i) {
     active = i;
     const g = geometry;

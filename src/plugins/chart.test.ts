@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { goalDate, mountChart, pace, periodStarts, seriesOf, type ChartDef } from "../../plugins/_sdk/chart.js";
+import { goalDate, mountChart, trendOf, pace, periodStarts, seriesOf, type ChartDef } from "../../plugins/_sdk/chart.js";
 import { mountMetricCard } from "../../plugins/_sdk/metric-card.js";
 
 describe("plugin chart: the metric chart for plugins", () => {
@@ -69,6 +69,20 @@ describe("plugin chart: the metric chart for plugins", () => {
     expect([...svg.querySelectorAll("circle")].some((c) => c.getAttribute("fill") === "red")).toBe(true);
     svg.dispatchEvent(new MouseEvent("click", { clientX: 10_000 }));
     expect(picks).toEqual(["2026-12-08"]);
+    // the picked point sits under the chart with the legend, not over it
+    expect(host.firstElementChild!.firstElementChild!.querySelector("svg")).toBe(svg);
+    chart.update({
+      series,
+      def: { id: "calories", unit: "kcal", decimals: 0, goal: 2000 },
+      unit: "day",
+      height: 200,
+      trend: trendOf({ def: { id: "calories", unit: "kcal", decimals: 0, better: "down" }, latest: { date: "2026-12-08", value: 2600 }, previous: { date: "2026-12-07", value: 2100 } }, null),
+      goalLabel: "goal 2000 kcal · at this pace ~1 Jan 2027",
+      caption: "Filled in from the diary.",
+    });
+    expect(host.textContent).toContain("▲ 500 kcal since 7 Dec");
+    expect(host.querySelector("[data-chart-legend]")!.textContent).toBe("goal 2000 kcal · at this pace ~1 Jan 2027");
+    expect(host.textContent).toContain("Filled in from the diary.");
     chart.destroy();
     expect(host.children.length).toBe(0);
   });

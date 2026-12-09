@@ -9,6 +9,7 @@ export interface ChartDef {
   line?: "raw" | "mean";
   chart?: "line" | "bars";
   rollup?: "avg" | "sum" | "last";
+  better?: "up" | "down" | "none";
 }
 export interface ChartPoint {
   date: string;
@@ -31,6 +32,14 @@ export interface ChartOptions {
   legend?: { color: string; label: string; shape?: "dot" | "bar" }[];
   dotColor?: (point: ChartPoint) => string | undefined;
   note?: (point: ChartPoint) => string;
+  trend?: Trend | null;
+  goalLabel?: string;
+  caption?: string;
+}
+export interface Trend {
+  text: string;
+  tone: "good" | "bad" | null;
+  title: string;
 }
 export interface Pace {
   rate: number;
@@ -49,6 +58,10 @@ export function withUnit(value: number, def: ChartDef): string;
 export function dateLabel(date: string, unit: ChartUnit, year?: boolean): string;
 export function parseNumber(text: string): number | null;
 export function pace(series: ChartSeries, smooth: boolean): Pace | null;
+export function trendOf(
+  view: { def: ChartDef; latest: { date: string; value: number } | null; previous: { date: string; value: number } | null },
+  trend: Pace | null,
+): Trend | null;
 export function goalDate(date: string, value: number, goal: number, rate: number): string | null;
 export function periodStarts(unit: ChartUnit, count: number, today: string): string[];
 export function seriesOf(

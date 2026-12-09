@@ -22,7 +22,7 @@
 //   onError(error)           where a refused call is shown; default: an alert line in the card
 // Needs /_sdk/base.css for its buttons and fields.
 
-import { dateLabel, formatValue, goalDate, metricName, mountChart, pace, parseNumber, withUnit } from "./chart.js";
+import { dateLabel, formatValue, goalDate, metricName, mountChart, pace, parseNumber, trendOf, withUnit } from "./chart.js";
 
 const el = (tag, props, ...kids) => {
   const node = document.createElement(tag);
@@ -87,26 +87,26 @@ export function mountMetricCard(host, initial) {
     const trend = smooth && st.series ? pace(st.series, o.unit === "day") : null;
     const reach = trend && def.goal !== undefined && view.latest && headline !== null ? goalDate(view.latest.date, headline, def.goal, trend.rate) : null;
 
-    // = Metrics.tsx: the name and the figures wrap together, the ⋯ keeps the top right corner
-    const head = el("div", { style: "display:flex;flex:1;min-width:0;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:0.5rem" }, el("span", { style: LABEL, text: metricName(def) }));
-    const right = el("span", { style: "display:flex;flex-wrap:wrap;align-items:baseline;column-gap:0.5rem" });
-    if (view.latest && headline !== null) {
-      right.append(el("span", { style: "font-weight:var(--hy-w-semibold,600)", title: smooth ? `mean of the 7 days to ${dateLabel(view.latest.date, "day")}; last value ${withUnit(view.latest.value, def)}` : "", text: withUnit(headline, def) }));
-      right.append(smooth ? (trend ? paceBadge(trend, def) : null) : change(view));
-    } else right.append(el("span", { class: "muted small", text: "no values yet" }));
-    if (def.goal !== undefined) right.append(el("span", { class: "muted small", title: reach ? "at this pace" : "", text: `goal ${withUnit(def.goal, def)}${reach ? ` · ~${dateLabel(reach, "day")}` : ""}` }));
-    head.append(right);
+    // = Metrics.tsx: the name and where it stands, no more (the pace, the goal and the keys are
+    // in the chart's legend); the ⋯ keeps the top right corner
+    const head = el("div", { style: "display:flex;flex:1;min-width:0;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:0.5rem" }, el("span", { style: LABEL, text: metricName(def) }),
+      view.latest && headline !== null
+        ? el("span", { style: "font-weight:var(--hy-w-semibold,600)", title: smooth ? `mean of the 7 days to ${dateLabel(view.latest.date, "day")}; last value ${withUnit(view.latest.value, def)}` : "", text: withUnit(headline, def) })
+        : el("span", { class: "muted small", text: "no values yet" }));
     // = Metrics.tsx's ⋯: the glyph in a quiet 24px button (btn-ghost min-h-6 min-w-6 px-1 text-sm)
     const more = el("button", { class: "mc-more", type: "button", title: "Edit this metric", "aria-label": `Edit ${metricName(def)}`, text: "⋯", onclick: () => { st.editing = true; render(); } });
     const top = el("div", { style: "display:flex;align-items:flex-start;gap:0.5rem" }, head, more);
 
     const chartHost = el("div");
-    const box = el("div", { class: "card", style: "gap:0.5rem" }, top,
-      def.description ? el("p", { class: "muted small", style: "margin:0;white-space:pre-line", text: def.description }) : null, chartHost);
+    const box = el("div", { class: "card", style: "gap:0.5rem" }, top, chartHost);
     if (st.series) {
       const chartOptions = (typeof o.chart === "function" ? o.chart({ series: st.series, def }) : o.chart) || {};
       chart = mountChart(chartHost, {
-        series: st.series, def, unit: o.unit, height: o.height, ...chartOptions,
+        series: st.series, def, unit: o.unit, height: o.height,
+        trend: trendOf(view, trend),
+        goalLabel: def.goal !== undefined ? `goal ${withUnit(def.goal, def)}${reach ? ` · at this pace ~${dateLabel(reach, "day")}` : ""}` : undefined,
+        caption: def.description,
+        ...chartOptions,
         onPick: (d, v) => { st.date = d; st.text = formatValue(v, def); syncEntry(); if (chartOptions.onPick) chartOptions.onPick(d, v); },
       });
       const extra = o.extra && o.extra({ series: st.series, def });
@@ -114,24 +114,6 @@ export function mountMetricCard(host, initial) {
     }
     if (o.entry) box.append(entryRow(def));
     host.replaceChildren(box);
-  }
-
-  function change(view) {
-    if (!view.latest || !view.previous) return null;
-    const delta = view.latest.value - view.previous.value;
-    if (Math.abs(delta) < 1e-9) return el("span", { class: "muted small", text: "no change" });
-    const better = view.def.better || "none";
-    const good = better === "none" ? null : (better === "up") === delta > 0;
-    return el("span", { class: "small " + (good === null ? "muted" : good ? "accent" : "bad"), title: `since ${view.previous.date}`, text: `${delta > 0 ? "▲" : "▼"} ${withUnit(Math.abs(delta), view.def)}` });
-  }
-
-  function paceBadge(p, def) {
-    const shown = formatValue(Math.abs(p.rate), def);
-    const title = `from ${withUnit(p.from.value, def)} on ${dateLabel(p.from.date, "day")} to ${withUnit(p.to.value, def)} on ${dateLabel(p.to.date, "day")}`;
-    if (Number(shown) === 0) return el("span", { class: "muted small", title, text: "flat" });
-    const better = def.better || "none";
-    const good = better === "none" ? null : (better === "up") === p.rate > 0;
-    return el("span", { class: "small " + (good === null ? "muted" : good ? "accent" : "bad"), title, text: `${p.rate > 0 ? "▲" : "▼"} ${def.unit ? `${shown} ${def.unit}` : shown}/wk` });
   }
 
   // ---- a day's value: a date, a value, Add or Replace, delete -----------------------------------

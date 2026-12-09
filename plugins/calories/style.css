@@ -149,6 +149,10 @@ html[data-compact] .diary .item .open .muted { white-space: nowrap; }
 html[data-compact] .diary .item .amount { margin-left: auto; }
 html[data-compact] .kcal { width: 4.5rem; }
 html[data-compact] .summary-card { gap: 1rem; }
+/* every card's inset as the app's cards on the phone (Metrics.tsx MetricCard: p-4, gap-2),
+   not a narrower one of its own */
+html[data-compact] .summary-card, html[data-compact] .chart-card { padding: 1rem; }
+html[data-compact] .chart-card { gap: 0.5rem; }
 /* "-250" is a button like the ones beside it, not loose text */
 html[data-compact] .water-tools .btn-ghost { border-color: var(--hy-line); }
 
