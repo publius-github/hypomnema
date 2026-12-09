@@ -70,6 +70,15 @@
   function checklist() {
     const goal = goalOf();
     if (goal && S.weights.length) return null;
+    if (CalUI.compact()) {
+      // the phone: the steps as the settings' action rows, a done one greyed out
+      const k = K();
+      const step = (done, label, onClick) => k.actionRow({ label, disabled: done, trailing: done ? "✓" : "›", onClick });
+      return k.section({ title: "Get started" },
+        step(!!goal, "Set a daily goal", () => App.show("settings")),
+        step(S.weights.length > 0, "Log your weight", () => askWeight()),
+        step(D.entries.length > 0, "Add what you ate", openAddPhone));
+    }
     const step = (done, text, action) => h("div", { class: "row" },
       h("span", { class: done ? "ok" : "muted" }, CalUI.icon(done ? "check" : "plus")),
       h("span", { class: "grow " + (done ? "muted" : ""), text }),

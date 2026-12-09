@@ -148,8 +148,7 @@ html[data-compact] .diary .item .open > .row { flex-wrap: nowrap; }
 html[data-compact] .diary .item .open .muted { white-space: nowrap; }
 html[data-compact] .diary .item .amount { margin-left: auto; }
 html[data-compact] .kcal { width: 4.5rem; }
-html[data-compact] .summary-card { padding: 0.75rem; gap: 1rem; }
-html[data-compact] .chart-card { padding: 0.75rem; }
+html[data-compact] .summary-card { gap: 1rem; }
 /* "-250" is a button like the ones beside it, not loose text */
 html[data-compact] .water-tools .btn-ghost { border-color: var(--hy-line); }
 
@@ -168,7 +167,7 @@ html[data-compact] body[data-section="presets"] .page { padding-bottom: 0; }
 html[data-compact] body[data-section="dashboard"] .page { padding-bottom: 0; }
 /* water: glasses a thumb hits, across the card */
 html[data-compact] .water-tools { padding-left: 0; flex-wrap: nowrap; }
-html[data-compact] .water-tools .btn { flex: 1; min-height: 2.5rem; font-size: 0.9375rem; }
+html[data-compact] .water-tools .btn { flex: 1; min-height: 2.75rem; font-size: 0.9375rem; }
 /* the toast over a full screen (hyKit.screen) */
 html[data-compact] .toast { z-index: 40; left: 1rem; right: 1rem; bottom: 4.5rem; max-width: none; }
 /* Log food: the search field at the top, px-2 py-2 as the Day's add row */

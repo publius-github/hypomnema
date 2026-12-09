@@ -81,6 +81,9 @@ h1, h2, h3, p { margin: 0; }
 
 /* the grey plate the app puts its blocks on (rounded-lg border bg-surface-alt); one level only, never a plate in a plate */
 .card { border: 1px solid var(--hy-line, #444); border-radius: 0.5rem; background: var(--hy-surface-alt, #252526); padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+/* the phone: a card as the Tracker's metric card there (= Metrics.tsx MetricCard
+   rounded-lg border bg-surface-alt/50 p-4) */
+html[data-compact] .card { padding: 1rem; background: color-mix(in srgb, var(--hy-surface-alt, #252526) 50%, transparent); }
 /* a part of a card set off by a rule instead of a plate of its own */
 .divided { border-top: 1px solid var(--hy-line, #444); padding-top: 0.75rem; }
 
