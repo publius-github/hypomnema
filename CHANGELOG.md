@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.28 - 2026-12-09
+
+- Calories: a dish in the diary shows the weight of its ingredients together in the weight column, like a single food does; pressing it opens the ingredients.
+
 ## 0.154.27 - 2026-12-09
 
 - Calories: the dish editor's search finds your own dishes and sets too, not only foods, so a salad can be an ingredient of a whole lunch. Its numbers are copied in per 100 g of what it weighs (a later change to the salad does not reach the lunch); the grams start at one portion when the salad says how many it makes.

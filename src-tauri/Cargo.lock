@@ -1794,7 +1794,7 @@ dependencies = [
 
 [[package]]
 name = "hypomnema"
-version = "0.154.27"
+version = "0.154.28"
 dependencies = [
  "aes-gcm",
  "argon2",
