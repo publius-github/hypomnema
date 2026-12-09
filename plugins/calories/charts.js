@@ -69,8 +69,9 @@
     const mk = maintenanceOf(goal);
     const logged = series.points.filter((p) => p.value !== null);
     const word = C.unit === "day" ? "days" : C.unit === "week" ? "weeks" : "months";
-    const box = h("div", { class: "stack-sm" });
-    if (!logged.length) return h("div", { class: "muted small", text: "Nothing logged in this period. Log food on the Dashboard and the columns appear here." });
+    // the plugin's own figures, past a rule of their own: apart from the chart's keys
+    const box = h("div", { class: "stack-sm divided" });
+    if (!logged.length) return h("div", { class: "muted small divided", text: "Nothing logged in this period. Log food on the Dashboard and the columns appear here." });
     const avg = logged.reduce((n, p) => n + p.value, 0) / logged.length;
     const stats = h("div", { class: "stats" },
       CalUI.stat(`${L.UNIT_LABEL[C.unit]} logged`, `${logged.length} of ${C.count[C.unit]}`),

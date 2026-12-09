@@ -1,7 +1,8 @@
 // Hypomnema plugin metric card: the Tracker's card for one metric (its name, where
 // it stands and its pace, the goal and the day it is reached, the chart, the row
 // to enter or correct a day's value, and the form to change the metric itself),
-// framework-free, over the same `hypomnema.metrics` calls. A plugin loads it with
+// framework-free, over the same `hypomnema.metrics` calls. The metric's description is in
+// the form, not on the card. A plugin loads it with
 //   const { mountMetricCard } = await import(new URL("/_sdk/metric-card.js", document.baseURI).href);
 //   const card = mountMetricCard(element, { api: hypomnema.metrics, id: "weight", unit: "day", count: 30 });
 //   card.update({ unit: "week", count: 26 });   // another period
@@ -87,12 +88,21 @@ export function mountMetricCard(host, initial) {
     const trend = smooth && st.series ? pace(st.series, o.unit === "day") : null;
     const reach = trend && def.goal !== undefined && view.latest && headline !== null ? goalDate(view.latest.date, headline, def.goal, trend.rate) : null;
 
-    // = Metrics.tsx: the name and where it stands, no more (the pace, the goal and the keys are
-    // in the chart's legend); the ⋯ keeps the top right corner
-    const head = el("div", { style: "display:flex;flex:1;min-width:0;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:0.5rem" }, el("span", { style: LABEL, text: metricName(def) }),
-      view.latest && headline !== null
-        ? el("span", { style: "font-weight:var(--hy-w-semibold,600)", title: smooth ? `mean of the 7 days to ${dateLabel(view.latest.date, "day")}; last value ${withUnit(view.latest.value, def)}` : "", text: withUnit(headline, def) })
-        : el("span", { class: "muted small", text: "no values yet" }));
+    // = Metrics.tsx: the name, where it stands and how it moves; a point picked on the chart
+    // takes that place. The ⋯ keeps the top right corner.
+    const change = trendOf(view, trend);
+    const figure = el("span", { style: "display:flex;align-items:baseline;column-gap:0.5rem" });
+    const standing = () => figure.replaceChildren(...(view.latest && headline !== null
+      ? [el("span", { style: "font-weight:var(--hy-w-semibold,600)", title: smooth ? `mean of the 7 days to ${dateLabel(view.latest.date, "day")}; last value ${withUnit(view.latest.value, def)}` : "", text: withUnit(headline, def) }),
+        change ? el("span", { class: "small " + (change.tone === "good" ? "accent" : change.tone === "bad" ? "bad" : "muted"), title: change.title, text: change.text }) : null].filter(Boolean)
+      : [el("span", { class: "muted small", text: "no values yet" })]));
+    const showPoint = (p) => {
+      if (!p || p.value === null) return standing();
+      const when = o.unit === "week" ? `week of ${dateLabel(p.date, o.unit, false)}` : dateLabel(p.date, o.unit, o.unit === "month");
+      figure.replaceChildren(el("span", { class: "muted small", text: when }), el("span", { style: "font-weight:var(--hy-w-semibold,600)", text: withUnit(p.value, def) }));
+    };
+    standing();
+    const head = el("div", { style: "display:flex;flex:1;min-width:0;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:0.5rem" }, el("span", { style: LABEL, text: metricName(def) }), figure);
     // = Metrics.tsx's ⋯: the glyph in a quiet 24px button (btn-ghost min-h-6 min-w-6 px-1 text-sm)
     const more = el("button", { class: "mc-more", type: "button", title: "Edit this metric", "aria-label": `Edit ${metricName(def)}`, text: "⋯", onclick: () => { st.editing = true; render(); } });
     const top = el("div", { style: "display:flex;align-items:flex-start;gap:0.5rem" }, head, more);
@@ -103,10 +113,9 @@ export function mountMetricCard(host, initial) {
       const chartOptions = (typeof o.chart === "function" ? o.chart({ series: st.series, def }) : o.chart) || {};
       chart = mountChart(chartHost, {
         series: st.series, def, unit: o.unit, height: o.height,
-        trend: trendOf(view, trend),
         goalLabel: def.goal !== undefined ? `goal ${withUnit(def.goal, def)}${reach ? ` · at this pace ~${dateLabel(reach, "day")}` : ""}` : undefined,
-        caption: def.description,
         ...chartOptions,
+        onActive: (p) => { showPoint(p); if (chartOptions.onActive) chartOptions.onActive(p); },
         onPick: (d, v) => { st.date = d; st.text = formatValue(v, def); syncEntry(); if (chartOptions.onPick) chartOptions.onPick(d, v); },
       });
       const extra = o.extra && o.extra({ series: st.series, def });

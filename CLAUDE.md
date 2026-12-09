@@ -51,7 +51,9 @@ the other way round.
 - **Phone:** one control size: every button and one-line field in a screen's content is 34px
   (`BUTTON`, `BUTTON_PRIMARY`, `BUTTON_DANGER`, `FIELD`; in plugins the kit's buttons and, on
   the phone, `.btn` / `.input`), never a bigger or smaller one; rows and the bar's icons stay
-  44px; the body type is `TEXT` (15px); a whole row is the
+  44px; one spacing: blocks stand 8px from the screen's edges and from each other (the Day's
+  cards: `p-2`, `mb-2`), a card's content 12px inside it (`p-3`; in plugins `.page`, `.stack`
+  and `.card` do this on the phone); the body type is `TEXT` (15px); a whole row is the
   touch target; a value or a choice is picked in a `Sheet` from the bottom, not edited inline
   or in a dropdown; destructive actions live inside the editor, not next to the row; back is the
   system back gesture (`useBackStep`).

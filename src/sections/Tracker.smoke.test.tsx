@@ -127,8 +127,8 @@ describe("Tracker smoke", () => {
     render(<Tracker />);
     expect(await screen.findByText("81.2 kg")).toBeTruthy();
     expect(await screen.findByRole("img", { name: /Weight: 2 values/ })).toBeTruthy();
-    // lower is better here, so the fall reads as progress; it sits in the legend under the chart
-    expect(screen.getByText("▼ 0.4 kg since 30 Aug").style.color).toContain("accent");
+    // lower is better here, so the fall reads as progress
+    expect(screen.getByText("▼ 0.4 kg").className).toContain("text-accent");
 
     fireEvent.change(screen.getByLabelText("Weight value"), { target: { value: "80,9" } });
     fireEvent.click(screen.getByRole("button", { name: /Add|Replace/ }));

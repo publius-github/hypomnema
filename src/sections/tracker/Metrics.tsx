@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { errorMessage, invoke } from "../../lib/ipc";
 import { useAppStore } from "../../store";
 import Icon from "../../components/icons";
@@ -20,6 +21,7 @@ import {
   UNIT_WORD,
   withUnit,
   type ChartUnit,
+  type ChartPoint,
   type Pace,
   type Trend,
 } from "../../../plugins/_sdk/chart.js";
@@ -53,27 +55,26 @@ export function MetricChart({
   unit,
   height,
   onPick,
-  trend = null,
+  onActive,
   goalLabel,
-  caption,
 }: {
   series: MetricSeries;
   def: MetricDef;
   unit: MetricUnit;
   height: number;
   onPick?: (date: string, value: number) => void;
-  /** the legend's figures: the pace or change, the goal's name, a note */
-  trend?: Trend | null;
+  /** the picked point, for the card to show in place of its value; null when let go */
+  onActive?: (point: ChartPoint | null) => void;
+  /** the goal's name in the legend */
   goalLabel?: string;
-  caption?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
-  // the latest onPick, so a re-render of the card (a key typed in its form) does not redraw the chart
+  // the latest callbacks, so a re-render of the card (a key typed in its form) does not redraw the chart
   const picked = useRef(onPick);
   picked.current = onPick;
-  // a new object each render, made from the series and the def: it changes when they do
-  const trendNow = useRef(trend);
-  trendNow.current = trend;
+  const activeNow = useRef(onActive);
+  activeNow.current = onActive;
+  const hasActive = onActive !== undefined;
   useEffect(() => {
     const chart = mountChart(host.current as HTMLDivElement, {
       series,
@@ -81,12 +82,11 @@ export function MetricChart({
       unit,
       height,
       onPick: (d, v) => picked.current?.(d, v),
-      trend: trendNow.current,
+      onActive: hasActive ? (p) => activeNow.current?.(p) : undefined,
       goalLabel,
-      caption,
     });
     return () => chart.destroy();
-  }, [series, def, unit, height, goalLabel, caption]);
+  }, [series, def, unit, height, goalLabel, hasActive]);
   return <div ref={host} />;
 }
 
@@ -111,6 +111,8 @@ function MetricCard({
   const [text, setText] = useState("");
   const [editing, setEditing] = useState(false);
   const [reload, setReload] = useState(0);
+  // the point the chart has picked: the header shows it in place of the value
+  const [active, setActive] = useState<ChartPoint | null>(null);
   const value = parseNumber(text);
 
   useEffect(() => {
@@ -165,6 +167,8 @@ function MetricCard({
     trend && def.goal !== undefined && view.latest && headline !== null
       ? goalDate(view.latest.date, headline, def.goal, trend.rate)
       : null;
+  const change = trendOf(view, trend);
+  const tone = (t: Trend) => (t.tone === "good" ? "text-accent" : t.tone === "bad" ? "text-danger" : "text-content-muted");
 
   if (editing) {
     return (
@@ -179,24 +183,38 @@ function MetricCard({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-line bg-surface-alt/50 p-4">
+    <div className={`flex flex-col gap-2 rounded-lg border border-line bg-surface-alt/50 ${compact ? "p-3" : "p-4"}`}>
       {/* the ⋯ holds the top right corner on its own */}
       <div className="flex items-start gap-2">
       <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2">
         <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-content-muted">
           {metricName(def)}
         </span>
-        {/* where it stands, and no more: the pace, the goal and the keys are in the legend under the chart */}
-        {view.latest && headline !== null ? (
-          <span
-            className="text-sm font-semibold"
-            title={
-              smooth
-                ? `mean of the 7 days to ${dateLabel(view.latest.date, "day")}; last value ${withUnit(view.latest.value, def)}`
-                : undefined
-            }
-          >
-            {withUnit(headline, def)}
+        {/* where it stands and how it moves; a point picked on the chart takes the place */}
+        {active && active.value !== null ? (
+          <span className="flex items-baseline gap-x-2">
+            <span className="text-xs text-content-muted">
+              {unit === "week" ? `week of ${dateLabel(active.date, unit, false)}` : dateLabel(active.date, unit, unit === "month")}
+            </span>
+            <span className="text-sm font-semibold">{withUnit(active.value, def)}</span>
+          </span>
+        ) : view.latest && headline !== null ? (
+          <span className="flex items-baseline gap-x-2">
+            <span
+              className="text-sm font-semibold"
+              title={
+                smooth
+                  ? `mean of the 7 days to ${dateLabel(view.latest.date, "day")}; last value ${withUnit(view.latest.value, def)}`
+                  : undefined
+              }
+            >
+              {withUnit(headline, def)}
+            </span>
+            {change && (
+              <span className={`text-xs ${tone(change)}`} title={change.title || undefined}>
+                {change.text}
+              </span>
+            )}
           </span>
         ) : (
           <span className="text-xs text-content-muted">no values yet</span>
@@ -218,13 +236,12 @@ function MetricCard({
           def={def}
           unit={unit}
           height={compact ? 120 : 160}
-          trend={trendOf(view, trend)}
+          onActive={setActive}
           goalLabel={
             def.goal !== undefined
               ? `goal ${withUnit(def.goal, def)}${reach ? ` · at this pace ~${dateLabel(reach, "day")}` : ""}`
               : undefined
           }
-          caption={def.description}
           onPick={(d, v) => {
             setDate(d);
             setText(formatValue(v, def));
@@ -548,8 +565,11 @@ export default function Metrics({
   compact,
   highlightId = null,
   onIndex,
+  addSlot = null,
 }: {
   compact: boolean;
+  /** the phone screen's bar: the + that adds a metric goes there */
+  addSlot?: HTMLElement | null;
   /** the anchor just jumped to from the index: it wears a short ring */
   highlightId?: string | null;
   /** the metrics as the index lists them, sent on every load */
@@ -584,11 +604,24 @@ export default function Metrics({
 
   return (
     <section className="flex flex-col gap-3" aria-label="Metrics">
-      {/* the heading and its add button at the left, as Notes' "+ Note"; the period
-          under them on the phone, beside them on the desktop */}
+      {/* on the phone the add is a + in the screen's bar (addSlot), beside the index,
+          and the row is the period alone; on the desktop the heading and + Metric lead it */}
+      {addSlot &&
+        createPortal(
+          <button
+            className="flex min-h-10 min-w-10 items-center justify-center text-content-muted disabled:opacity-40"
+            aria-label="New metric"
+            title="New metric"
+            disabled={adding}
+            onClick={() => setAdding(true)}
+          >
+            <Icon name="plus" className="h-5 w-5" />
+          </button>,
+          addSlot,
+        )}
       <div className="touch-controls flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold">Metrics</h2>
-        {!adding && (
+        {!addSlot && <h2 className="text-sm font-semibold">Metrics</h2>}
+        {!addSlot && !adding && (
           <button
             className={compact ? `${BUTTON} text-accent` : "btn-ghost py-1 text-xs text-accent"}
             onClick={() => setAdding(true)}

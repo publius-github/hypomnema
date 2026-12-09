@@ -32,9 +32,8 @@ export interface ChartOptions {
   legend?: { color: string; label: string; shape?: "dot" | "bar" }[];
   dotColor?: (point: ChartPoint) => string | undefined;
   note?: (point: ChartPoint) => string;
-  trend?: Trend | null;
   goalLabel?: string;
-  caption?: string;
+  onActive?: (point: ChartPoint | null) => void;
 }
 export interface Trend {
   text: string;

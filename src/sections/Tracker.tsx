@@ -291,6 +291,8 @@ export function TrackerView({
   const [count, setCount] = useState(12);
   const [trends, setTrends] = useState<HabitTrends | null>(null);
   const [metricRows, setMetricRows] = useState<IndexRow[]>([]);
+  const [addSlot, setAddSlot] = useState<HTMLElement | null>(null);
+  const [indexSlot, setIndexSlot] = useState<HTMLElement | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const highlightTimer = useRef<number | null>(null);
@@ -388,10 +390,11 @@ export function TrackerView({
     <div
       ref={columnRef}
       className={
-        compact ? "flex flex-col gap-4 p-4" : "flex w-full min-w-0 max-w-4xl flex-col gap-4"
+        // the phone's gutter, as round the Day's cards: 8px from the edges and between the cards
+        compact ? "flex flex-col gap-2 p-2" : "flex w-full min-w-0 max-w-4xl flex-col gap-4"
       }
     >
-      <Metrics compact={compact} highlightId={highlightId} onIndex={setMetricRows} />
+      <Metrics compact={compact} highlightId={highlightId} onIndex={setMetricRows} addSlot={addSlot} />
       <div className="touch-controls flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold">Habits</h2>
         <PeriodBar
@@ -419,7 +422,7 @@ export function TrackerView({
         <>
           <div
             id={HABITS_ALL}
-            className={`flex scroll-mt-6 flex-col gap-2 rounded-lg border border-line bg-surface-alt/50 p-4 ${ring(HABITS_ALL)}`}
+            className={`flex scroll-mt-6 flex-col gap-2 rounded-lg border border-line bg-surface-alt/50 ${compact ? "p-3" : "p-4"} ${ring(HABITS_ALL)}`}
           >
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-content-muted">
@@ -448,7 +451,7 @@ export function TrackerView({
 
           <div
             id={HABITS_RULES}
-            className={`flex scroll-mt-6 flex-col gap-2 rounded-lg border border-line bg-surface-alt/50 p-4 ${ring(HABITS_RULES)}`}
+            className={`flex scroll-mt-6 flex-col gap-2 rounded-lg border border-line bg-surface-alt/50 ${compact ? "p-3" : "p-4"} ${ring(HABITS_RULES)}`}
           >
             <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-content-muted">
               By task, weakest first
@@ -507,8 +510,17 @@ export function TrackerView({
     return (
       <>
         {column}
-        {showIndex && headerSlot && (
-          <TrackerIndexSheet slot={headerSlot} groups={indexGroups} active={active} onJump={jumpTo} />
+        {/* the bar's tools in a fixed order: the metric's + first, the index after it */}
+        {headerSlot &&
+          createPortal(
+            <>
+              <span ref={setAddSlot} className="flex" />
+              <span ref={setIndexSlot} className="flex" />
+            </>,
+            headerSlot,
+          )}
+        {showIndex && indexSlot && (
+          <TrackerIndexSheet slot={indexSlot} groups={indexGroups} active={active} onJump={jumpTo} />
         )}
       </>
     );

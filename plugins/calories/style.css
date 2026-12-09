@@ -149,9 +149,9 @@ html[data-compact] .diary .item .open .muted { white-space: nowrap; }
 html[data-compact] .diary .item .amount { margin-left: auto; }
 html[data-compact] .kcal { width: 4.5rem; }
 html[data-compact] .summary-card { gap: 1rem; }
-/* every card's inset as the app's cards on the phone (Metrics.tsx MetricCard: p-4, gap-2),
-   not a narrower one of its own */
-html[data-compact] .summary-card, html[data-compact] .chart-card { padding: 1rem; }
+/* every card's inset as the app's cards on the phone (the Day's cards and the Tracker's: 12px),
+   not one of its own */
+html[data-compact] .summary-card, html[data-compact] .chart-card { padding: 0.75rem; }
 html[data-compact] .chart-card { gap: 0.5rem; }
 /* "-250" is a button like the ones beside it, not loose text */
 html[data-compact] .water-tools .btn-ghost { border-color: var(--hy-line); }
@@ -160,7 +160,7 @@ html[data-compact] .water-tools .btn-ghost { border-color: var(--hy-line); }
    at the bar, as on the app's screens), no empty error line taking a gap */
 html[data-compact] .page { padding-top: 0; }
 #error:empty { display: none; }
-html[data-compact] #charts { padding-top: 1rem; }
+html[data-compact] #charts { padding-top: 0.5rem; }
 /* the Library on the phone as on the desktop keeps still and scrolls its list: the search at
    the top, the add row at the bottom, the rows between them */
 html[data-compact] body[data-section="presets"] .page { padding-bottom: 0; }
@@ -173,7 +173,7 @@ html[data-compact] body[data-section="dashboard"] .page { padding-bottom: 0; }
 html[data-compact] .water-tools { padding-left: 0; flex-wrap: nowrap; }
 html[data-compact] .water-tools .btn { flex: 1; }
 /* the toast over a full screen (hyKit.screen) */
-html[data-compact] .toast { z-index: 40; left: 1rem; right: 1rem; bottom: 4.5rem; max-width: none; }
+html[data-compact] .toast { z-index: 40; left: 0.5rem; right: 0.5rem; bottom: 4.5rem; max-width: none; }
 /* Log food: the search field at the top, px-2 py-2 as the Day's add row */
 .hk-search { padding: 0.5rem; display: flex; }
 .hk-search-chips > .chips { padding: 0.5rem 1rem; }

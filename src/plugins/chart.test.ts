@@ -71,18 +71,26 @@ describe("plugin chart: the metric chart for plugins", () => {
     expect(picks).toEqual(["2026-12-08"]);
     // the picked point sits under the chart with the legend, not over it
     expect(host.firstElementChild!.firstElementChild!.querySelector("svg")).toBe(svg);
+    // with onActive the card shows the picked point, the chart keeps only its keys
+    const active: (string | null)[] = [];
     chart.update({
       series,
       def: { id: "calories", unit: "kcal", decimals: 0, goal: 2000 },
       unit: "day",
       height: 200,
-      trend: trendOf({ def: { id: "calories", unit: "kcal", decimals: 0, better: "down" }, latest: { date: "2026-12-08", value: 2600 }, previous: { date: "2026-12-07", value: 2100 } }, null),
       goalLabel: "goal 2000 kcal · at this pace ~1 Jan 2027",
-      caption: "Filled in from the diary.",
+      onActive: (p) => active.push(p ? p.date : null),
     });
-    expect(host.textContent).toContain("▲ 500 kcal since 7 Dec");
+    expect([...host.querySelectorAll("div")].find((d) => d.textContent === "8 Dec 2026: 2600 kcal")?.hidden).toBe(true);
     expect(host.querySelector("[data-chart-legend]")!.textContent).toBe("goal 2000 kcal · at this pace ~1 Jan 2027");
-    expect(host.textContent).toContain("Filled in from the diary.");
+    const svg2 = host.querySelector("svg") as SVGSVGElement;
+    svg2.dispatchEvent(new MouseEvent("click", { clientX: 10_000 }));
+    // a second tap on the same point lets it go
+    svg2.dispatchEvent(new MouseEvent("click", { clientX: 10_000 }));
+    // the update lets go of the point picked before it, then a tap picks one and a second lets it go
+    expect(active).toEqual([null, "2026-12-08", null]);
+    expect(trendOf({ def: { id: "calories", unit: "kcal", decimals: 0, better: "down" }, latest: { date: "2026-12-08", value: 2600 }, previous: { date: "2026-12-07", value: 2100 } }, null))
+      .toEqual({ text: "▲ 500 kcal", tone: "bad", title: "since 7 Dec 2026" });
     chart.destroy();
     expect(host.children.length).toBe(0);
   });

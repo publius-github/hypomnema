@@ -30,14 +30,14 @@
 //   bars:     true                       columns from zero instead of a line, for a chart
 //             that is always columns (a metric chooses with its own `chart: bars`)
 //   dotColor: (point) => css color       tint a point or a column (a day over its goal)
-//   note:     (point) => string          appended to the picked point's line in the legend
-//   trend:    { text, tone: "good"|"bad"|null, title }  the metric's pace or change, at the
-//             right of the picked point's line (trendOf builds it)
+//   note:     (point) => string          appended to the picked point's line
 //   goalLabel: string                    the goal's name in the legend ("goal 90 kg · ~3 Mar")
-//   caption:  string                     a sentence about the chart, the legend's last line
+//   onActive: (point | null) => void     the picked point goes to the caller (the metric card
+//             shows it in place of its value) instead of a line of the chart's own
 //
-// On the chart itself only the axes: the figures and the keys sit under it, past a hairline,
-// so a narrow chart stays a chart (the card over it holds the name and where it stands).
+// On the chart itself only the axes; under it, past a hairline, the keys of the lines and
+// colours, so a narrow chart stays a chart. Without onActive the picked point is a line over
+// the keys. Hover or tap picks a point; a second tap on it lets it go.
 //
 // Colors come from the page's own theme: the plugin SDK's --hy-* variables,
 // the app's --color-* ones inside the app.
@@ -49,7 +49,6 @@ const LINE = "var(--hy-line, var(--color-line))";
 const SURFACE = "var(--hy-surface, var(--color-surface))";
 const SURFACE_ALT = "var(--hy-surface-alt, var(--color-surface-alt))";
 const CONTENT = "var(--hy-content, var(--color-content))";
-const DANGER = "var(--hy-danger, var(--color-danger))";
 
 const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -147,9 +146,9 @@ export function trendOf(view, trend) {
   }
   if (!view.latest || !view.previous) return null;
   const delta = view.latest.value - view.previous.value;
-  const since = `since ${dateLabel(view.previous.date, "day", false)}`;
-  if (Math.abs(delta) < 1e-9) return { text: `no change ${since}`, tone: null, title: "" };
-  return { text: `${delta > 0 ? "▲" : "▼"} ${withUnit(Math.abs(delta), def)} ${since}`, tone: tone(delta > 0), title: "" };
+  const title = `since ${dateLabel(view.previous.date, "day")}`;
+  if (Math.abs(delta) < 1e-9) return { text: "no change", tone: null, title };
+  return { text: `${delta > 0 ? "▲" : "▼"} ${withUnit(Math.abs(delta), def)}`, tone: tone(delta > 0), title };
 }
 
 // ---- building a series from plain rows (the backend's metric_series, for a plugin) ----------
@@ -226,6 +225,7 @@ export function mountChart(host, initial) {
   let o = initial;
   let width = 600;
   let active = null;
+  let tapped = null; // the point the last click picked, for the second tap that lets it go
   const div = (css, tag = "div") => {
     const node = document.createElement(tag);
     node.style.cssText = css;
@@ -235,18 +235,14 @@ export function mountChart(host, initial) {
   const holder = document.createElement("div");
   const foot = div(`display:flex;justify-content:space-between;font-size:0.6875rem;line-height:1rem;color:${MUTED}`);
   foot.setAttribute("aria-hidden", "true");
-  // under a hairline, apart from the chart: the picked point and the trend, what the
-  // lines and the colours are, a note
-  const below = div(`display:flex;flex-direction:column;gap:0.25rem;margin-top:0.25rem;padding-top:0.5rem;border-top:1px solid color-mix(in srgb, ${LINE} 60%, transparent)`);
-  const readout = div("display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 0.75rem;font-size:0.75rem;line-height:1rem");
-  readout.setAttribute("aria-hidden", "true");
-  const head = div(`color:${CONTENT}`, "span");
-  const trendNode = document.createElement("span");
-  readout.append(head, trendNode);
+  // under a hairline, apart from the chart: the picked point (unless the caller shows it),
+  // what the lines and the colours are
+  const below = div(`display:flex;flex-direction:column;gap:0.25rem;margin-top:0.25rem;padding-top:0.75rem;border-top:1px solid ${LINE}`); // = base.css .divided, the rule the card's other parts use
+  const head = div(`font-size:0.75rem;line-height:1rem;color:${CONTENT}`);
+  head.setAttribute("aria-hidden", "true");
   const legend = div(`display:flex;flex-wrap:wrap;gap:0.125rem 0.75rem;font-size:0.6875rem;line-height:1rem;color:${MUTED}`);
   legend.setAttribute("data-chart-legend", "");
-  const caption = div(`white-space:pre-line;font-size:0.6875rem;line-height:1rem;color:${MUTED}`);
-  below.append(readout, legend, caption);
+  below.append(head, legend);
   box.append(holder, foot, below);
   host.replaceChildren(box);
 
@@ -361,7 +357,10 @@ export function mountChart(host, initial) {
     };
     svg.addEventListener("mousemove", (e) => show(pick(e.clientX)));
     svg.addEventListener("click", (e) => {
-      const i = pick(e.clientX);
+      let i = pick(e.clientX);
+      // a second tap on the picked point lets it go (a phone has no pointer to leave)
+      if (i !== null && i === active && tapped === i) i = null;
+      tapped = i;
       show(i);
       if (isDay && i !== null && o.onPick) o.onPick(points[i].date, points[i].value);
     });
@@ -380,12 +379,8 @@ export function mountChart(host, initial) {
     ];
     legend.replaceChildren(...keys.map(legendKey));
     legend.hidden = keys.length === 0;
-    const t = o.trend;
-    trendNode.textContent = t ? t.text : "";
-    trendNode.title = t && t.title ? t.title : "";
-    trendNode.style.color = t && t.tone === "good" ? ACCENT : t && t.tone === "bad" ? DANGER : MUTED;
-    caption.textContent = o.caption || "";
-    caption.hidden = !o.caption;
+    head.hidden = Boolean(o.onActive);
+    below.hidden = head.hidden && legend.hidden;
     holder.replaceChildren(svg);
     geometry = { points, measured, unit, def, smooth, bars, x, y, marker, padTop, plotH };
     show(active);
@@ -403,8 +398,9 @@ export function mountChart(host, initial) {
     return item;
   }
 
-  /** The legend's first line and the marker follow the picked point (the last one, when none is). */
+  /** The picked point's line (or onActive) and the marker follow it (the last one, when none is). */
   function show(i) {
+    if (o.onActive && i !== active) o.onActive(i === null ? null : geometry.points[i]);
     active = i;
     const g = geometry;
     const shown = i ?? (g.measured.length > 0 ? g.points.lastIndexOf(g.measured[g.measured.length - 1]) : null);
@@ -442,8 +438,10 @@ export function mountChart(host, initial) {
   }
   return {
     update(next) {
+      if (active !== null && next.onActive) next.onActive(null);
       o = next;
       active = null;
+      tapped = null;
       draw();
     },
     destroy() {

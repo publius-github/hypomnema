@@ -90,8 +90,8 @@ html[data-compact] .period-bar select.input { flex: 1; width: auto; }
 /* the grey plate the app puts its blocks on (rounded-lg border bg-surface-alt); one level only, never a plate in a plate */
 .card { border: 1px solid var(--hy-line, #444); border-radius: 0.5rem; background: var(--hy-surface-alt, #252526); padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
 /* the phone: a card as the Tracker's metric card there (= Metrics.tsx MetricCard
-   rounded-lg border bg-surface-alt/50 p-4) */
-html[data-compact] .card { padding: 1rem; background: color-mix(in srgb, var(--hy-surface-alt, #252526) 50%, transparent); }
+   rounded-lg border bg-surface-alt/50, compact p-3: the 12px inset of the Day's cards) */
+html[data-compact] .card { padding: 0.75rem; background: color-mix(in srgb, var(--hy-surface-alt, #252526) 50%, transparent); }
 /* = controls.tsx BUTTON / FIELD: on the phone every button and one-line field of a plugin
    stands 34px, the desktop's look kept (the header's small icon buttons aside) */
 html[data-compact] :is(.btn:not(.btn-icon), input.input, select.input, .seg button) { box-sizing: border-box; min-height: 2.125rem; font-size: 0.875rem; }
@@ -165,15 +165,17 @@ html[data-compact] {
   /* = html.mobile: Roboto at 400 reads strained on a phone, every weight steps up one */
   --hy-w-normal: 500; --hy-w-medium: 600; --hy-w-semibold: 700; --hy-w-bold: 800;
 }
-/* = the Tracker's compact column: p-4, gap-4 */
-html[data-compact] .page { padding: 1rem; gap: 1rem; }
+/* the phone's one gutter, = the Day's cards (Sections.tsx p-2, a card's mb-2) and the Tracker's
+   compact column (p-2 gap-2): 8px from the screen's edges and between the blocks */
+html[data-compact] .page { padding: 0.5rem; gap: 0.5rem; }
+html[data-compact] .stack { gap: 0.5rem; }
 html[data-compact] .tab { padding: 0.5rem 0.75rem; }
 
 /* ---- the phone kit (kit.js) ---------------------------------------------------------
    A mirror of src/mobile/settings/rows.tsx and SwitchKnob in src/mobile/controls.tsx; each
    rule names the classes it copies. Change one, change the other. */
 /* rows run edge to edge on the phone, past the page's padding, as the app's settings do */
-html[data-compact] .page .hk-bleed { margin-left: -1rem; margin-right: -1rem; padding-bottom: 0.5rem; } /* with the page's p-4, = the panel's pb-6 */
+html[data-compact] .page .hk-bleed { margin-left: -0.5rem; margin-right: -0.5rem; padding-bottom: 0.5rem; } /* past the page's 8px gutter */
 /* = Section: pb-2; the caption px-4 pb-1 pt-5 text-xs font-medium uppercase tracking-wide text-accent;
      the rows divide-y divide-line/60 border-y border-line/60; the footer px-4 pt-2 text-xs text-content-muted */
 .hk-section { padding-bottom: 0.5rem; }
