@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { errorMessage, invoke } from "../../lib/ipc";
 import { useAppStore } from "../../store";
 import Icon from "../../components/icons";
+import { ADD_BUTTON, ADD_FIELD } from "../../mobile/controls";
+import { ActionRow, ChoiceRow, DateRow, Sheet } from "../../mobile/settings/rows";
 import { todayISO } from "../../lib/tasks";
 import {
   DEFAULT_RANGE,
@@ -34,6 +36,55 @@ const BTN_SHORT = "w-20 shrink-0 px-0 text-center";
 const BTN_LONG = "w-28 shrink-0 px-0 text-center";
 
 export type MetricUnit = ChartUnit;
+
+/** "Today", "Yesterday", else "9 Dec": the day a phone row names. */
+export function dayWord(date: string): string {
+  const today = todayISO();
+  if (date === today) return "Today";
+  const y = new Date(`${today}T00:00:00`);
+  y.setDate(y.getDate() - 1);
+  const yesterday = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
+  return date === yesterday ? "Yesterday" : dateLabel(date, "day", false);
+}
+
+/**
+ * The period of the charts on the phone: one row, "Last 30 days", that
+ * opens every unit and range in a sheet - in place of the desktop's
+ * Days/Weeks/Months switch and range select. plugins/_sdk/metric-card.js
+ * has its mirror (periodRow).
+ */
+export function PeriodRow<U extends string>({
+  label,
+  unit,
+  count,
+  units,
+  ranges,
+  word,
+  onChange,
+}: {
+  label: string;
+  unit: U;
+  count: number;
+  units: U[];
+  ranges: Record<U, number[]>;
+  word: Record<U, string>;
+  onChange: (unit: U, count: number) => void;
+}) {
+  const options = units.flatMap((u) =>
+    ranges[u].map((n) => ({ value: `${u}:${n}`, label: `Last ${n} ${word[u]}` })),
+  );
+  return (
+    <ChoiceRow
+      label={label}
+      value={`${unit}:${count}`}
+      options={options}
+      onChange={(v) => {
+        const [u, n] = v.split(":");
+        onChange(u as U, Number(n));
+      }}
+    />
+  );
+}
 
 /** The chart itself is the plugin SDK's (plugins/_sdk/chart.js), so a plugin draws the same one. */
 export { formatValue, metricName, withUnit, parseNumber, pace, goalDate, MIN_PACE_DAYS, MAX_GOAL_DAYS };
@@ -128,6 +179,8 @@ function MetricCard({
   const [text, setText] = useState("");
   const [editing, setEditing] = useState(false);
   const [reload, setReload] = useState(0);
+  // the phone's value sheet (in place of the desktop's entry row)
+  const [sheet, setSheet] = useState(false);
   const value = parseNumber(text);
 
   useEffect(() => {
@@ -156,6 +209,7 @@ function MetricCard({
   }, [def.id, date, vaultVersion, reload]);
 
   const changed = () => {
+    setSheet(false);
     setText("");
     setDate(todayISO());
     setReload((n) => n + 1);
@@ -248,9 +302,74 @@ function MetricCard({
           onPick={(d, v) => {
             setDate(d);
             setText(formatValue(v, def));
+            if (compact) setSheet(true);
           }}
         />
       )}
+      {compact ? (
+        <>
+          {/* the Day's add row: it opens the sheet where the value is typed */}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setSheet(true)}
+              className={`${ADD_FIELD} truncate text-left text-content-muted`}
+            >
+              {existing !== null
+                ? `${dayWord(date)}: ${withUnit(existing, def)}`
+                : `${dayWord(date)}${def.unit ? `, ${def.unit}` : ""}`}
+            </button>
+            <button type="button" onClick={() => setSheet(true)} className={ADD_BUTTON}>
+              {existing !== null ? "Edit" : "Add"}
+            </button>
+          </div>
+          {sheet && (
+            <Sheet title={metricName(def)} onClose={() => setSheet(false)}>
+              <form
+                className="flex items-center gap-2 px-4 pb-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  save();
+                }}
+              >
+                <input
+                  autoFocus
+                  type="text"
+                  inputMode="decimal"
+                  aria-label={`${metricName(def)} value`}
+                  placeholder={existing !== null ? formatValue(existing, def) : def.unit || "value"}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  className="min-w-0 flex-1 rounded-lg border border-line bg-surface-alt px-3 py-2"
+                />
+                <button
+                  type="submit"
+                  disabled={value === null}
+                  className="rounded-lg bg-accent-fill px-4 py-2 font-medium text-white disabled:opacity-50"
+                >
+                  {existing !== null ? "Replace" : "Add"}
+                </button>
+              </form>
+              <DateRow
+                label="Day"
+                value={date}
+                display={dayWord(date)}
+                max={todayISO()}
+                onChange={setDate}
+              />
+              {existing !== null && (
+                <ActionRow
+                  label="Delete this day's value"
+                  hint={withUnit(existing, def)}
+                  danger
+                  trailing={null}
+                  onClick={remove}
+                />
+              )}
+            </Sheet>
+          )}
+        </>
+      ) : (
       <form
         className="flex items-center gap-2"
         onSubmit={(e) => {
@@ -291,6 +410,7 @@ function MetricCard({
           <Icon name="trash" className="h-4 w-4" />
         </button>
       </form>
+      )}
     </div>
   );
 }
@@ -606,7 +726,7 @@ export default function Metrics({
     <section className="flex flex-col gap-3" aria-label="Metrics">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold">Metrics</h2>
-        {overview.metrics.length > 0 && (
+        {overview.metrics.length > 0 && !compact && (
           <>
             <div className="flex rounded-md border border-line" role="group" aria-label="Metric period">
               {(["day", "week", "month"] as MetricUnit[]).map((u) => (
@@ -644,6 +764,23 @@ export default function Metrics({
           </button>
         )}
       </div>
+      {compact && overview.metrics.length > 0 && (
+        // edge to edge, past the column's p-4, as the settings rows
+        <div className="-mx-4">
+          <PeriodRow
+            label="Period"
+            unit={unit}
+            count={count}
+            units={["day", "week", "month"]}
+            ranges={RANGES}
+            word={UNIT_WORD}
+            onChange={(u, n) => {
+              setUnit(u);
+              setCount(n);
+            }}
+          />
+        </div>
+      )}
       {overview.errors.length > 0 && (
         <div className="rounded-md border border-danger/50 px-3 py-2 text-xs" role="alert">
           {overview.errors.map((e, i) => (

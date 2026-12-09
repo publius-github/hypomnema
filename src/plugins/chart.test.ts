@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { goalDate, mountChart, pace, periodStarts, seriesOf, type ChartDef } from "../../plugins/_sdk/chart.js";
-import { mountMetricCard } from "../../plugins/_sdk/metric-card.js";
+import { mountMetricCard, periodRow } from "../../plugins/_sdk/metric-card.js";
+import kitSource from "../../plugins/_sdk/kit.js?raw";
 
 describe("plugin chart: the metric chart for plugins", () => {
   it("starts periods the way the backend does: weeks on Monday, months on the 1st", () => {
@@ -148,5 +149,44 @@ describe("plugin metric card: the Tracker's card for a plugin", () => {
     expect(api.defs.weight.goal).toBe(75);
     expect(changes).toContain("def");
     expect(host.textContent).toContain("goal 75.0 kg");
+  });
+
+  it("takes a value on the phone through the Day's add row and a sheet, and deletes it there", async () => {
+    document.documentElement.dataset.compact = "";
+    new Function(kitSource)();
+    try {
+      const host = document.createElement("div");
+      document.body.append(host);
+      const api = fakeApi();
+      mountMetricCard(host, { api, id: "weight", unit: "day", count: 30 });
+      await tick();
+      await tick();
+      expect(host.querySelector('input[aria-label="Weight value"]')).toBeNull();
+      (host.querySelector(".hk-add-button") as HTMLButtonElement).click();
+      const input = document.querySelector(".hk-sheet .hk-input") as HTMLInputElement;
+      input.value = "78,5";
+      input.dispatchEvent(new Event("input"));
+      input.form!.requestSubmit();
+      await tick();
+      await tick();
+      expect(api.calls.filter((c) => c[0] === "set")).toHaveLength(1);
+      // today has a value now: the row says so, and the sheet offers to delete it
+      expect(host.querySelector(".hk-add-field")?.textContent).toBe("Today: 78.5 kg");
+      (host.querySelector(".hk-add-button") as HTMLButtonElement).click();
+      const del = [...document.querySelectorAll<HTMLButtonElement>(".hk-sheet .hk-row")].find((b) => b.textContent?.includes("Delete this day's value"))!;
+      del.click();
+      await tick();
+      await tick();
+      expect(api.calls.filter((c) => c[0] === "delete")).toHaveLength(1);
+
+      const picked = vi.fn();
+      const row = periodRow({ unit: "day", count: 30, onChange: picked });
+      expect(row.textContent).toContain("Last 30 days");
+      row.click();
+      [...document.querySelectorAll<HTMLButtonElement>(".hk-sheet [role=radio]")].find((b) => b.textContent === "Last 26 weeks")!.click();
+      expect(picked).toHaveBeenCalledWith("week", 26);
+    } finally {
+      delete document.documentElement.dataset.compact;
+    }
   });
 });

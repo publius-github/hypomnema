@@ -6,7 +6,7 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { splitCategory } from "../lib/tasks";
 import type { HabitTrends, TrendBucket } from "../types";
-import Metrics from "./tracker/Metrics";
+import Metrics, { PeriodRow } from "./tracker/Metrics";
 
 type Unit = "week" | "month";
 
@@ -393,6 +393,8 @@ export function TrackerView({
       <Metrics compact={compact} highlightId={highlightId} onIndex={setMetricRows} />
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-sm font-semibold">Habits</h2>
+        {!compact && (
+        <>
         <div className="flex rounded-md border border-line" role="group" aria-label="Habit period">
           {(["week", "month"] as Unit[]).map((u) => (
             <button
@@ -419,7 +421,26 @@ export function TrackerView({
             </option>
           ))}
         </select>
+        </>
+        )}
       </div>
+      {compact && (
+        // the phone's period row, as Metrics has it: edge to edge past the column's p-4
+        <div className="-mx-4">
+          <PeriodRow
+            label="Period"
+            unit={unit}
+            count={count}
+            units={["week", "month"] as Unit[]}
+            ranges={RANGES}
+            word={{ week: "weeks", month: "months" }}
+            onChange={(u, n) => {
+              setUnit(u);
+              setCount(n);
+            }}
+          />
+        </div>
+      )}
 
       {trends && trends.rules.length === 0 && (
         <p className="text-sm text-content-muted">

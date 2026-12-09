@@ -251,3 +251,7 @@ button.hk-add-field { color: var(--hy-content-muted, #888); cursor: pointer; ove
 .hk-textarea:focus { border-color: var(--hy-accent, #6aa); }
 /* = the vault path in Settings > Vault: px-4 py-3 text-sm */
 .hk-block { padding: 0.75rem 1rem; font-size: 0.875rem; line-height: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
+/* = DateRow: relative, the date field over the whole row */
+.hk-date-row { position: relative; cursor: pointer; }
+/* the add row inside a card (the metric card's value row, = Metrics.tsx flex gap-2): no rule, no padding */
+.hk-add-bar.hk-add-inline { position: static; border-top: none; padding: 0; background: none; }
