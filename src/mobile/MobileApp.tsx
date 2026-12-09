@@ -87,6 +87,9 @@ const TAB_ICONS: Record<MobileTab, ReactElement> = {
  */
 export default function MobileApp() {
   const [tab, setTab] = useState<MobileTab>("day");
+  // pressing More while already on it goes back to its menu, from any
+  // depth (a plugin, Tracker...): the menu remounts at its root
+  const [moreRoot, setMoreRoot] = useState(0);
   const [editing, setEditing] = useState<number | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const error = useAppStore((s) => s.error);
@@ -251,14 +254,17 @@ export default function MobileApp() {
           {tab === "lists" && <MobileLists />}
           {tab === "journal" && <MobileJournal />}
           {tab === "notes" && <MobileNotes />}
-          {tab === "more" && <MobileMore />}
+          {tab === "more" && <MobileMore key={moreRoot} />}
         </main>
         <nav aria-label="Tabs" className="flex shrink-0 border-t border-line bg-surface-alt">
           {TABS.map((entry) => (
             <button
               key={entry.id}
               aria-current={tab === entry.id ? "page" : undefined}
-              onClick={() => setTab(entry.id)}
+              onClick={() => {
+                if (entry.id === "more" && tab === "more") setMoreRoot((n) => n + 1);
+                setTab(entry.id);
+              }}
               // 8px over the icon and under the label, the same as the
               // fields above; the gesture bar under it is the safe-area
               // padding's job, not the buttons'
