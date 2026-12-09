@@ -175,7 +175,9 @@ html[data-compact] .tab { padding: 0.5rem 0.75rem; }
    A mirror of src/mobile/settings/rows.tsx and SwitchKnob in src/mobile/controls.tsx; each
    rule names the classes it copies. Change one, change the other. */
 /* rows run edge to edge on the phone, past the page's padding, as the app's settings do */
-html[data-compact] .page .hk-bleed { margin-left: -0.5rem; margin-right: -0.5rem; padding-bottom: 0.5rem; } /* past the page's 8px gutter */
+/* only the sides: a bottom pad here grew the Day header's lower half and doubled the gap
+   under the Library's add row, which carries its own */
+html[data-compact] .page .hk-bleed { margin-left: -0.5rem; margin-right: -0.5rem; }
 /* = Section: pb-2; the caption px-4 pb-1 pt-5 text-xs font-medium uppercase tracking-wide text-accent;
      the rows divide-y divide-line/60 border-y border-line/60; the footer px-4 pt-2 text-xs text-content-muted */
 .hk-section { padding-bottom: 0.5rem; }
