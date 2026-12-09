@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.29 - 2026-12-09
+
+- Reminders: the *Weekly focus* tab has a rotation setting. A phrase can last N weeks or N months counted from a date, or the focus can follow the week of the month: the 1st week of every month shows the 1st phrase, the 2nd week the 2nd, and so on. The phone has the same setting. In `weekly-focus.yml`: `every: 2w` / `3m`, `from: YYYY-MM-DD`, `rotation: week_of_month`. The default (one phrase per week, in order) is unchanged.
+- The schedule builder is now one component everywhere: the phone's recurring rules got the full Simple builder (weekly, monthly on a date, monthly on a weekday, only every N weeks or months) instead of a bare cron field, and the focus rotation uses the same every-N control.
+
 ## 0.154.28 - 2026-12-09
 
 - Calories: a dish in the diary shows the weight of its ingredients together in the weight column, like a single food does; pressing it opens the ingredients.
