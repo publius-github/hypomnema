@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.39 - 2026-12-09
+
+- Charts on the phone, in Tracker and in Calories, look as they did before: the Days / Weeks / Months switch with the range beside it, and the row to enter a metric's value right in the card. Their buttons and fields are now large enough to hit with a thumb.
+
 ## 0.154.38 - 2026-12-09
 
 - Focus phrases can be moved up and down (↑ ↓ on each row, on the desktop and the phone). The rotations follow the list's order, so when each phrase lasts a few weeks from a set day, you choose which one comes first without deleting and re-adding them.
