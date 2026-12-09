@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.33 - 2026-12-09
+
+- Plugins on the phone are laid out like the app's own phone screens: the same padding, the slightly heavier text and the same chart height as Tracker, so the charts in Calories and Tracker now look alike.
+- Calories on the phone: *Log food* no longer runs off the diary card, long dish names wrap under the grams and kcal instead of being cut to a few letters, and the "−250" water button looks like a button.
+
 ## 0.154.32 - 2026-12-09
 
 - Phone: pressing *More* in the tab bar while you are somewhere inside it (a plugin, Tracker, Settings) takes you back to the More menu.
