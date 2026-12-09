@@ -114,14 +114,94 @@ impl PluginInfo {
     }
 }
 
-/// Where the plugin folders are: the repository's `plugins/` in a dev
-/// build, the bundled resource folder otherwise.
-fn plugins_root(app: &AppHandle) -> Option<PathBuf> {
-    let dev = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("plugins");
-    if cfg!(debug_assertions) && dev.is_dir() {
-        return Some(dev);
+/// The plugin files a mobile build carries in its binary (see build.rs);
+/// empty on desktop.
+mod bundled {
+    include!(concat!(env!("OUT_DIR"), "/bundled_plugins.rs"));
+}
+
+/// Where the plugin files come from: a folder on disk (the repository's
+/// `plugins/` in a dev build, the bundled resource folder in an installed
+/// desktop app), or the copy a mobile build carries in its binary -
+/// Android keeps an app's resources inside the APK, out of reach of plain
+/// file access.
+enum Source {
+    Dir(PathBuf),
+    Embedded(&'static [(&'static str, &'static [u8])]),
+}
+
+impl Source {
+    fn of(app: &AppHandle) -> Option<Source> {
+        if !bundled::FILES.is_empty() {
+            return Some(Source::Embedded(bundled::FILES));
+        }
+        let dev = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("plugins");
+        if cfg!(debug_assertions) && dev.is_dir() {
+            return Some(Source::Dir(dev));
+        }
+        app.path()
+            .resource_dir()
+            .ok()
+            .map(|d| Source::Dir(d.join("plugins")))
     }
-    app.path().resource_dir().ok().map(|d| d.join("plugins"))
+
+    /// The bytes of a file by its path under the plugins root
+    /// (`calories/index.html`); only plain relative paths, and on disk
+    /// only files that really are inside the root, symlinks included.
+    fn read(&self, path: &str) -> Option<Vec<u8>> {
+        let rel = plain_relative(path)?;
+        match self {
+            Source::Embedded(files) => {
+                let key = rel
+                    .components()
+                    .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                    .collect::<Vec<_>>()
+                    .join("/");
+                files.iter().find(|(p, _)| *p == key).map(|(_, b)| b.to_vec())
+            }
+            Source::Dir(root) => {
+                let file = root.join(rel);
+                let inside = match (file.canonicalize(), root.canonicalize()) {
+                    (Ok(f), Ok(r)) => f.starts_with(r),
+                    _ => false,
+                };
+                if inside { std::fs::read(&file).ok() } else { None }
+            }
+        }
+    }
+
+    /// The top-level folder names: the plugins, plus the build's own
+    /// folders (`_sdk`), which `scan` skips.
+    fn folders(&self) -> Vec<String> {
+        let mut out: Vec<String> = match self {
+            Source::Embedded(files) => files
+                .iter()
+                .filter_map(|(p, _)| p.split_once('/').map(|(top, _)| top.to_string()))
+                .collect(),
+            Source::Dir(root) => std::fs::read_dir(root)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|e| e.path().is_dir())
+                .map(|e| e.file_name().to_string_lossy().into_owned())
+                .collect(),
+        };
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    fn scan(&self) -> Vec<PluginInfo> {
+        // folders starting with `_` or `.` are the build's own, not plugins
+        let mut found: Vec<PluginInfo> = self
+            .folders()
+            .into_iter()
+            .filter(|name| !name.starts_with(['_', '.']))
+            .map(|name| read_plugin(self, &name))
+            .collect();
+        found.sort_by(|a, b| a.id.cmp(&b.id));
+        found
+    }
 }
 
 /// A relative path made of plain names only: no `..`, no root, no drive
@@ -142,13 +222,16 @@ fn plain_relative(path: &str) -> Option<PathBuf> {
 }
 
 /// Reads one plugin folder's manifest and checks it.
-fn read_plugin(dir: &Path, id: &str) -> PluginInfo {
+fn read_plugin(source: &Source, id: &str) -> PluginInfo {
     if !is_valid_id(id) {
         return PluginInfo::broken(id, "the folder name is not a valid id (a-z, 0-9, -)");
     }
-    let raw = match std::fs::read_to_string(dir.join("manifest.json")) {
-        Ok(raw) => raw,
-        Err(_) => return PluginInfo::broken(id, "manifest.json is missing"),
+    let raw = match source
+        .read(&format!("{id}/manifest.json"))
+        .and_then(|b| String::from_utf8(b).ok())
+    {
+        Some(raw) => raw,
+        None => return PluginInfo::broken(id, "manifest.json is missing"),
     };
     let m: Manifest = match serde_json::from_str(&raw) {
         Ok(m) => m,
@@ -168,7 +251,7 @@ fn read_plugin(dir: &Path, id: &str) -> PluginInfo {
     } else if let Some(p) = m.permissions.iter().find(|p| !PERMISSIONS.contains(&p.as_str())) {
         Some(format!("unknown permission \"{p}\""))
     } else if !m.entry.ends_with(".html")
-        || !plain_relative(&m.entry).is_some_and(|rel| dir.join(rel).is_file())
+        || source.read(&format!("{id}/{}", m.entry)).is_none()
     {
         Some(format!("the entry page \"{}\" is not there", m.entry))
     } else {
@@ -186,26 +269,14 @@ fn read_plugin(dir: &Path, id: &str) -> PluginInfo {
     }
 }
 
-/// Every plugin folder under `root`, by id. Folders starting with `_` or
-/// `.` are the build's own (`_sdk`), not plugins.
+/// Every plugin folder under `root`, by id.
 pub fn scan(root: &Path) -> Vec<PluginInfo> {
-    let mut found: Vec<PluginInfo> = std::fs::read_dir(root)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|e| e.path().is_dir())
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().into_owned();
-            (!name.starts_with(['_', '.'])).then(|| read_plugin(&e.path(), &name))
-        })
-        .collect();
-    found.sort_by(|a, b| a.id.cmp(&b.id));
-    found
+    Source::Dir(root.to_path_buf()).scan()
 }
 
 #[tauri::command]
 pub(crate) async fn plugin_list(app: AppHandle) -> Result<Vec<PluginInfo>> {
-    Ok(plugins_root(&app).map(|root| scan(&root)).unwrap_or_default())
+    Ok(Source::of(&app).map(|s| s.scan()).unwrap_or_default())
 }
 
 fn mime_of(path: &Path) -> &'static str {
@@ -233,27 +304,13 @@ fn reply(status: StatusCode, mime: &str, body: Vec<u8>) -> Response<Vec<u8>> {
         .unwrap_or_else(|_| Response::new(Vec::new()))
 }
 
-/// The `hyplugin://<id>/<file>` handler: files inside the plugin folders
-/// only, symlinks included.
+/// The `hyplugin://<id>/<file>` handler: files of the plugin folders only.
 pub fn serve(app: &AppHandle, request: Request<Vec<u8>>) -> Response<Vec<u8>> {
     let not_found = || reply(StatusCode::NOT_FOUND, "text/plain", b"not found".to_vec());
-    let Some(root) = plugins_root(app) else {
-        return not_found();
-    };
-    let Some(rel) = plain_relative(request.uri().path().trim_start_matches('/')) else {
-        return not_found();
-    };
-    let file = root.join(rel);
-    let inside = match (file.canonicalize(), root.canonicalize()) {
-        (Ok(f), Ok(r)) => f.starts_with(r),
-        _ => false,
-    };
-    if !inside {
-        return not_found();
-    }
-    match std::fs::read(&file) {
-        Ok(bytes) => reply(StatusCode::OK, mime_of(&file), bytes),
-        Err(_) => not_found(),
+    let path = request.uri().path().trim_start_matches('/').to_string();
+    match Source::of(app).and_then(|s| s.read(&path)) {
+        Some(bytes) => reply(StatusCode::OK, mime_of(Path::new(&path)), bytes),
+        None => not_found(),
     }
 }
 
@@ -289,8 +346,8 @@ fn storage_dir(app: &AppHandle, state: &State<'_, AppState>, id: &str) -> Result
     if !enabled {
         return Err(invalid("the plugin is not switched on"));
     }
-    let root = plugins_root(app).ok_or_else(|| invalid("no plugins in this build"))?;
-    let info = read_plugin(&root.join(id), id);
+    let source = Source::of(app).ok_or_else(|| invalid("no plugins in this build"))?;
+    let info = read_plugin(&source, id);
     if info.error.is_some() || !info.permissions.iter().any(|p| p == "storage") {
         return Err(invalid("the plugin has no storage permission"));
     }
@@ -409,15 +466,37 @@ mod tests {
         dir
     }
 
+    /// A plugins root holding one `calories` folder with this manifest.
     fn plugin_dir(name: &str, manifest: &str) -> PathBuf {
-        let dir = scratch(name);
+        let root = scratch(name);
+        let dir = root.join("calories");
+        std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("manifest.json"), manifest).unwrap();
         std::fs::write(dir.join("index.html"), "<html></html>").unwrap();
-        dir
+        root
     }
 
     const GOOD: &str = r#"{"id":"calories","name":"Calories","apiVersion":1,
         "permissions":["storage"],"icon":"chart"}"#;
+
+    #[test]
+    fn plugins_carried_in_the_binary_list_and_serve_like_a_folder() {
+        static FILES: &[(&str, &[u8])] = &[
+            ("_sdk/sdk.js", b"sdk"),
+            ("calories/index.html", b"<html></html>"),
+            ("calories/manifest.json", br#"{"id":"calories","name":"Calories","apiVersion":1,"permissions":["storage"]}"#),
+            ("calories/data/seed.js", b"seed"),
+        ];
+        let source = Source::Embedded(FILES);
+        let found = source.scan();
+        assert_eq!(found.len(), 1, "the _sdk folder is not a plugin");
+        assert_eq!(found[0].id, "calories");
+        assert_eq!(found[0].error, None);
+        assert_eq!(source.read("calories/data/seed.js").as_deref(), Some(&b"seed"[..]));
+        assert_eq!(source.read("_sdk/sdk.js").as_deref(), Some(&b"sdk"[..]));
+        assert_eq!(source.read("calories/../_sdk/sdk.js"), None);
+        assert_eq!(source.read("calories/missing.js"), None);
+    }
 
     #[test]
     fn plain_relative_takes_plain_names_only() {
@@ -440,7 +519,7 @@ mod tests {
     #[test]
     fn a_good_manifest_reads_with_its_defaults() {
         let dir = plugin_dir("good", GOOD);
-        let info = read_plugin(&dir, "calories");
+        let info = read_plugin(&Source::Dir(dir.clone()), "calories");
         assert_eq!(info.error, None);
         assert_eq!(info.name, "Calories");
         assert_eq!(info.icon, "chart");
@@ -462,7 +541,7 @@ mod tests {
         ];
         for (i, (manifest, reason)) in cases.into_iter().enumerate() {
             let dir = plugin_dir(&format!("bad-{i}"), manifest);
-            let info = read_plugin(&dir, "calories");
+            let info = read_plugin(&Source::Dir(dir.clone()), "calories");
             let error = info.error.unwrap_or_default();
             assert!(error.contains(reason), "{manifest}: {error}");
         }

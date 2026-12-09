@@ -24,7 +24,8 @@ export default function PluginsTab() {
   return (
     <>
       <span className="text-xs text-content-muted">
-        Plugins add a page to the left bar. Each runs in a sandbox: it sees
+        Plugins add a page: to the left bar on the desktop, to More on the
+        phone. Each runs in a sandbox: it sees
         nothing of the app but what it asks for in its manifest, and keeps
         its data in its own folder of the vault (
         <code>.hypomnema/plugins-data/</code>), which syncs with the rest.

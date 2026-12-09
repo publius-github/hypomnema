@@ -16,9 +16,10 @@ export function pluginIdOf(section: string): string {
 }
 
 /** Where a plugin's file is served from (`hyplugin://`, plugins.rs).
- *  WebView2 serves a custom scheme as http://<scheme>.localhost. */
+ *  WebView2 and Android's WebView serve a custom scheme as
+ *  http://<scheme>.localhost. */
 export function pluginUrl(id: string, file: string): string {
-  const base = /Windows/i.test(navigator.userAgent)
+  const base = /Windows|Android/i.test(navigator.userAgent)
     ? "http://hyplugin.localhost"
     : "hyplugin://localhost";
   return `${base}/${id}/${file}`;

@@ -7,8 +7,19 @@ import MobileReview from "./MobileReview";
 import { TrackerView } from "../sections/Tracker";
 import MobileSettings from "./MobileSettings";
 import { BAR, ROW } from "./controls";
+import { useAppStore } from "../store";
+import { PluginPage } from "../plugins/PluginPanel";
+import PluginsTab from "../sections/settings/PluginsTab";
 
-type Screen = "upcoming" | "reminders" | "calendar" | "review" | "tracker" | "settings";
+type Screen =
+  | "upcoming"
+  | "reminders"
+  | "calendar"
+  | "review"
+  | "tracker"
+  | "plugins"
+  | `plugin:${string}`
+  | "settings";
 
 const SCREENS: { id: Screen; label: string; hint: string }[] = [
   {
@@ -24,6 +35,7 @@ const SCREENS: { id: Screen; label: string; hint: string }[] = [
   { id: "calendar", label: "Calendar", hint: "The month, to look at" },
   { id: "review", label: "Review", hint: "How the week went" },
   { id: "tracker", label: "Tracker", hint: "Completion trends by week or month" },
+  { id: "plugins", label: "Plugins", hint: "Switch the bundled plugins on or off here" },
   { id: "settings", label: "Settings", hint: "Sync, tasks, notifications, data" },
 ];
 
@@ -41,6 +53,17 @@ export default function MobileMore() {
   // the header's right end, where a screen may put its own action
   const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null);
   useBackStep(screen !== null, () => setScreen(null));
+  // each plugin switched on here gets its own entry, above Settings
+  const plugins = useAppStore((s) => s.plugins);
+  const enabled = useAppStore((s) => s.config?.plugins_enabled);
+  const pluginEntries = plugins
+    .filter((p) => !p.error && enabled?.includes(p.id))
+    .map((p) => ({
+      id: `plugin:${p.id}` as Screen,
+      label: p.name,
+      hint: p.description || "Plugin",
+    }));
+  const entries = [...SCREENS.slice(0, -1), ...pluginEntries, SCREENS[SCREENS.length - 1]];
 
   // Settings draws its own header, so a panel inside it shows one back
   // step rather than two stacked bars
@@ -49,7 +72,7 @@ export default function MobileMore() {
   }
 
   if (screen) {
-    const entry = SCREENS.find((s) => s.id === screen);
+    const entry = entries.find((s) => s.id === screen);
     return (
       <div className="flex h-full flex-col">
         <header className={`flex items-center gap-2 px-2 ${BAR}`}>
@@ -68,6 +91,16 @@ export default function MobileMore() {
           {screen === "calendar" && <MobileCalendar />}
           {screen === "review" && <MobileReview />}
           {screen === "tracker" && <TrackerView compact headerSlot={headerSlot} />}
+          {screen === "plugins" && (
+            <div className="flex flex-col gap-3 px-4 py-4">
+              <PluginsTab />
+            </div>
+          )}
+          {screen.startsWith("plugin:") && (
+            <div className="h-full">
+              <PluginPage id={screen.slice("plugin:".length)} />
+            </div>
+          )}
         </div>
       </div>
     );
@@ -75,7 +108,7 @@ export default function MobileMore() {
 
   return (
     <ul>
-      {SCREENS.map((entry) => (
+      {entries.map((entry) => (
         <li key={entry.id} className="border-b border-line/60">
           <button
             onClick={() => setScreen(entry.id)}

@@ -84,9 +84,10 @@ export default function App() {
       .catch(() => setIsMobile(/Android/i.test(navigator.userAgent)));
   }, [init]);
 
-  // the bundled plugins are read once the vault is open; the phone has none
+  // the bundled plugins are read once the vault is open (the phone carries
+  // them in its binary, plugins.rs)
   useEffect(() => {
-    if (vaultPath && isMobile === false) void loadPlugins();
+    if (vaultPath && isMobile !== null) void loadPlugins();
   }, [vaultPath, isMobile, loadPlugins]);
 
   // The safe-area floors reach CSS through the document root rather than
