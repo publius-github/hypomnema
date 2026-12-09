@@ -650,7 +650,8 @@
     const k = K();
     const box = h("div", { class: "hk-bleed diary-phone" });
     if (!D.entries.length) {
-      box.append(k.section({ title: "Eaten", footer: "Nothing logged for this day yet. Log food below finds foods, recipes and your sets." }, k.actionRow({ label: "Copy from yesterday", onClick: copySheet })));
+      box.append(k.section({ title: "Eaten", footer: "Nothing logged for this day yet. Log food below finds foods, recipes and your sets." }),
+        k.secondary({ label: "Copy from yesterday", icon: CalUI.icon("copy"), onClick: copySheet }));
       return box;
     }
     for (const meal of [...Cal.MEALS.map((m) => m[0]), ""]) {
@@ -662,7 +663,7 @@
           return k.listRow({ title: row.name, sub: one ? null : `${row.items.length} items`, trailing: `${Cal.r1(Cal.sum(row.items, "grams"))} g · ${Math.round(Cal.sum(row.items, "kcal"))} kcal`, onClick: () => editPhone(row) });
         })));
     }
-    box.append(k.section({}, k.actionRow({ label: "Copy from yesterday", onClick: copySheet })));
+    box.append(k.secondary({ label: "Copy from yesterday", icon: CalUI.icon("copy"), onClick: copySheet }));
     return box;
   }
 

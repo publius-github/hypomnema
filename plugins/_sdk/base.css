@@ -163,11 +163,13 @@ html[data-compact] .tab { padding: 0.5rem 0.75rem; }
 /* rows run edge to edge on the phone, past the page's padding, as the app's settings do */
 html[data-compact] .page .hk-bleed { margin-left: -1rem; margin-right: -1rem; padding-bottom: 0.5rem; } /* with the page's p-4, = the panel's pb-6 */
 /* = Section: pb-2; the caption px-4 pb-1 pt-5 text-xs font-medium uppercase tracking-wide text-accent;
-     the rows divide-y divide-line/60; the footer px-4 pt-2 text-xs text-content-muted */
+     the rows divide-y divide-line/60 border-y border-line/60; the footer px-4 pt-2 text-xs text-content-muted */
 .hk-section { padding-bottom: 0.5rem; }
 .hk-section-title { margin: 0; padding: 1.25rem 1rem 0.25rem; font-size: 0.75rem; line-height: 1rem; font-weight: var(--hy-w-medium); text-transform: uppercase; letter-spacing: 0.025em; color: var(--hy-accent, #6aa); }
 /* :not(:first-child) outranks .hk-row's border: none below, which would wipe the hairline */
 .hk-rows > :not(:first-child) { border-top: 1px solid color-mix(in srgb, var(--hy-line, #444) 60%, transparent); }
+/* the first row's top and the last row's bottom too: a lone row is a row, not two loose lines */
+.hk-rows:not(:empty) { border-top: 1px solid color-mix(in srgb, var(--hy-line, #444) 60%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--hy-line, #444) 60%, transparent); }
 .hk-footer { margin: 0; padding: 0.5rem 1rem 0; font-size: 0.75rem; line-height: 1rem; color: var(--hy-content-muted, #888); }
 /* = ROW: flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left, TEXT (15px on a 24px line) */
 .hk-row { display: flex; box-sizing: border-box; min-height: 3rem; width: 100%; align-items: center; gap: 0.75rem; padding: 0.625rem 1rem; text-align: left; font: inherit; font-size: 0.9375rem; line-height: 1.5rem; color: inherit; background: none; border: none; cursor: pointer; }
@@ -209,6 +211,8 @@ div.hk-row { cursor: default; }
 /* a form's main action under its rows, = the phone's Save and Remove passphrase buttons:
    self-start rounded-lg bg-accent-fill px-4 py-2 font-medium, in a px-4 py-4 block */
 .hk-actions { display: flex; padding: 1rem; }
+/* = the phone's plain button (MobileReminders' Add: rounded-lg border border-line px-4 py-2, TEXT) */
+.hk-secondary { display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: none; padding: 0.5rem 1rem; font: inherit; font-size: 0.9375rem; line-height: 1.5rem; color: inherit; cursor: pointer; }
 
 /* Section's caption, beyond the app's: a figure at its right (aside), or the caption as a button */
 .hk-section-split, .hk-section-button { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }

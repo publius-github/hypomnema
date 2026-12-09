@@ -27,7 +27,9 @@ export function Section({
           {title}
         </h3>
       )}
-      <div className="divide-y divide-line/60">{children}</div>
+      {/* a hairline over the first row and under the last as between them, so
+          a lone row reads as a row and not as two loose lines */}
+      <div className="divide-y divide-line/60 border-y border-line/60">{children}</div>
       {footer && (
         <p className="px-4 pt-2 text-xs text-content-muted">{footer}</p>
       )}

@@ -195,6 +195,10 @@
 
   /** A form's main action under its rows (Save), at the start of the line; = the phone's
    *  Save buttons (MobileUpcoming, MobileLock). */
+  /** = the phone's plain bordered button, alone on its line (MobileReminders' Add). */
+  const secondary = ({ label, icon, onClick }) =>
+    h("div", { class: "hk-actions" }, h("button", { type: "button", class: "hk-secondary", onclick: onClick }, icon || null, label));
+
   const primary = ({ label, onClick, disabled }) =>
     h("div", { class: "hk-actions" }, h("button", { type: "button", class: "hk-primary", disabled: !!disabled, text: label, onclick: onClick }));
 
@@ -297,5 +301,5 @@
    *  path in Settings > Vault. */
   const block = (...kids) => h("div", { class: "hk-block" }, ...kids);
 
-  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, dayHeader, screen, addBar, field, textarea, block, dayLabel };
+  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, secondary, dayHeader, screen, addBar, field, textarea, block, dayLabel };
 })();
