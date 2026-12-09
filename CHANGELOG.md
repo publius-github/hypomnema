@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.35 - 2026-12-09
+
+- Calories settings on the phone match the app's own: thin lines between the rows, the Save button placed as in the app's other screens, and a long press no longer selects text.
+
 ## 0.154.34 - 2026-12-09
 
 - Calories on the phone: Settings looks and works like the app's own phone settings - one row per setting with its value on the right, a tap opens the usual values in a sheet from the bottom, and the goal is set on a screen of its own.
