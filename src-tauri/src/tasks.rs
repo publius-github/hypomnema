@@ -1018,8 +1018,8 @@ pub fn task_update(conn: &Connection, id: i64, patch: &TaskPatch) -> Result<Task
 /// ("Documents" over passport, insurance): ticking or unticking it
 /// does the same to every sub-item, and a sub-item's tick makes the
 /// category ticked exactly when all its live sub-items are (a dropped
-/// one does not count). Todo lists keep parent and subtasks
-/// independent. Only plain todo <-> done rows move; a postponed or
+/// one does not count). In a todo list only the parent's tick goes
+/// down: done closes the open subtasks, nothing else moves. Only plain todo <-> done rows move; a postponed or
 /// waiting leftover is left as it is.
 fn checklist_cascade(conn: &Connection, id: i64, status: &str) -> Result<()> {
     if status != "todo" && status != "done" {
@@ -1051,10 +1051,20 @@ fn checklist_cascade(conn: &Connection, id: i64, status: &str) -> Result<()> {
             .is_some(),
         None => false,
     };
+    let now = Utc::now().to_rfc3339();
     if !checklist {
+        // a todo list: closing the task closes its still-open subtasks
+        // (nothing is left to do under a finished task); unticking it,
+        // or ticking a subtask, moves nothing
+        if parent.is_none() && list.is_some() && status == "done" {
+            conn.execute(
+                "UPDATE tasks SET status = 'done', completed_at = ?1
+                 WHERE parent_task_id = ?2 AND archived_at IS NULL AND status = 'todo'",
+                (&now, id),
+            )?;
+        }
         return Ok(());
     }
-    let now = Utc::now().to_rfc3339();
     let stamp = |s: &str| (s == "done").then(|| now.clone());
     match parent {
         None => {

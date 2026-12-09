@@ -120,19 +120,21 @@ export function loadHideChecked(): number[] {
 }
 
 /** Inside a checklist a parent is the category of its sub-items and the
- *  core ticks one from the other (`checklist_cascade`): a status change
- *  there touches rows besides the one patched. */
+ *  core ticks one from the other (`checklist_cascade`); in a todo list a
+ *  parent that closes closes its open subtasks. A status change there
+ *  touches rows besides the one patched. */
 function cascades(state: AppState, task: Task): boolean {
   const parent =
     task.parent_task_id === null
       ? null
       : state.tasks.find((t) => t.id === task.parent_task_id);
   const listId = parent ? parent.list_id : task.list_id;
-  if (state.lists.find((l) => l.id === listId)?.kind !== "checklist")
-    return false;
-  return (
-    parent !== null || state.tasks.some((t) => t.parent_task_id === task.id)
-  );
+  const kind = state.lists.find((l) => l.id === listId)?.kind;
+  if (kind === undefined) return false;
+  const hasSubtasks = state.tasks.some((t) => t.parent_task_id === task.id);
+  // a todo list: only a parent closing takes its open subtasks along
+  if (kind !== "checklist") return parent === null && hasSubtasks;
+  return parent !== null || hasSubtasks;
 }
 
 /** The pending move of every held task under `done_move_every_minutes`. */

@@ -833,14 +833,27 @@ fn a_checklist_category_follows_its_sub_items_and_leads_them() {
 }
 
 #[test]
-fn a_todo_lists_parent_and_subtasks_stay_independent() {
+fn in_a_todo_list_only_the_parent_closing_takes_its_open_subtasks_along() {
     let conn = conn();
     let list = list_create(&conn, "Inbox", None, false).unwrap();
     let parent = in_list(&conn, list.id, "move house");
     let step = child(&conn, parent, "boxes");
+    // a subtask's tick does not close the parent
     set_status(&conn, step, "done");
     assert_eq!(task_get(&conn, parent).unwrap().status, "todo");
+    set_status(&conn, step, "todo");
+
+    let waiting = child(&conn, parent, "call movers");
+    let postponed = child(&conn, parent, "later");
+    set_status(&conn, waiting, "waiting");
+    set_status(&conn, postponed, "postponed");
     set_status(&conn, parent, "done");
+    assert_eq!(task_get(&conn, step).unwrap().status, "done");
+    assert!(task_get(&conn, step).unwrap().completed_at.is_some());
+    // only open ones follow
+    assert_eq!(task_get(&conn, waiting).unwrap().status, "waiting");
+    assert_eq!(task_get(&conn, postponed).unwrap().status, "postponed");
+    // reopening the parent leaves the subtasks as they are
     set_status(&conn, parent, "todo");
     assert_eq!(task_get(&conn, step).unwrap().status, "done");
 }
