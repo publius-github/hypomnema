@@ -2,6 +2,12 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.42 - 2026-12-09
+
+- On the phone every button and text field is now the same height, the one Notes' *+ Note* already had: the Day's add row, the editors, Settings, Reminders, Upcoming, sign-in, the chart switches in Tracker, and everything in Calories, water buttons included. No more giant buttons next to small ones.
+- Charts no longer write over themselves: the goal, maintenance and what each colour means are listed in a small legend under the chart.
+- A metric's ⋯ button stays in the top right corner of its card even when the figures wrap, and in Calories it looks the same as in Tracker.
+
 ## 0.154.41 - 2026-12-09
 
 - Reminders: the focus rotation always asks which day to start from, even when each phrase lasts one week. Pick any day and the first phrase starts on that week's Monday (or on the 1st, for months), then the next ones follow in turn.
