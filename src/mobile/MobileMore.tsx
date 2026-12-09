@@ -6,7 +6,8 @@ import MobileCalendar from "./MobileCalendar";
 import MobileReview from "./MobileReview";
 import { TrackerView } from "../sections/Tracker";
 import MobileSettings from "./MobileSettings";
-import { BAR, ROW } from "./controls";
+import { BAR } from "./controls";
+import { ActionRow, Section } from "./settings/rows";
 import { useAppStore } from "../store";
 import { PluginPage } from "../plugins/PluginPanel";
 import type { PluginNav } from "../plugins/bridge";
@@ -36,7 +37,7 @@ const SCREENS: { id: Screen; label: string; hint: string }[] = [
   { id: "calendar", label: "Calendar", hint: "The month, to look at" },
   { id: "review", label: "Review", hint: "How the week went" },
   { id: "tracker", label: "Tracker", hint: "Completion trends by week or month" },
-  { id: "plugins", label: "Plugins", hint: "Switch the bundled plugins on or off here" },
+  { id: "plugins", label: "Plugins", hint: "Switch the bundled plugins on or off" },
   { id: "settings", label: "Settings", hint: "Sync, tasks, notifications, data" },
 ];
 
@@ -114,27 +115,38 @@ export default function MobileMore() {
     );
   }
 
+  // three groups: the app's own screens; the plugins switched on, under their own caption
+  // with the way to switch them at the end (one tap away, but marked as add-ons); Settings
+  const builtIn = SCREENS.filter((s) => s.id !== "plugins" && s.id !== "settings");
+  const managePlugins = SCREENS.find((s) => s.id === "plugins")!;
+  const settings = SCREENS.find((s) => s.id === "settings")!;
   return (
-    <ul>
-      {entries.map((entry) => (
-        <li key={entry.id} className="border-b border-line/60">
-          <button
+    <div className="overflow-auto">
+      <Section>
+        {builtIn.map((entry) => (
+          <ActionRow key={entry.id} label={entry.label} hint={entry.hint} onClick={() => setScreen(entry.id)} />
+        ))}
+      </Section>
+      <Section title="Plugins">
+        {pluginEntries.map((entry) => (
+          <ActionRow
+            key={entry.id}
+            label={entry.label}
+            // one line: a plugin's own description can run long
+            hint={<span className="block truncate">{entry.hint}</span>}
             onClick={() => setScreen(entry.id)}
-            className={`flex w-full items-center justify-between gap-3 text-left ${ROW}`}
-          >
-            <span className="min-w-0">
-              <span className="block">{entry.label}</span>
-              <span className="block wrap-break-word text-xs text-content-muted">
-                {entry.hint}
-              </span>
-            </span>
-            <span aria-hidden className="shrink-0 text-content-muted">
-              ›
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
+          />
+        ))}
+        <ActionRow
+          label={pluginEntries.length ? "Manage plugins" : managePlugins.label}
+          hint={managePlugins.hint}
+          onClick={() => setScreen("plugins")}
+        />
+      </Section>
+      <Section>
+        <ActionRow label={settings.label} hint={settings.hint} onClick={() => setScreen("settings")} />
+      </Section>
+    </div>
   );
 }
 
