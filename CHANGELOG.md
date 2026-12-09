@@ -2,6 +2,13 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.36 - 2026-12-09
+
+- Calories on the phone is rebuilt from the app's own phone screens. The bar at the top switches between Dashboard, Library, Charts and Settings, like Lists and Checklists.
+- Dashboard on the phone: the day header from the Day screen, the diary as a plain list under each meal, a tap on a row opens it full screen (delete is in there), and *Log food* sits at the bottom like the Day's add row, opening the search full screen. Weight, copying from yesterday and saving a meal as a set open in sheets.
+- Library on the phone: search at the top, sets, dishes and foods as plain rows, and each opens full screen with its values as rows; leaving with unsaved changes asks first.
+- Charts on the phone, in Tracker and in Calories: the period is one row that opens every range, and a value is entered through an add row that opens a sheet with the value, the day and Delete. Tapping a point on the chart opens that day.
+
 ## 0.154.35 - 2026-12-09
 
 - Calories settings on the phone match the app's own: thin lines between the rows, the Save button placed as in the app's other screens, and a long press no longer selects text.
