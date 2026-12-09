@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.40 - 2026-12-09
+
+- On the phone, every group of rows now has a line above the first row and below the last, not only between rows, so a group with a single row no longer looks like two stray lines. This applies to Settings and to Calories alike.
+- Calories on the phone: *Copy from yesterday* is now a proper button.
+
 ## 0.154.39 - 2026-12-09
 
 - Charts on the phone, in Tracker and in Calories, look as they did before: the Days / Weeks / Months switch with the range beside it, and the row to enter a metric's value right in the card. Their buttons and fields are now large enough to hit with a thumb.
