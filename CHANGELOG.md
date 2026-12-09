@@ -2,6 +2,12 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.45 - 2026-12-09
+
+- The Calories plugin is now called Diaita, with a short description. Its data stays where it was.
+- The More tab on the phone is split into groups: the app's own screens first, then the plugins you have switched on under a "Plugins" heading (each description on one line, "Manage plugins" at the end), then Settings.
+- Plugin pages on the phone: the day header no longer has extra space under "Today", and the Library's add row sits at the same distance from the bottom as the Dashboard's.
+
 ## 0.154.44 - 2026-12-09
 
 - Charts are quieter. The header shows the current value with its trend beside it; tap a point on the chart and its date and value take that place, tap it again to go back. Under the chart there are only the keys (goal, reference lines, colours). The plugin's own figures, such as days logged and the daily average, sit below their own dividing line. A metric's description is shown in its edit form instead of on the card.
