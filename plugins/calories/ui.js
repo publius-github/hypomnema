@@ -154,7 +154,10 @@
   U.describe = (x) => {
     if (x.kind === "food") return `${Math.round(x.food.kcal)} kcal / 100 g`;
     const t = U.totals(x.preset);
-    if (x.kind === "recipe") return `${Math.round((t.kcal / x.preset.cooked) * 100)} kcal / 100 g · type the grams you ate`;
+    if (x.kind === "recipe") {
+      const one = Cal.portionGrams(x.preset.cooked, x.preset.portions);
+      return `${Math.round((t.kcal / x.preset.cooked) * 100)} kcal / 100 g${one ? ` · 1 portion ≈ ${one} g` : ""} · type the grams you ate`;
+    }
     return `${U.contents(x.preset)} · ${Math.round(t.kcal)} kcal · logs at once`;
   };
 

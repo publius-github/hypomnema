@@ -102,44 +102,52 @@
 
   // ---- editors ------------------------------------------------------------------------
   /** A food as the JSON the editor takes: the numbers are for `grams` (100 if left out). */
-  const SAMPLE = `{
-  "name": "Borscht, a bowl",
-  "grams": 350,
-  "kcal": 210,
-  "protein": 9,
-  "fat": 8,
-  "carbs": 26,
-  "fiber": 4,
-  "sugar": 8,
-  "salt": 2.1
+  const SAMPLE = `// EXAMPLE - the values are made up: replace every one with your own (these // notes may stay)
+{
+  "name": "Borscht, a bowl", // required
+  "grams": 350,              // optional: the weight the numbers are for, 100 if left out
+  "kcal": 210,               // required
+  "protein": 9,              // required
+  "fat": 8,                  // required
+  "carbs": 26,               // required
+  "fiber": 4,                // optional
+  "sugar": 8,                // optional
+  "salt": 2.1                // optional
 }`;
-  const FORMAT_HELP = "One object, or a list of them. Needed: name, kcal, protein, fat, carbs. Optional: fiber, sugar, salt, and grams: the weight the numbers are for (100 if left out), so a whole dish goes in as it is, stored per 100 g with that weight as its usual portion.";
+  const FORMAT_HELP = "One object, or a list of them. Needed (marked required in the template): name, kcal, protein, fat, carbs. Optional: fiber, sugar, salt, and grams: the weight the numbers are for (100 if left out), so a whole dish goes in as it is, stored per 100 g with that weight as its usual portion.";
 
   /** A dish as the JSON the dish editor takes: the usual one, ready and given by its totals; or from items. */
-  const DISH_READY = `{
-  "name": "Beef goulash",
-  "meal": "dinner",
-  "tags": ["goulash"],
-  "grams": 400,
-  "kcal": 520,
-  "protein": 38,
-  "fat": 28,
-  "carbs": 30,
-  "fiber": 4,
-  "sugar": 6,
-  "salt": 3
+  const DISH_READY = `// EXAMPLE - the values are made up: replace every one with your own (these // notes may stay)
+{
+  "name": "Beef goulash", // required
+  "grams": 1600,          // optional: the weight of the whole dish the numbers are for, 100 if left out
+  "kcal": 2080,           // required
+  "protein": 152,         // required
+  "fat": 112,             // required
+  "carbs": 120,           // required
+  "portions": 4,          // optional: how many portions it makes; logging then says how many grams one is
+  "meal": "dinner",       // optional: breakfast, lunch, dinner or snack
+  "tags": ["goulash"],    // optional: leave it out for none
+  "fiber": 16,            // optional
+  "sugar": 24,            // optional
+  "salt": 12              // optional
 }`;
-  const DISH_ITEMS = `{
-  "name": "Chicken soup",
-  "meal": "lunch",
-  "tags": ["soup"],
-  "items": [
+  const DISH_ITEMS = `// EXAMPLE - the values are made up: replace every one with your own (these // notes may stay)
+{
+  "name": "Chicken soup", // required
+  "items": [              // required here: the ingredients
+    // a food given in full: name, grams, kcal, protein, fat, carbs are all required (the numbers are for those grams)
     { "name": "Chicken breast", "grams": 500, "kcal": 600, "protein": 115, "fat": 13, "carbs": 0 },
     { "name": "Potato", "grams": 600, "kcal": 462, "protein": 12, "fat": 1, "carbs": 102 },
+    // or one you already have, by its name: food and grams are required
     { "food": "White rice, dry", "grams": 100 }
-  ]
+  ],
+  "cooked": 2500,         // optional: what the finished whole weighs (default: the sum of the items)
+  "portions": 5,          // optional: how many portions it makes
+  "meal": "lunch",        // optional
+  "tags": ["soup"]        // optional: leave it out for none
 }`;
-  const DISH_HELP = "One object. The usual way is a ready dish: name, grams (the weight those numbers are for, 100 if left out) and kcal, protein, fat, carbs (fiber, sugar, salt are optional). You log it by the grams you ate. Or give items: each a food you already have, { food, grams } (by its name), or a new one in full; the dish then weighs the sum of its items, unless cooked says what the finished whole weighs. Optional: meal (breakfast, lunch, dinner, snack) and tags.";
+  const DISH_HELP = "One object. The usual way is a ready dish: name, grams (the weight those numbers are for, 100 if left out) and kcal, protein, fat, carbs (fiber, sugar, salt are optional). You log it by the grams you ate. Or give items: each a food you already have, { food, grams } (by its name), or a new one in full; the dish then weighs the sum of its items, unless cooked says what the finished whole weighs. Optional: portions (how many portions the whole dish makes, so logging can say how many grams one is), meal (breakfast, lunch, dinner, snack) and tags. The templates are examples with made-up values; their // notes mark what is required and what is optional, and may stay in what you paste.";
 
   /** Copies text; where the page may not use the clipboard, through a selected field. */
   async function copyText(text) {
@@ -243,6 +251,7 @@
     const dirty = () => JSON.stringify(p) !== P.snapshot;
     const name = h("input", { class: "input grow", type: "text", value: p.name, placeholder: "Name, e.g. My breakfast", "aria-label": "Name", oninput: (e) => (p.name = e.target.value) });
     const cooked = CalUI.numInput(p.cooked || "", { class: "input w-24", "aria-label": "Weight of the whole finished dish in grams", oninput: (e) => (p.cooked = Cal.typed(e.target.value) || "") });
+    const portionsField = CalUI.numInput(p.portions || "", { class: "input w-24", "aria-label": "How many portions the whole dish makes", oninput: (e) => (p.portions = Cal.typed(e.target.value) || "") });
     const whole = h("input", { type: "checkbox", checked: isDish, onchange: (e) => { p.cooked = e.target.checked ? "" : null; paint(); } });
     const sum = h("div", { class: "summary" });
     const table = h("div", { class: "items" });
@@ -275,7 +284,7 @@
       if (p.items.some((it) => !(it.g > 0))) return CalUI.error(new Error("Every food needs its grams"));
       if (isDish && !(Number(p.cooked) > 0)) return CalUI.error(new Error("Type what the whole finished dish weighs"));
       const tags = p.tags || [];
-      await S.savePreset({ key: p.key, name: p.name.trim(), meal: p.meal || "", cooked: isDish ? Number(p.cooked) : null, items: p.items.map((it) => ({ ...(it.inline ? { inline: it.inline } : { food: it.food }), g: it.g })), ...(tags.length ? { tags } : {}) });
+      await S.savePreset({ key: p.key, name: p.name.trim(), meal: p.meal || "", cooked: isDish ? Number(p.cooked) : null, items: p.items.map((it) => ({ ...(it.inline ? { inline: it.inline } : { food: it.food }), g: it.g })), ...(isDish && Number(p.portions) > 0 ? { portions: Number(p.portions) } : {}), ...(tags.length ? { tags } : {}) });
       // the tags just used go to the front of the suggestions, at most five kept
       if (tags.length) {
         S.settings.recentTags = [...tags, ...(S.settings.recentTags || []).filter((t) => !tags.some((x) => x.toLowerCase() === t.toLowerCase()))].slice(0, 5);
@@ -299,11 +308,8 @@
     const addJson = CalUI.safe(async () => {
       const d = Cal.dishFromJson(box.field.value, (n) => S.foods.find((f) => f.key === n || f.name.toLowerCase() === String(n).trim().toLowerCase()));
       const items = d.items.map((it) => ({ ...(it.inline ? { inline: it.inline } : { food: it.food }), g: it.g }));
-      await S.savePreset({ name: d.name, meal: d.meal, cooked: d.cooked, items, ...(d.tags.length ? { tags: d.tags } : {}) });
-      if (d.tags.length) {
-        S.settings.recentTags = [...d.tags, ...(S.settings.recentTags || []).filter((t) => !d.tags.some((x) => x.toLowerCase() === t.toLowerCase()))].slice(0, 5);
-        S.saveSettings();
-      }
+      // tags that came with the JSON stay on the dish: they do not become the suggestions of the tag field
+      await S.savePreset({ name: d.name, meal: d.meal, cooked: d.cooked, items, ...(d.portions ? { portions: d.portions } : {}), ...(d.tags.length ? { tags: d.tags } : {}) });
       P.editing = null;
       paint();
       CalUI.toast(`Added ${d.name}`);
@@ -313,6 +319,7 @@
       tagField(p),
       h("label", { class: "row check" }, whole, h("span", { text: "A dish: I log the grams I ate of the whole (not a fixed set)" })),
       isDish ? h("div", { class: "row" }, h("span", { class: "muted", text: "The whole dish weighs:" }), cooked, h("span", { class: "muted", text: "g when finished; the calories are counted per 100 g of that" })) : null,
+      isDish ? h("div", { class: "row" }, h("span", { class: "muted", text: "Makes (optional):" }), portionsField, h("span", { class: "muted", text: "portions; logging then says how many grams one is" })) : null,
       h("div", { class: "cat" }, h("span", { text: isDish ? "Ingredients" : "Foods" })), table,
       h("div", { class: "row" }, search.input), search.list);
     const modes = h("div", { class: "seg", role: "group", "aria-label": "How to add" }, [["build", "Build"], ["json", "Paste JSON"]].map(([id, label]) =>
@@ -347,8 +354,8 @@
     function render() {
       const offer = (S.settings.recentTags || []).filter((t) => !has(t));
       box.replaceChildren(
-        ...p.tags.map((t, i) => h("span", { class: "tag tag-edit" }, t, h("button", { class: "tag-x", type: "button", title: `Remove ${t}`, "aria-label": `Remove ${t}`, onclick: () => { p.tags.splice(i, 1); render(); } }, CalUI.icon("close")))),
         input,
+        ...p.tags.map((t, i) => h("span", { class: "tag tag-edit" }, t, h("button", { class: "tag-x", type: "button", title: `Remove ${t}`, "aria-label": `Remove ${t}`, onclick: () => { p.tags.splice(i, 1); render(); } }, CalUI.icon("close")))),
         ...offer.map((t) => h("button", { class: "chip chip-sm", type: "button", title: "Add this tag", onclick: () => add(t) }, `+ ${t}`)));
     }
     render();

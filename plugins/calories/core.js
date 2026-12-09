@@ -198,6 +198,9 @@
   };
 
   // ---- foods, dishes, entries ------------------------------------------------
+  /** Grams of one portion of a dish that makes `portions` of them (`cooked` g in all); null when not given. */
+  Cal.portionGrams = (cooked, portions) => (cooked > 0 && portions > 0 ? Math.round(cooked / portions) : null);
+
   /** A dish portion: the dish's grams scaled by eaten / whole weight (`cooked`); null when not a dish or no grams. */
   Cal.dishFactor = (cooked, eaten) => (!cooked || cooked <= 0 || !(eaten > 0) ? null : eaten / cooked);
 
@@ -222,9 +225,11 @@
   Cal.foodOfRow = (r) => ({ key: r[0], name: r[1], kcal: r[2], p: r[3], f: r[4], c: r[5], fiber: r[6], sugar: r[7], salt: r[8], serving: r[9] });
 
   const jsonNum = (v) => (typeof v === "number" || (typeof v === "string" && v.trim() !== "") ? Number(v) : NaN);
+  /** `// notes` to the end of a line are allowed (the templates carry them); a `//` inside a string is not one. */
+  const withoutComments = (text) => String(text).replace(/"(?:[^"\\\n]|\\.)*"|\/\/[^\n]*/g, (m) => (m[0] === '"' ? m : ""));
   const parseJson = (text) => {
     try {
-      return JSON.parse(text);
+      return JSON.parse(withoutComments(text));
     } catch {
       throw new Error("That is not valid JSON");
     }
@@ -270,7 +275,8 @@
    * either a food of your food base, { food: "name or key", grams }, or a food given in full as
    * foodOfObject takes it (the numbers are for those grams, which are also its weight in the dish); the
    * dish then weighs the sum of its items unless `cooked` gives the weight of the finished whole.
-   * `findFood(text)` looks a food up in the food base. Returns { name, meal, cooked, tags, items:
+   * Optional `portions`: how many portions the whole dish makes, so logging can say how many grams one is.
+   * `findFood(text)` looks a food up in the food base. Returns { name, meal, cooked, tags, portions, items:
    * [{ food: key, g } | { inline: food, g }] }, `cooked` being the weight of the whole dish: a food
    * given in full stays inside the dish (it is not added to the food base), and one that is the same as
    * a food already there points at it. Throws an Error naming what is wrong.
@@ -285,6 +291,11 @@
     if (o.tags !== undefined) {
       if (!Array.isArray(o.tags) || o.tags.some((t) => typeof t !== "string")) throw new Error('"tags" is a list of words');
       tags = o.tags.map((t) => t.trim().replace(/,/g, "").slice(0, 24)).filter(Boolean).filter((t, i, a) => a.findIndex((x) => x.toLowerCase() === t.toLowerCase()) === i);
+    }
+    let portions = null;
+    if (o.portions !== undefined && o.portions !== null && o.portions !== "") {
+      portions = jsonNum(o.portions);
+      if (!(portions > 0)) throw new Error('"portions" is how many portions the whole dish makes, above 0');
     }
     let cooked = null;
     if (o.cooked !== undefined && o.cooked !== null) {
@@ -314,7 +325,7 @@
       const same = findFood(food.name);
       return same && close(same, food) ? { food: same.key, g } : { inline: food, g };
     });
-    return { name: o.name.trim(), meal, cooked: cooked ?? items.reduce((n, it) => n + it.g, 0), tags, items };
+    return { name: o.name.trim(), meal, cooked: cooked ?? items.reduce((n, it) => n + it.g, 0), tags, portions, items };
   };
 
   Cal.sum = (entries, key) => entries.reduce((n, e) => n + Cal.num(e[key]), 0);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import source from "../../plugins/calories/core.js?raw";
+import presetsSource from "../../plugins/calories/presets.js?raw";
 
 // plugins/calories/core.js is a plain browser script: run it the way the page does
 const scope: Record<string, unknown> = {};
@@ -133,6 +134,24 @@ describe("calories core (ported from Diaita)", () => {
     expect(() => Cal.dishFromJson('{"name":"X","items":[{"food":"nothing","grams":1}]}', find)).toThrow(/no food "nothing"/);
     expect(() => Cal.dishFromJson('{"name":"X","meal":"brunch","kcal":1,"protein":1,"fat":1,"carbs":1}', find)).toThrow(/meal/);
     expect(() => Cal.dishFromJson("[]", find)).toThrow(/one JSON object/);
+    // portions: optional, above 0; // notes are allowed, a // inside a string is not one
+    const withPortions = Cal.dishFromJson('// note\n{"name":"A // B", // required\n"portions":4,"kcal":1,"protein":1,"fat":1,"carbs":1}', find);
+    expect(withPortions.name).toBe("A // B");
+    expect(withPortions.portions).toBe(4);
+    expect(Cal.dishFromJson('{"name":"X","kcal":1,"protein":1,"fat":1,"carbs":1}', find).portions).toBeNull();
+    expect(() => Cal.dishFromJson('{"name":"X","portions":0,"kcal":1,"protein":1,"fat":1,"carbs":1}', find)).toThrow(/portions/);
+    expect(Cal.portionGrams(1600, 4)).toBe(400);
+    expect(Cal.portionGrams(1600, null)).toBeNull();
     expect(() => Cal.dishFromJson('{"name":"X"}', find)).toThrow(/kcal/);
+  });
+
+  it("the JSON templates in the editors are valid as they stand", () => {
+    const template = (name: string) =>
+      new RegExp(`const ${name} = \`([\\s\\S]*?)\`;`).exec(presetsSource)![1];
+    expect(Cal.foodsFromJson(template("SAMPLE"))[0].name).toBe("Borscht, a bowl");
+    const find = (n: string) =>
+      n.toLowerCase().startsWith("white") ? { key: "rice", kcal: 1, p: 1, f: 1, c: 1 } : undefined;
+    expect(Cal.dishFromJson(template("DISH_READY"), find).portions).toBe(4);
+    expect(Cal.dishFromJson(template("DISH_ITEMS"), find).items).toHaveLength(3);
   });
 });

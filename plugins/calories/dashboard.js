@@ -304,7 +304,10 @@
         const grams = CalUI.numInput("", { class: "input w-20", placeholder: "grams", "aria-label": "Grams eaten" });
         const hint = h("span", { class: "muted small" });
         const factor = () => Cal.dishFactor(p.cooked, Cal.typed(grams.value));
-        const update = () => { const f = factor(); hint.textContent = f === null ? "" : `≈ ${Math.round(t.kcal * f)} kcal`; };
+        // a dish that says how many portions it makes tells what one weighs
+        const one = Cal.portionGrams(p.cooked, p.portions);
+        const base = one ? `1 portion ≈ ${one} g` : "";
+        const update = () => { const f = factor(); hint.textContent = f === null ? base : `≈ ${Math.round(t.kcal * f)} kcal${base ? ` · ${base}` : ""}`; };
         const add = CalUI.safe(async () => {
           const f = factor();
           if (f === null) return CalUI.error(new Error("Type the grams you ate"));
@@ -318,6 +321,7 @@
           h("strong", { class: "grow name", text: p.name }),
           grams, h("span", { class: "muted", text: "g" }), hint, meal,
           h("button", { class: "btn btn-primary", text: "Add", onclick: add }));
+        update();
         grams.focus();
         return;
       }
