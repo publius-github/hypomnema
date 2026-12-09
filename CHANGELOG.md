@@ -2,6 +2,13 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.43 - 2026-12-09
+
+- Charts are no longer buried in text: over a chart there is only its name and current value. The picked day, the trend, the goal (and when it is reached), what the lines and colours mean and the metric's description sit in a legend under the chart, set off by a thin line.
+- The Days / Weeks / Months switch has buttons of one width, and on the phone the range dropdown fills the rest of the row, in the Tracker (metrics and habits) and in plugin charts alike. The selected button keeps the rounded ends.
+- The Tracker's "New metric" is now "+ Metric", at the left next to the heading, like "+ Note" in Notes.
+- Plugin cards on the phone have the same inner padding as the app's cards.
+
 ## 0.154.42 - 2026-12-09
 
 - On the phone every button and text field is now the same height, the one Notes' *+ Note* already had: the Day's add row, the editors, Settings, Reminders, Upcoming, sign-in, the chart switches in Tracker, and everything in Calories, water buttons included. No more giant buttons next to small ones.
