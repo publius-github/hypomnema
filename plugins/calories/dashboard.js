@@ -505,7 +505,9 @@
       return h("div", { class: "item" }, h("div", { class: "row" }, open(null), amountButton(row.items[0]), h("span", { class: "kcal", text: `${kcal} kcal` }), tools));
     }
     // a dish: pressing it opens the editor with its ingredients
-    return h("div", { class: "item" }, h("div", { class: "row" }, open(h("span", { class: "muted small", text: `${row.items.length} items` })), h("span", { class: "kcal", text: `${kcal} kcal` }), tools));
+    // the weight column holds what the ingredients add up to, like a single food's grams
+    const weight = h("button", { class: "amount", type: "button", title: "The ingredients together; press to change them", onclick: () => openEdit(row), text: `${Cal.r1(Cal.sum(row.items, "grams"))} g` });
+    return h("div", { class: "item" }, h("div", { class: "row" }, open(h("span", { class: "muted small", text: `${row.items.length} items` })), weight, h("span", { class: "kcal", text: `${kcal} kcal` }), tools));
   }
 
   // ---- the page ---------------------------------------------------------------------------
