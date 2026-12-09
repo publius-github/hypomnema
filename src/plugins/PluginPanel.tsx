@@ -23,6 +23,8 @@ import { pluginUrl } from "./url";
 export type NavHooks = {
   onNav: (nav: PluginNav) => void;
   select: { id: string; seq: number } | null;
+  /** the page's back steps (an open sheet or screen), as they change */
+  onDepth?: (depth: number) => void;
 };
 
 export function PluginPage({ id, nav }: { id: string; nav?: NavHooks }) {
@@ -35,6 +37,8 @@ export function PluginPage({ id, nav }: { id: string; nav?: NavHooks }) {
 function PluginPanel({ plugin, nav }: { plugin: PluginInfo; nav?: NavHooks }) {
   const onNav = useRef(nav?.onNav);
   onNav.current = nav?.onNav;
+  const onDepth = useRef(nav?.onDepth);
+  onDepth.current = nav?.onDepth;
   const hasNav = !!nav;
   const frame = useRef<HTMLIFrameElement>(null);
   // the theme moves with these: the document is re-themed whenever the
@@ -59,7 +63,10 @@ function PluginPanel({ plugin, nav }: { plugin: PluginInfo; nav?: NavHooks }) {
       remove: (path) => invoke("plugin_storage_remove", { id, path }),
       theme: readTheme,
       metric: (command, args) => invoke(command as keyof Commands, args as never),
-      back: setDepth,
+      back: (d) => {
+        setDepth(d);
+        onDepth.current?.(d);
+      },
       nav: hasNav ? (n) => onNav.current?.(n) : undefined,
     };
   }, [plugin.id, hasNav]);

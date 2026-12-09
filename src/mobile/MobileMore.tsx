@@ -156,6 +156,9 @@ function PluginScreen({
 }) {
   const [nav, setNav] = useState<PluginNav | null>(null);
   const [select, setSelect] = useState<{ id: string; seq: number } | null>(null);
+  // a sheet or a full-screen editor open in the page: the page lifts over the app's
+  // bars (this one and the tab bar), so they cover all of the screen as the app's own do
+  const [open, setOpen] = useState(false);
   const pick = (section: string) => {
     setNav((n) => (n ? { ...n, current: section } : n));
     setSelect((s) => ({ id: section, seq: (s?.seq ?? 0) + 1 }));
@@ -192,8 +195,8 @@ function PluginScreen({
           <span className="font-semibold">{label}</span>
         </header>
       )}
-      <div className="min-h-0 flex-1">
-        <PluginPage id={id} nav={{ onNav: setNav, select }} />
+      <div className={open ? "safe-area fixed inset-0 z-20 bg-surface" : "min-h-0 flex-1"}>
+        <PluginPage id={id} nav={{ onNav: setNav, select, onDepth: (d) => setOpen(d > 0) }} />
       </div>
     </div>
   );
