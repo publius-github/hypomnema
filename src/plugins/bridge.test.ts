@@ -33,6 +33,17 @@ const request = (method: string, args?: unknown, id = 1) => ({
 });
 
 describe("plugin bridge", () => {
+  it("passes the page's back depth to the app, refusing what is not a count", async () => {
+    const back = vi.fn();
+    const d = deps({ back });
+    expect(await answer(plugin, request("back.depth", { depth: 2 }), d)).toMatchObject({ ok: true });
+    expect(back).toHaveBeenCalledWith(2);
+    for (const depth of [-1, 1.5, "1"]) {
+      expect(await answer(plugin, request("back.depth", { depth }), d)).toMatchObject({ ok: false });
+    }
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
   it("ignores what is not a well-formed request", async () => {
     const d = deps();
     for (const junk of [

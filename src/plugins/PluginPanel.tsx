@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useBackStep } from "../mobile/back";
 import { invoke, type Commands } from "../lib/ipc";
 import { useAppStore } from "../store";
 import type { PluginInfo } from "../types";
@@ -28,6 +29,11 @@ function PluginPanel({ plugin }: { plugin: PluginInfo }) {
   // the theme moves with these: the document is re-themed whenever the
   // config changes, before this effect runs
   const config = useAppStore((s) => s.config);
+  // the page's own back steps (an open sheet, a sub-screen, sdk.js
+  // hypomnema.back): while it has any, the phone's back press is handed
+  // to the page, one step a press; only the phone has a back button
+  const [depth, setDepth] = useState(0);
+  const phone = document.documentElement.classList.contains("mobile");
 
   const post = useCallback((message: Record<string, unknown>) => {
     frame.current?.contentWindow?.postMessage({ channel: CHANNEL, ...message }, "*");
@@ -42,8 +48,11 @@ function PluginPanel({ plugin }: { plugin: PluginInfo }) {
       remove: (path) => invoke("plugin_storage_remove", { id, path }),
       theme: readTheme,
       metric: (command, args) => invoke(command as keyof Commands, args as never),
+      back: setDepth,
     };
   }, [plugin.id]);
+
+  useBackStep(phone && depth > 0, () => post({ type: "back" }));
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {

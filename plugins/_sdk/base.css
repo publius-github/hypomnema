@@ -12,6 +12,7 @@
      headings .h-card (a card's or a column's title), .sgroup-head (a ruled settings
               group heading), .cat (a category over its rows, in the accent)
      numbers  .stats/.stat (a label over a figure)
+     phone    .hk-* (kit.js: the app's phone settings rows and bottom sheet)
      text     .muted .small .ok .info .warn .bad .error
    Status colors (done, warn, danger, info) mark state and data, never a button's fill:
    a green button would read as "done". */
@@ -147,3 +148,53 @@ html[data-compact] {
 /* = the Tracker's compact column: p-4, gap-4 */
 html[data-compact] .page { padding: 1rem; gap: 1rem; }
 html[data-compact] .tab { padding: 0.5rem 0.75rem; }
+
+/* ---- the phone kit (kit.js) ---------------------------------------------------------
+   A mirror of src/mobile/settings/rows.tsx and SwitchKnob in src/mobile/controls.tsx; each
+   rule names the classes it copies. Change one, change the other. */
+/* rows run edge to edge on the phone, past the page's padding, as the app's settings do */
+html[data-compact] .page .hk-bleed { margin-left: -1rem; margin-right: -1rem; }
+/* = Section: pb-2; the caption px-4 pb-1 pt-5 text-xs font-medium uppercase tracking-wide text-accent;
+     the rows divide-y divide-line/60; the footer px-4 pt-2 text-xs text-content-muted */
+.hk-section { padding-bottom: 0.5rem; }
+.hk-section-title { margin: 0; padding: 1.25rem 1rem 0.25rem; font-size: 0.75rem; line-height: 1rem; font-weight: var(--hy-w-medium); text-transform: uppercase; letter-spacing: 0.025em; color: var(--hy-accent, #6aa); }
+.hk-rows > * + * { border-top: 1px solid color-mix(in srgb, var(--hy-line, #444) 60%, transparent); }
+.hk-footer { margin: 0; padding: 0.5rem 1rem 0; font-size: 0.75rem; line-height: 1rem; color: var(--hy-content-muted, #888); }
+/* = ROW: flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left, TEXT (15px on a 24px line) */
+.hk-row { display: flex; box-sizing: border-box; min-height: 3rem; width: 100%; align-items: center; gap: 0.75rem; padding: 0.625rem 1rem; text-align: left; font: inherit; font-size: 0.9375rem; line-height: 1.5rem; color: inherit; background: none; border: none; cursor: pointer; }
+div.hk-row { cursor: default; }
+.hk-row:disabled { opacity: 0.5; cursor: default; }
+.hk-danger { color: var(--hy-danger, #c55); }
+/* = RowText: min-w-0 flex-1, the hint block text-xs text-content-muted */
+.hk-text { min-width: 0; flex: 1; }
+.hk-label { display: block; }
+.hk-hint { display: block; font-size: 0.75rem; line-height: 1rem; color: var(--hy-content-muted, #888); }
+/* = ValueRow's value: max-w-[45%] shrink-0 truncate text-right text-sm text-accent */
+.hk-value { max-width: 45%; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 0.875rem; line-height: 1.25rem; color: var(--hy-accent, #6aa); }
+.hk-value-static { color: var(--hy-content-muted, #888); }
+.hk-trailing { flex-shrink: 0; color: var(--hy-content-muted, #888); }
+/* = SwitchKnob: h-7 w-12 rounded-full bg-line / bg-accent; the knob h-6 w-6 bg-white shadow, left/top 0.5, translate-x-5 */
+.hk-switch { position: relative; display: block; height: 1.75rem; width: 3rem; flex-shrink: 0; border-radius: 999px; background: var(--hy-line, #444); transition: background-color 0.15s; }
+.hk-switch::after { content: ""; position: absolute; left: 0.125rem; top: 0.125rem; height: 1.5rem; width: 1.5rem; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.15s; }
+[aria-checked="true"] > .hk-switch { background: var(--hy-accent, #6aa); }
+[aria-checked="true"] > .hk-switch::after { transform: translateX(1.25rem); }
+/* = Radio: h-5 w-5 rounded-full border-2 border-content-muted / border-accent, the dot h-2.5 w-2.5 bg-accent */
+.hk-radio { display: flex; height: 1.25rem; width: 1.25rem; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; border: 2px solid var(--hy-content-muted, #888); box-sizing: border-box; }
+[aria-checked="true"] > .hk-radio { border-color: var(--hy-accent, #6aa); }
+[aria-checked="true"] > .hk-radio::after { content: ""; height: 0.625rem; width: 0.625rem; border-radius: 999px; background: var(--hy-accent, #6aa); }
+/* = Sheet: fixed inset-0 z-30 flex-col justify-end bg-black/40; the sheet max-h-[80%] overflow-auto
+     border-t border-line bg-surface pt-3, square and edge to edge; the title px-4 pb-2 font-semibold */
+.hk-backdrop { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(0, 0, 0, 0.4); }
+.hk-sheet { max-height: 80%; overflow: auto; border-top: 1px solid var(--hy-line, #444); background: var(--hy-surface, #1e1e1e); padding-top: 0.75rem; padding-bottom: 0.5rem; }
+.hk-sheet-title { margin: 0; padding: 0 1rem 0.5rem; font-size: 1rem; line-height: 1.5rem; font-weight: var(--hy-w-semibold); }
+.hk-sheet-hint { padding-top: 0; padding-bottom: 0.5rem; }
+/* = NumberRow's Custom form: flex items-center gap-2 px-4 pb-4; the field rounded-lg border
+     border-line bg-surface-alt px-3 py-2; Set rounded-lg bg-accent-fill px-4 py-2 font-medium text-white */
+.hk-form { display: flex; align-items: center; gap: 0.5rem; padding: 0 1rem 1rem; }
+.hk-input { min-width: 0; flex: 1; font: inherit; font-size: 1rem; line-height: 1.5rem; color: inherit; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: var(--hy-surface-alt, #252526); padding: 0.5rem 0.75rem; outline: none; }
+.hk-input:focus { border-color: var(--hy-accent, #6aa); }
+.hk-set, .hk-primary { font: inherit; font-size: 1rem; line-height: 1.5rem; border: none; border-radius: 0.5rem; background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); color: #fff; font-weight: var(--hy-w-medium); padding: 0.5rem 1rem; cursor: pointer; }
+.hk-set:disabled, .hk-primary:disabled { opacity: 0.5; cursor: default; }
+/* a form's main action under its rows, the width of the screen less px-4 */
+.hk-actions { padding: 0.75rem 1rem; }
+.hk-primary { width: 100%; }

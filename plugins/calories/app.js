@@ -29,6 +29,15 @@
   try {
     const info = await hypomnema.host.info();
     App.locale = (info && info.locale) || "en";
+    // the phone's layout is known from the theme: wait for it before the first paint, and
+    // paint again if it changes (a section draws itself differently on the phone)
+    await hypomnema.theme.get();
+    let compact = CalUI.compact();
+    hypomnema.theme.onChange(() => {
+      if (CalUI.compact() === compact) return;
+      compact = CalUI.compact();
+      App.show(App.section);
+    });
     await CalStore.load();
   } catch (e) {
     CalUI.error(e);

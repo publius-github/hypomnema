@@ -18,6 +18,9 @@ export interface BridgeDeps {
   theme: () => PluginTheme;
   /** One of the Tracker's metric commands (`metric_series`, ...), by its Rust name. */
   metric: (command: string, args: Record<string, unknown>) => Promise<unknown>;
+  /** How many steps the page can go back by itself (an open sheet, a sub-screen):
+   *  while it is above 0 the phone's back press goes to the page instead of the app. */
+  back?: (depth: number) => void;
 }
 
 export type BridgeReply =
@@ -106,6 +109,13 @@ export async function answer(
       case "theme.get":
         result = deps.theme();
         break;
+      case "back.depth": {
+        const depth = num(args.depth, "depth");
+        if (depth < 0 || !Number.isInteger(depth)) throw new Error("depth must be a whole number, 0 or more");
+        deps.back?.(depth);
+        result = null;
+        break;
+      }
       case "host.info":
         result = { apiVersion: API_VERSION, locale: navigator.language };
         break;

@@ -9,6 +9,8 @@
 //   await hypomnema.theme.get()                    -> { dark, colors, fontFamily, fontSize, compact }
 //   hypomnema.theme.onChange((theme) => ...)
 //   await hypomnema.host.info()                    -> { apiVersion, locale }
+//   const drop = hypomnema.back.push(close)          the phone's back press calls close (once);
+//                                                    drop() when it was closed another way
 //   await hypomnema.metrics.overview()             -> { metrics: [{ def, latest, previous, mean }], ... }
 //   await hypomnema.metrics.series("weight", "day", 30)   -> { start, end, points }
 //   await hypomnema.metrics.since("2026-01-01")    -> [{ metric, date, value }]
@@ -71,6 +73,10 @@
     if (event.source !== parent || !m || m.channel !== CHANNEL) return;
     if (m.type === "theme") {
       paint(m.theme);
+    } else if (m.type === "back") {
+      const top = backSteps.pop();
+      syncBack();
+      if (top) top();
     } else if (pending.has(m.id)) {
       const { resolve, reject } = pending.get(m.id);
       pending.delete(m.id);
@@ -78,6 +84,10 @@
       else reject(new Error(m.error || "refused"));
     }
   });
+
+  // the page's own back steps, newest last: the phone's back press closes the newest
+  const backSteps = [];
+  const syncBack = () => call("back.depth", { depth: backSteps.length }).catch(() => {});
 
   function call(method, args) {
     return new Promise((resolve, reject) => {
@@ -108,6 +118,20 @@
       },
     },
     host: { info: () => call("host.info") },
+    // a step the phone's back press undoes (closing a sheet, leaving a sub-screen):
+    // push(fn) returns a function that drops the step when it is undone some other way
+    back: {
+      push: (fn) => {
+        backSteps.push(fn);
+        syncBack();
+        return () => {
+          const i = backSteps.lastIndexOf(fn);
+          if (i < 0) return;
+          backSteps.splice(i, 1);
+          syncBack();
+        };
+      },
+    },
     metrics: {
       overview: () => call("metrics.overview"),
       series: (metric, unit, count) => call("metrics.series", { metric, unit, count }),

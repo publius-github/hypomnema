@@ -232,6 +232,9 @@
     return { input, list, render };
   };
 
+  /** Laid out for the phone (html[data-compact], set by sdk.js from the app's theme). */
+  U.compact = () => document.documentElement.dataset.compact !== undefined;
+
   U.fmt = (n) => (Number.isInteger(n) ? String(n) : String(Cal.r1(n)));
   U.kcal = (n) => `${Math.round(n)} kcal`;
 
