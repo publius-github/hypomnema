@@ -86,6 +86,8 @@ fn habit_rates_count_settled_instances_against_thresholds() {
             threshold: None,
             id: None,
             metrics: vec![],
+            every: None,
+            from: None,
         },
         "review",
     );

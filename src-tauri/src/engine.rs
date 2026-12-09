@@ -61,7 +61,16 @@ pub fn parse_item(raw: &str) -> (Option<String>, String) {
 /// Rule keys persist in rule_runs/rule_seen; the derivations below are
 /// the single source of truth for them.
 pub(crate) fn recurring_rule_key(rule: &RecurringRule, item: &str) -> String {
-    fnv1a64(&format!("{}|{}|{}", rule.schedule, rule.description, item))
+    let base = format!("{}|{}|{}", rule.schedule, rule.description, item);
+    // a thinned rule is another rule; the suffix keeps every old key
+    match &rule.every {
+        Some(every) => fnv1a64(&format!(
+            "{base}|every:{}|{}",
+            every.trim(),
+            rule.from.as_deref().unwrap_or("")
+        )),
+        None => fnv1a64(&base),
+    }
 }
 
 pub(crate) fn scheduled_rule_key(event: &ScheduledEvent) -> String {
@@ -384,7 +393,17 @@ fn generate_recurring(
         } else {
             window_start
         };
-        let (firings, problem) = firings_until(&cron, cursor, horizon);
+        let (mut firings, problem) = firings_until(&cron, cursor, horizon);
+        if let Some(message) = rule.every_problem() {
+            outcome.errors.push(ConfigError {
+                file: source.into(),
+                line: None,
+                message: format!("rule {} ('{}'): {message}", index + 1, rule.description),
+            });
+            continue;
+        }
+        // every 2nd week / 3rd month: only the firings in a counted period
+        firings.retain(|f| rule.fires_on(f.date_naive()));
         if let Some(problem) = &problem {
             let message = match problem {
                 // An enumeration error is not "no more occurrences": say

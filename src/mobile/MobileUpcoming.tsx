@@ -11,6 +11,16 @@ import type {
   UpcomingResult,
 } from "../types";
 import { ruleOf } from "../lib/rules";
+import {
+  NO_EVERY,
+  clampEvery,
+  everyFields,
+  everyText,
+  parseEvery,
+  type Every,
+  type EveryUnit,
+} from "../lib/every";
+import { todayISO } from "../lib/tasks";
 import { ROW } from "./controls";
 
 type Sub = "scheduled" | "birthdays" | "recurring";
@@ -442,6 +452,7 @@ function Recurring({
   act: Act;
 }) {
   const [schedule, setSchedule] = useState("");
+  const [every, setEvery] = useState<Every>(NO_EVERY);
   const [items, setItems] = useState("");
   // the open row and the rule as it was when Edit was tapped: a reload
   // under the open editor must not turn the index into another rule's
@@ -451,12 +462,13 @@ function Recurring({
   } | null>(null);
   const [draft, setDraft] = useState<{
     schedule: string;
+    every: Every;
     description: string;
     items: string;
     // carried through untouched: the phone has no threshold control, and
     // editing a rule here must not drop its own rate-alert threshold
     threshold?: number;
-  }>({ schedule: "", description: "", items: "" });
+  }>({ schedule: "", every: NO_EVERY, description: "", items: "" });
 
   const open = (rule: RecurringRuleView, index: number) => {
     setEditing(
@@ -464,6 +476,7 @@ function Recurring({
     );
     setDraft({
       schedule: rule.schedule,
+      every: parseEvery(rule.every, rule.from),
       description: rule.description,
       items: rule.items.join("\n"),
       // the view type spells "no threshold" as null, the rule payload
@@ -492,9 +505,11 @@ function Recurring({
             schedule: schedule.trim(),
             description: "",
             items: lines,
+            ...everyFields(every),
           };
           void act(() => invoke("recurring_add", { rule })).then(() => {
             setSchedule("");
+            setEvery(NO_EVERY);
             setItems("");
           });
         }}
@@ -505,6 +520,7 @@ function Recurring({
           placeholder="Cron, e.g. 0 9 * * 1-5"
           className="rounded-lg border border-line bg-surface-alt px-3 py-2 font-mono text-sm"
         />
+        <EveryRow value={every} onChange={setEvery} />
         <textarea
           // no Android suggestion popup over the keyboard (see MobileJournal)
           spellCheck={false}
@@ -540,6 +556,8 @@ function Recurring({
                 <span className="block wrap-break-word text-xs text-content-muted">
                   {rule.next_occurrence && `${rule.next_occurrence} · `}
                   {rule.schedule}
+                  {everyText(rule.every, rule.from) &&
+                    ` · ${everyText(rule.every, rule.from)}`}
                   {rule.source !== "recurring.yml" && ` · ${rule.source}`}
                 </span>
                 {rule.description && (
@@ -581,6 +599,10 @@ function Recurring({
                   placeholder="Cron, e.g. 0 9 * * 1-5"
                   className="rounded-lg border border-line bg-surface-alt px-3 py-2 font-mono text-sm"
                 />
+                <EveryRow
+                  value={draft.every}
+                  onChange={(next) => setDraft({ ...draft, every: next })}
+                />
                 <input
                   value={draft.description}
                   onChange={(e) =>
@@ -611,6 +633,9 @@ function Recurring({
                     // series id, metrics) rides along from the original
                     const replacement: RecurringRule = {
                       ...editing.original,
+                      every: undefined,
+                      from: undefined,
+                      ...everyFields(draft.every),
                       schedule: draft.schedule.trim(),
                       description: draft.description.trim(),
                       items: lines,
@@ -669,6 +694,55 @@ function Empty({ children }: { children: React.ReactNode }) {
  * open, it would push the list down; at the bottom it would sit under
  * a long list's worth of scrolling.
  */
+/** "Only every N weeks / months, counting from a date" for a rule. */
+function EveryRow({
+  value,
+  onChange,
+}: {
+  value: Every;
+  onChange: (value: Every) => void;
+}) {
+  const field =
+    "rounded-lg border border-line bg-surface-alt px-3 py-2 text-sm";
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm text-content-muted">
+      Only every
+      <input
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={52}
+        aria-label="Every N"
+        value={value.n}
+        onChange={(e) => onChange({ ...value, n: clampEvery(e.target.value) })}
+        className={`w-16 ${field}`}
+      />
+      <select
+        aria-label="Every unit"
+        value={value.unit}
+        onChange={(e) =>
+          onChange({ ...value, unit: e.target.value as EveryUnit })
+        }
+        className={field}
+      >
+        <option value="w">weeks</option>
+        <option value="m">months</option>
+      </select>
+      {value.n > 1 && (
+        <label className="flex items-center gap-2">
+          from
+          <input
+            type="date"
+            value={value.from || todayISO()}
+            onChange={(e) => onChange({ ...value, from: e.target.value })}
+            className={field}
+          />
+        </label>
+      )}
+    </div>
+  );
+}
+
 function AddBox({
   children,
   onAdd,

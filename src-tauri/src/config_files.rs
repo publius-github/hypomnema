@@ -7,7 +7,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use croner::Cron;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -57,9 +57,94 @@ pub struct RecurringRule {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<String>>", optional)]
     pub metrics: Vec<String>,
+    /// Thins the schedule out: "2w" keeps only every 2nd week the cron
+    /// fires in, "3m" only every 3rd month ("1w" / "1m" thin nothing).
+    /// Counted from the week / month of `from`. Part of the rule key
+    /// (when set), so changing it re-identifies the rule like a new
+    /// schedule does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub every: Option<String>,
+    /// "YYYY-MM-DD" the `every` count starts from; absent = a fixed
+    /// reference week (1970-01-05) / month (January), so a hand-written
+    /// rule still counts the same way on every device.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub from: Option<String>,
+}
+
+/// The unit of a rule's `every` step.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum EveryStep {
+    Weeks(u32),
+    Months(u32),
+}
+
+impl RecurringRule {
+    /// The parsed `every`: `Ok(None)` when absent.
+    pub(crate) fn every_step(&self) -> std::result::Result<Option<EveryStep>, String> {
+        let Some(raw) = self.every.as_deref() else {
+            return Ok(None);
+        };
+        let bad = || format!("every '{raw}' must be a count and w or m, like 2w or 3m");
+        let raw = raw.trim();
+        let (count, unit) = raw.split_at(raw.len().saturating_sub(1));
+        let n: u32 = count.parse().map_err(|_| bad())?;
+        if !(1..=52).contains(&n) {
+            return Err(format!("every '{raw}': the count must be 1-52"));
+        }
+        match unit {
+            "w" => Ok(Some(EveryStep::Weeks(n))),
+            "m" => Ok(Some(EveryStep::Months(n))),
+            _ => Err(bad()),
+        }
+    }
+
+    fn from_date(&self) -> std::result::Result<Option<NaiveDate>, String> {
+        match self.from.as_deref() {
+            None => Ok(None),
+            Some(s) => NaiveDate::parse_from_str(s.trim(), "%Y-%m-%d")
+                .map(Some)
+                .map_err(|_| format!("from '{s}' must be a date like 2026-01-31")),
+        }
+    }
+
+    /// Whether the day passes the `every` thinning; a rule without one
+    /// (or with one that does not parse - validation reports it) lets
+    /// every firing through.
+    pub(crate) fn fires_on(&self, day: NaiveDate) -> bool {
+        let Ok(Some(step)) = self.every_step() else {
+            return true;
+        };
+        let from = self.from_date().ok().flatten();
+        match step {
+            EveryStep::Weeks(n) => {
+                let anchor = from.unwrap_or_else(|| NaiveDate::from_ymd_opt(1970, 1, 5).unwrap());
+                let monday = |d: NaiveDate| {
+                    d - chrono::Duration::days(i64::from(d.weekday().num_days_from_monday()))
+                };
+                let weeks = (monday(day) - monday(anchor)).num_days() / 7;
+                weeks.rem_euclid(i64::from(n)) == 0
+            }
+            EveryStep::Months(n) => {
+                let months = |d: NaiveDate| i64::from(d.year()) * 12 + i64::from(d.month0());
+                let anchor = from.map_or(0, months);
+                (months(day) - anchor).rem_euclid(i64::from(n)) == 0
+            }
+        }
+    }
+
+    pub(crate) fn every_problem(&self) -> Option<String> {
+        self.every_step()
+            .err()
+            .or_else(|| self.from_date().err())
+    }
 }
 
 fn check_threshold(rule: &RecurringRule) -> Result<()> {
+    if let Some(problem) = rule.every_problem() {
+        return Err(crate::error::Error::State(problem));
+    }
     match rule.threshold {
         Some(t) if t > 100 => Err(crate::error::Error::State(format!(
             "rate threshold {t}% is out of range, expected 0-100"

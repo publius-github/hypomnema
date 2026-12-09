@@ -1662,6 +1662,8 @@ fn recurring_quick_add_validates_and_lists() {
             threshold: None,
             id: None,
             metrics: vec![],
+            every: None,
+            from: None,
         },
     )
     .unwrap();
@@ -1674,6 +1676,8 @@ fn recurring_quick_add_validates_and_lists() {
             threshold: None,
             id: None,
             metrics: vec![],
+            every: None,
+            from: None,
         },
     )
     .is_err());
@@ -1686,6 +1690,8 @@ fn recurring_quick_add_validates_and_lists() {
             threshold: None,
             id: None,
             metrics: vec![],
+            every: None,
+            from: None,
         },
     )
     .is_err());
@@ -1745,6 +1751,8 @@ fn rule_keys_are_the_same_values_every_build_derives() {
         threshold: None,
         id: None,
         metrics: vec![],
+        every: None,
+        from: None,
     };
     assert_eq!(
         recurring_rule_key(&rule, "{Work} stand-up"),
@@ -2123,6 +2131,8 @@ fn a_multi_item_rule_keeps_its_items_apart() {
         threshold: None,
         id: Some("morning".into()),
         metrics: vec![],
+        every: None,
+        from: None,
     };
     assert_eq!(series_of(&rule, 0).as_deref(), Some("morning/1"));
     assert_eq!(series_of(&rule, 1).as_deref(), Some("morning/2"));

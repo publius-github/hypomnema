@@ -99,6 +99,8 @@ fn edit_and_delete_config_entries_round_trip() {
             threshold: None,
             id: None,
             metrics: vec![],
+            every: None,
+            from: None,
         },
     )
     .unwrap();
@@ -113,6 +115,8 @@ fn edit_and_delete_config_entries_round_trip() {
             threshold: None,
             id: None,
             metrics: vec![],
+            every: None,
+            from: None,
         }),
     )
     .is_err());
@@ -127,6 +131,8 @@ fn edit_and_delete_config_entries_round_trip() {
             threshold: None,
             id: None,
             metrics: vec![],
+            every: None,
+            from: None,
         }),
     )
     .unwrap();
@@ -153,6 +159,8 @@ fn splice_preserves_comments_and_blank_lines() {
             threshold: None,
             id: None,
             metrics: vec![],
+            every: None,
+            from: None,
         },
     )
     .unwrap();
@@ -172,6 +180,8 @@ fn splice_preserves_comments_and_blank_lines() {
             threshold: None,
             id: None,
             metrics: vec![],
+            every: None,
+            from: None,
         }),
     )
     .unwrap();
@@ -273,6 +283,8 @@ fn adding_to_an_unreadable_file_refuses_and_leaves_it_alone() {
         threshold: None,
         id: None,
         metrics: vec![],
+        every: None,
+        from: None,
     };
     let err = append_recurring(&dir, rule).unwrap_err();
     assert!(err.to_string().contains("recurring.yml"), "{err}");
@@ -368,4 +380,84 @@ fn reminder_edits_check_the_item_they_were_opened_on() {
     assert!(!fs::read_to_string(dir.join("day-schedule.yml"))
         .unwrap()
         .contains("Deep work"));
+}
+
+fn thinned(every: Option<&str>, from: Option<&str>) -> RecurringRule {
+    RecurringRule {
+        schedule: "0 0 * * 1".into(),
+        description: String::new(),
+        items: vec!["x".into()],
+        threshold: None,
+        id: None,
+        metrics: vec![],
+        every: every.map(Into::into),
+        from: from.map(Into::into),
+    }
+}
+
+fn day(s: &str) -> NaiveDate {
+    NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
+}
+
+#[test]
+fn every_two_weeks_counts_from_the_week_of_from() {
+    // 2026-12-07 is a Monday
+    let rule = thinned(Some("2w"), Some("2026-12-09"));
+    assert!(rule.fires_on(day("2026-12-07")));
+    assert!(rule.fires_on(day("2026-12-13"))); // same week (Sunday)
+    assert!(!rule.fires_on(day("2026-12-14")));
+    assert!(rule.fires_on(day("2026-12-21")));
+    assert!(rule.fires_on(day("2026-11-23"))); // before the anchor too
+    assert!(!rule.fires_on(day("2026-11-30")));
+}
+
+#[test]
+fn every_three_months_counts_from_the_month_of_from() {
+    let rule = thinned(Some("3m"), Some("2026-02-15"));
+    assert!(rule.fires_on(day("2026-02-01")));
+    assert!(!rule.fires_on(day("2026-03-31")));
+    assert!(rule.fires_on(day("2026-05-10")));
+    assert!(rule.fires_on(day("2025-11-30")));
+    assert!(!rule.fires_on(day("2025-12-01")));
+}
+
+#[test]
+fn a_rule_without_every_thins_nothing_and_a_bad_one_is_refused() {
+    assert!(thinned(None, None).fires_on(day("2026-12-14")));
+    assert!(thinned(Some("1w"), None).fires_on(day("2026-12-14")));
+    for bad in ["w", "0w", "2x", "2", "99m", "-1w"] {
+        assert!(thinned(Some(bad), None).every_problem().is_some(), "{bad}");
+    }
+    assert!(thinned(Some("2w"), Some("soon")).every_problem().is_some());
+    assert!(thinned(Some("2w"), Some("2026-12-09")).every_problem().is_none());
+}
+
+#[test]
+fn every_and_from_survive_an_add_and_move_the_rule_key() {
+    let dir = dir("every-roundtrip");
+    let rule = thinned(Some("2w"), Some("2026-12-09"));
+    append_recurring(&dir, rule.clone()).unwrap();
+    assert_eq!(rule_at(&dir, 0), rule);
+    let plain = thinned(None, None);
+    assert_ne!(
+        crate::engine::recurring_rule_key(&rule, "x"),
+        crate::engine::recurring_rule_key(&plain, "x")
+    );
+    assert!(append_recurring(&dir, thinned(Some("zz"), None)).is_err());
+}
+
+#[test]
+fn croner_takes_the_nth_weekday_patterns_the_builder_emits() {
+    use chrono::TimeZone;
+    let from = chrono::Local.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
+    for (pattern, first) in [
+        ("0 0 * * 1#1", "2026-12-07"),
+        ("0 0 * * 1#1,1#3,5#2", "2026-12-07"),
+        ("0 0 * * 5L", "2026-12-25"),
+        ("0 0 * * 1#2,5L", "2026-12-14"),
+    ] {
+        let cron = Cron::new(pattern).parse().unwrap();
+        let next = cron.find_next_occurrence(&from, false).unwrap();
+        assert_eq!(next.format("%Y-%m-%d").to_string(), first, "{pattern}");
+    }
 }

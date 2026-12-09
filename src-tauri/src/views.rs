@@ -29,6 +29,9 @@ pub struct RecurringRuleView {
     pub id: Option<String>,
     /// metric ids its tasks ask a value for (RecurringRule::metrics)
     pub metrics: Vec<String>,
+    /// the rule's every-N-weeks/months thinning (RecurringRule::every, from)
+    pub every: Option<String>,
+    pub from: Option<String>,
     /// file the rule lives in, relative to config/; only rules from the
     /// root recurring.yml are editable through the UI
     pub source: String,
@@ -341,7 +344,7 @@ pub fn calendar_outlook(
                 if date > end {
                     break;
                 }
-                if date <= horizon || date < from {
+                if date <= horizon || date < from || !rule.fires_on(date) {
                     continue;
                 }
                 let date_str = date.format("%Y-%m-%d").to_string();
@@ -917,10 +920,22 @@ pub fn recurring_list(config_dir: &Path, now: DateTime<Local>) -> RecurringResul
     for (source, file) in sources {
         for (index, rule) in file.tasks.into_iter().enumerate() {
             let next_occurrence = match Cron::new(&rule.schedule).parse() {
-                Ok(cron) => cron
-                    .find_next_occurrence(&now, false)
-                    .ok()
-                    .map(|at| at.format("%Y-%m-%d %H:%M").to_string()),
+                Ok(cron) => {
+                    // skip firings the rule's every-N thinning drops
+                    let mut cursor = now;
+                    let mut next = None;
+                    for _ in 0..2000 {
+                        let Ok(at) = cron.find_next_occurrence(&cursor, false) else {
+                            break;
+                        };
+                        if rule.fires_on(at.date_naive()) {
+                            next = Some(at.format("%Y-%m-%d %H:%M").to_string());
+                            break;
+                        }
+                        cursor = at;
+                    }
+                    next
+                }
                 Err(e) => {
                     errors.push(ConfigError {
                         file: source.clone(),
@@ -942,6 +957,8 @@ pub fn recurring_list(config_dir: &Path, now: DateTime<Local>) -> RecurringResul
                 threshold: rule.threshold,
                 id: rule.id,
                 metrics: rule.metrics,
+                every: rule.every,
+                from: rule.from,
                 source: source.clone(),
                 next_occurrence,
             });

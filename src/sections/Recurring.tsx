@@ -6,6 +6,15 @@ import { ConfirmModal } from "../components/dialogs";
 import type { ConfigError, RecurringRule, RecurringRuleView } from "../types";
 import { pressable } from "../lib/a11y";
 import { RULE_HISTORY_NOTE, ruleOf } from "../lib/rules";
+import {
+  clampEvery,
+  everyText,
+  everyFields,
+  parseEvery,
+  type Every,
+  type EveryUnit,
+} from "../lib/every";
+import { todayISO } from "../lib/tasks";
 
 const WEEKDAYS = [
   { cron: 1, label: "Mon" },
@@ -136,6 +145,11 @@ export default function Recurring() {
                   <span className="shrink-0 rounded-sm bg-line/40 px-2 py-0.5 font-mono text-xs">
                     {rule.schedule}
                   </span>
+                  {everyText(rule.every, rule.from) !== "" && (
+                    <span className="shrink-0 rounded-sm bg-accent/15 px-2 py-0.5 text-xs text-accent">
+                      {everyText(rule.every, rule.from)}
+                    </span>
+                  )}
                   <span
                     className="min-w-0 flex-1 truncate font-medium"
                     {...(editable
@@ -212,50 +226,89 @@ interface RowRef {
   original: RecurringRule;
 }
 
-type Frequency = "daily" | "weekly" | "monthly";
+type Frequency = "daily" | "weekly" | "monthly" | "nth";
 
 interface BuilderState {
   mode: "simple" | "cron";
   frequency: Frequency;
   weekdays: Set<number>;
   monthDay: number;
+  /** "nth" frequency: which weekdays of the month (1-4, 5 = last) */
+  ordinals: Set<number>;
+  /** every N weeks / months; N = 1 thins nothing */
+  every: Every;
   cron: string;
 }
+
+const ORDINALS = [
+  { n: 1, label: "1st" },
+  { n: 2, label: "2nd" },
+  { n: 3, label: "3rd" },
+  { n: 4, label: "4th" },
+  { n: 5, label: "last" },
+];
 
 /** Maps the simple patterns the builder emits back into Simple mode, so
  * editing a rule created with weekday chips does not confront the user
  * with raw cron; anything else opens in Cron mode. */
-function parseSchedule(cron: string): BuilderState {
+function parseSchedule(cron: string, every?: string | null, from?: string | null): BuilderState {
   const base: BuilderState = {
     mode: "cron",
     frequency: "daily",
     weekdays: new Set([1]),
     monthDay: 1,
+    ordinals: new Set([1]),
+    every: parseEvery(every, from),
     cron,
   };
+  const simple = (patch: Partial<BuilderState>): BuilderState => ({
+    ...base,
+    mode: "simple",
+    ...patch,
+  });
   const trimmed = cron.trim();
   if (trimmed === "" || trimmed === "0 0 * * *") {
-    return { ...base, mode: "simple", frequency: "daily" };
+    // thinning a daily rule means nothing: keep it visible in Cron mode
+    return base.every.n > 1 ? base : simple({ frequency: "daily" });
   }
   const weekly = trimmed.match(/^0 0 \* \* ([0-6](?:,[0-6])*)$/);
   if (weekly) {
-    return {
-      ...base,
-      mode: "simple",
-      frequency: "weekly",
-      weekdays: new Set(weekly[1].split(",").map(Number)),
-    };
+    const unitFits = base.every.n <= 1 || base.every.unit === "w";
+    return unitFits
+      ? simple({
+          frequency: "weekly",
+          weekdays: new Set(weekly[1].split(",").map(Number)),
+        })
+      : base;
   }
   const monthly = trimmed.match(/^0 0 ([1-9]|[12]\d|3[01]) \* \*$/);
   if (monthly) {
-    return {
-      ...base,
-      mode: "simple",
-      frequency: "monthly",
-      monthDay: Number(monthly[1]),
-    };
+    const unitFits = base.every.n <= 1 || base.every.unit === "m";
+    return unitFits
+      ? simple({ frequency: "monthly", monthDay: Number(monthly[1]) })
+      : base;
+  }
+  const nth = trimmed.match(/^0 0 \* \* ((?:[0-6](?:#[1-4]|L)(?:,|$))+)$/);
+  if (nth && (base.every.n <= 1 || base.every.unit === "m")) {
+    const pairs = nth[1].split(",").map((p) => ({
+      day: Number(p[0]),
+      ord: p.endsWith("L") ? 5 : Number(p[2]),
+    }));
+    const days = new Set(pairs.map((p) => p.day));
+    const ords = new Set(pairs.map((p) => p.ord));
+    // only a full weekdays x ordinals grid is a Simple pattern; "1#1,5#2"
+    // is not, and would change meaning if re-built from the chips
+    if (pairs.length === days.size * ords.size) {
+      return simple({ frequency: "nth", weekdays: days, ordinals: ords });
+    }
   }
   return base;
+}
+
+/** The unit the Simple frequency counts in; Cron mode lets the user pick. */
+function unitOf(s: BuilderState): EveryUnit {
+  if (s.mode === "cron") return s.every.unit;
+  return s.frequency === "weekly" ? "w" : "m";
 }
 
 function buildSchedule(s: BuilderState): string | null {
@@ -270,7 +323,22 @@ function buildSchedule(s: BuilderState): string | null {
     }
     case "monthly":
       return `0 0 ${s.monthDay} * *`;
+    case "nth": {
+      if (s.weekdays.size === 0 || s.ordinals.size === 0) return null;
+      const days = [...s.weekdays].sort((a, b) => a - b);
+      const ords = [...s.ordinals].sort((a, b) => a - b);
+      const dow = days
+        .flatMap((d) => ords.map((o) => (o === 5 ? `${d}L` : `${d}#${o}`)))
+        .join(",");
+      return `0 0 * * ${dow}`;
+    }
   }
+}
+
+/** The rule's `every` / `from` keys; a daily rule has none. */
+function buildEvery(s: BuilderState): { every?: string; from?: string } {
+  if (s.mode === "simple" && s.frequency === "daily") return {};
+  return everyFields({ ...s.every, unit: unitOf(s) });
 }
 
 function ScheduleBuilder({
@@ -280,6 +348,35 @@ function ScheduleBuilder({
   state: BuilderState;
   onChange: (state: BuilderState) => void;
 }) {
+  const toggle = (set: Set<number>, n: number) => {
+    const next = new Set(set);
+    if (next.has(n)) next.delete(n);
+    else next.add(n);
+    return next;
+  };
+  const weekdayChips = (
+    <span className="flex gap-1">
+      {WEEKDAYS.map((d) => (
+        <button
+          key={d.cron}
+          type="button"
+          className={`rounded-md border px-2 py-1 text-xs ${
+            state.weekdays.has(d.cron)
+              ? "border-accent bg-accent/15 text-accent"
+              : "border-line text-content-muted hover:text-content"
+          }`}
+          onClick={() =>
+            onChange({ ...state, weekdays: toggle(state.weekdays, d.cron) })
+          }
+        >
+          {d.label}
+        </button>
+      ))}
+    </span>
+  );
+  const unit = unitOf(state);
+  const showEvery =
+    state.mode === "cron" || state.frequency !== "daily";
   return (
     <>
       <div className="flex gap-1">
@@ -300,6 +397,7 @@ function ScheduleBuilder({
                   ...state,
                   mode: m,
                   cron: buildSchedule(state) ?? state.cron,
+                  every: { ...state.every, unit: unitOf(state) },
                 });
               } else {
                 onChange({ ...state, mode: m });
@@ -314,7 +412,7 @@ function ScheduleBuilder({
       {state.mode === "simple" ? (
         <div className="flex flex-wrap items-center gap-2">
           <select
-            className="input w-32"
+            className="input w-44"
             value={state.frequency}
             onChange={(e) =>
               onChange({ ...state, frequency: e.target.value as Frequency })
@@ -322,31 +420,10 @@ function ScheduleBuilder({
           >
             <option value="daily">Every day</option>
             <option value="weekly">Weekly</option>
-            <option value="monthly">Monthly</option>
+            <option value="monthly">Monthly, on a date</option>
+            <option value="nth">Monthly, on a weekday</option>
           </select>
-          {state.frequency === "weekly" && (
-            <span className="flex gap-1">
-              {WEEKDAYS.map((d) => (
-                <button
-                  key={d.cron}
-                  type="button"
-                  className={`rounded-md border px-2 py-1 text-xs ${
-                    state.weekdays.has(d.cron)
-                      ? "border-accent bg-accent/15 text-accent"
-                      : "border-line text-content-muted hover:text-content"
-                  }`}
-                  onClick={() => {
-                    const next = new Set(state.weekdays);
-                    if (next.has(d.cron)) next.delete(d.cron);
-                    else next.add(d.cron);
-                    onChange({ ...state, weekdays: next });
-                  }}
-                >
-                  {d.label}
-                </button>
-              ))}
-            </span>
-          )}
+          {state.frequency === "weekly" && weekdayChips}
           {state.frequency === "monthly" && (
             <label className="flex items-center gap-1 text-xs text-content-muted">
               on day
@@ -368,6 +445,29 @@ function ScheduleBuilder({
               />
             </label>
           )}
+          {state.frequency === "nth" && (
+            <>
+              <span className="flex gap-1">
+                {ORDINALS.map((o) => (
+                  <button
+                    key={o.n}
+                    type="button"
+                    className={`rounded-md border px-2 py-1 text-xs ${
+                      state.ordinals.has(o.n)
+                        ? "border-accent bg-accent/15 text-accent"
+                        : "border-line text-content-muted hover:text-content"
+                    }`}
+                    onClick={() =>
+                      onChange({ ...state, ordinals: toggle(state.ordinals, o.n) })
+                    }
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </span>
+              {weekdayChips}
+            </>
+          )}
         </div>
       ) : (
         <input
@@ -377,6 +477,63 @@ function ScheduleBuilder({
           value={state.cron}
           onChange={(e) => onChange({ ...state, cron: e.target.value })}
         />
+      )}
+
+      {showEvery && (
+        <div
+          className="flex flex-wrap items-center gap-2 text-xs text-content-muted"
+          title="Keeps only every Nth week or month of the schedule above, counted from the date"
+        >
+          Only every
+          <input
+            className="input w-16"
+            type="number"
+            min={1}
+            max={52}
+            aria-label="Every N"
+            value={state.every.n}
+            onChange={(e) =>
+              onChange({
+                ...state,
+                every: { ...state.every, n: clampEvery(e.target.value) },
+              })
+            }
+          />
+          {state.mode === "cron" ? (
+            <select
+              className="input w-24"
+              aria-label="Every unit"
+              value={state.every.unit}
+              onChange={(e) =>
+                onChange({
+                  ...state,
+                  every: { ...state.every, unit: e.target.value as EveryUnit },
+                })
+              }
+            >
+              <option value="w">weeks</option>
+              <option value="m">months</option>
+            </select>
+          ) : (
+            <span>{unit === "w" ? "week(s)" : "month(s)"}</span>
+          )}
+          {state.every.n > 1 && (
+            <label className="flex items-center gap-1">
+              counting from
+              <input
+                className="input w-36"
+                type="date"
+                value={state.every.from || todayISO()}
+                onChange={(e) =>
+                  onChange({
+                    ...state,
+                    every: { ...state.every, from: e.target.value },
+                  })
+                }
+              />
+            </label>
+          )}
+        </div>
       )}
     </>
   );
@@ -503,6 +660,7 @@ function AddRuleForm({ onWrite }: { onWrite: () => Promise<void> }) {
           threshold: parseThreshold(threshold),
           ...(metrics.length > 0 ? { metrics } : {}),
           ...(seriesId !== "" ? { id: seriesId } : {}),
+          ...buildEvery(schedule),
         },
       });
       setSchedule(parseSchedule(""));
@@ -561,7 +719,7 @@ function RuleEditForm({
   onCancel: () => void;
 }) {
   const [schedule, setSchedule] = useState<BuilderState>(() =>
-    parseSchedule(rule.schedule),
+    parseSchedule(rule.schedule, rule.every, rule.from),
   );
   const [description, setDescription] = useState(rule.description);
   const [items, setItems] = useState(rule.items.join("\n"));
@@ -590,6 +748,7 @@ function RuleEditForm({
           items: parsedItems,
           threshold: parseThreshold(threshold),
           ...(metrics.length > 0 ? { metrics } : {}),
+          ...buildEvery(schedule),
         });
       }}
     >

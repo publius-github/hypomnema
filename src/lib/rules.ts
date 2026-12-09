@@ -12,6 +12,8 @@ export function ruleOf(view: RecurringRuleView): RecurringRule {
     ...(view.threshold != null ? { threshold: view.threshold } : {}),
     ...(view.id != null ? { id: view.id } : {}),
     ...(view.metrics.length > 0 ? { metrics: view.metrics } : {}),
+    ...(view.every != null ? { every: view.every } : {}),
+    ...(view.from != null ? { from: view.from } : {}),
   };
 }
 

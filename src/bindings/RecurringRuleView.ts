@@ -15,6 +15,10 @@ id: string | null,
  */
 metrics: Array<string>, 
 /**
+ * the rule's every-N-weeks/months thinning (RecurringRule::every, from)
+ */
+every: string | null, from: string | null, 
+/**
  * file the rule lives in, relative to config/; only rules from the
  * root recurring.yml are editable through the UI
  */

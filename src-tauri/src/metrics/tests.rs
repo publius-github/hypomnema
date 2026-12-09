@@ -239,6 +239,8 @@ fn rule_items_with_metrics_are_linked_by_rule_key_and_a_typo_reported() {
         threshold: None,
         id: None,
         metrics: vec![],
+        every: None,
+        from: None,
     };
     assert_eq!(
         o.links,

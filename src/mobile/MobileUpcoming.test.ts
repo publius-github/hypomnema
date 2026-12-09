@@ -12,6 +12,8 @@ const rule = (
   threshold: null,
   id: null,
   metrics: [],
+  every: null,
+  from: null,
   source: "recurring.yml",
   next_occurrence,
 });

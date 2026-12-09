@@ -41,6 +41,11 @@ tasks:
     metrics: [weight]            # optional: checking the task off asks for these Tracker values
     items:
       - "{Health} Weigh in"
+  - schedule: "0 0 * * 1#1,1#3"  # 1st and 3rd Monday of the month (5L = last Friday)
+    every: 2m                    # optional: only every 2nd month (2w = every 2nd week), counted from `from`
+    from: 2026-12-01             # the week / month the count starts in (absent: a fixed reference)
+    items:
+      - "{Home} change the filter"
 
 # scheduled.yml - one-off dated events
 events:

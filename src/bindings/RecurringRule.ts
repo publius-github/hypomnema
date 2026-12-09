@@ -19,4 +19,18 @@ id?: string,
  * Tracker metrics (metrics.yml ids) a task of this rule asks a value
  * for when it is checked off. Not part of the rule key either.
  */
-metrics?: Array<string>, };
+metrics?: Array<string>, 
+/**
+ * Thins the schedule out: "2w" keeps only every 2nd week the cron
+ * fires in, "3m" only every 3rd month ("1w" / "1m" thin nothing).
+ * Counted from the week / month of `from`. Part of the rule key
+ * (when set), so changing it re-identifies the rule like a new
+ * schedule does.
+ */
+every?: string, 
+/**
+ * "YYYY-MM-DD" the `every` count starts from; absent = a fixed
+ * reference week (1970-01-05) / month (January), so a hand-written
+ * rule still counts the same way on every device.
+ */
+from?: string, };
