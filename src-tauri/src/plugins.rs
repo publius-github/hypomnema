@@ -270,6 +270,7 @@ fn read_plugin(source: &Source, id: &str) -> PluginInfo {
 }
 
 /// Every plugin folder under `root`, by id.
+#[cfg(test)]
 pub fn scan(root: &Path) -> Vec<PluginInfo> {
     Source::Dir(root.to_path_buf()).scan()
 }
