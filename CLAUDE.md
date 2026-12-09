@@ -24,10 +24,8 @@ already there.
      shared utilities in `src/styles.css` (`input`, `btn-primary`, `btn-ghost`, `btn-danger`).
    - **Phone:** `src/mobile/controls.tsx` (`BAR`, `ROW`, `TEXT`, `ADD_FIELD`, `ADD_BUTTON`,
      `Toggle`), `src/mobile/settings/rows.tsx` (`Section`, `ValueRow`, `SwitchRow`,
-     `NumberRow`, `ChoiceRow`, `ActionRow`, `DateRow`, `Sheet`), `src/mobile/DayHeader.tsx` (the
-     day navigator), the Lists/Checklists tab switch in `src/mobile/MobileLists.tsx`, the
-     full-screen editor in `src/mobile/MobileTaskEditor.tsx`, `PeriodRow` in
-     `src/sections/tracker/Metrics.tsx` (a chart period).
+     `NumberRow`, `ChoiceRow`, `ActionRow`, `Sheet`), `src/mobile/DayHeader.tsx` (the day
+     navigator), the Lists/Checklists tab switch in `src/mobile/MobileLists.tsx`.
    - **Plugins:** `plugins/_sdk/base.css` and the SDK modules (`chart.js`, `metric-card.js`,
      `icons.js`); on the phone (`html[data-compact]`) `kit.js` (`hyKit`), the mirror of the
      phone kit above, with `hypomnema.back` for the phone's back press.

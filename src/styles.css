@@ -295,6 +295,17 @@ html.mobile body {
  * The selectors outrank CodeMirror's generated theme classes; code
  * spans and table rows keep their monospace, YAML is not wrapped.
  */
+/* The phone: a row of the desktop's small controls (a chart's period, a
+   metric's value row) kept as it is, only at a thumb's size. Mirrored for
+   plugins in plugins/_sdk/base.css (.touch-controls). */
+html.mobile .touch-controls :is(button, select, input) {
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+}
+html.mobile .touch-controls button {
+  min-width: 2.75rem;
+}
+
 html.mobile .phone-prose {
   /* the phone's body type (controls.tsx TEXT), the Day rows' 15px */
   --editor-font-size: 0.9375rem;

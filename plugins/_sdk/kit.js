@@ -70,12 +70,6 @@
       ? h("button", { type: "button", class: "hk-row", onclick: onClick }, rowText(label, hint), h("span", { class: "hk-value", text: value }))
       : h("div", { class: "hk-row" }, rowText(label, hint), h("span", { class: "hk-value hk-value-static", text: value }));
 
-  /** = DateRow: a day picked with the system calendar; a transparent date field over the
-   *  row opens it, as the Day header's label. */
-  const dateRow = ({ label, hint, value, display, max, onChange }) =>
-    h("label", { class: "hk-row hk-date-row" }, rowText(label, hint), h("span", { class: "hk-value", text: display === undefined ? value : display }),
-      h("input", { type: "date", class: "hk-day-pick", value, max, "aria-label": label, onchange: (e) => e.target.value && onChange(e.target.value) }));
-
   /** = SwitchRow (SwitchKnob): the whole row is the switch. */
   const switchRow = ({ label, hint, checked, onChange }) =>
     h("button", { type: "button", role: "switch", "aria-checked": String(!!checked), "aria-label": label, class: "hk-row", onclick: () => onChange(!checked) },
@@ -303,5 +297,5 @@
    *  path in Settings > Vault. */
   const block = (...kids) => h("div", { class: "hk-block" }, ...kids);
 
-  window.hyKit = { h, section, listRow, valueRow, dateRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, dayHeader, screen, addBar, field, textarea, block, dayLabel };
+  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, dayHeader, screen, addBar, field, textarea, block, dayLabel };
 })();

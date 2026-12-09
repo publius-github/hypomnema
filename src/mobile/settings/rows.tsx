@@ -164,46 +164,6 @@ export function MoveArrows({
 }
 
 /**
- * A day, picked with the system calendar: the row shows it like a
- * ValueRow, and a transparent date field over the whole row opens the
- * calendar (as DayHeader's label does).
- */
-export function DateRow({
-  label,
-  hint,
-  value,
-  display,
-  max,
-  onChange,
-}: {
-  label: string;
-  hint?: ReactNode;
-  /** YYYY-MM-DD */
-  value: string;
-  /** what the row shows, the date itself when left out */
-  display?: ReactNode;
-  max?: string;
-  onChange: (next: string) => void;
-}) {
-  return (
-    <label className={`relative cursor-pointer ${ROW}`}>
-      <RowText label={label} hint={hint} />
-      <span className="max-w-[45%] shrink-0 truncate text-right text-sm text-accent">
-        {display ?? value}
-      </span>
-      <input
-        type="date"
-        value={value}
-        max={max}
-        aria-label={label}
-        onChange={(e) => e.target.value && onChange(e.target.value)}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-      />
-    </label>
-  );
-}
-
-/**
  * A sheet over the bottom of the screen; the backdrop and the hardware
  * back close it.
  */

@@ -84,6 +84,9 @@ h1, h2, h3, p { margin: 0; }
 /* the phone: a card as the Tracker's metric card there (= Metrics.tsx MetricCard
    rounded-lg border bg-surface-alt/50 p-4) */
 html[data-compact] .card { padding: 1rem; background: color-mix(in srgb, var(--hy-surface-alt, #252526) 50%, transparent); }
+/* = styles.css html.mobile .touch-controls: the small controls at a thumb's size */
+html[data-compact] .touch-controls :is(button, select, input) { min-height: 2.75rem; font-size: 0.875rem; }
+html[data-compact] .touch-controls button { min-width: 2.75rem; }
 /* a part of a card set off by a rule instead of a plate of its own */
 .divided { border-top: 1px solid var(--hy-line, #444); padding-top: 0.75rem; }
 
@@ -254,7 +257,3 @@ button.hk-add-field { color: var(--hy-content-muted, #888); cursor: pointer; ove
 .hk-textarea:focus { border-color: var(--hy-accent, #6aa); }
 /* = the vault path in Settings > Vault: px-4 py-3 text-sm */
 .hk-block { padding: 0.75rem 1rem; font-size: 0.875rem; line-height: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; }
-/* = DateRow: relative, the date field over the whole row */
-.hk-date-row { position: relative; cursor: pointer; }
-/* the add row inside a card (the metric card's value row, = Metrics.tsx flex gap-2): no rule, no padding */
-.hk-add-bar.hk-add-inline { position: static; border-top: none; padding: 0; background: none; }

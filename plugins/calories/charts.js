@@ -99,16 +99,7 @@
       lines: mk ? [{ value: mk, label: "maintenance", color: "var(--hy-danger)" }] : [],
       dotColor: (p) => (zone(p) ? zoneColor[zone(p)] : undefined),
       note: (p) => (zone(p) ? ` — ${zoneText[zone(p)]}` : ""),
-      onPick: (date, value) => {
-        C.picked = date;
-        if (!CalUI.compact()) return showPicked();
-        // the phone: the day in a sheet, with the way into it
-        const K = window.hyKit;
-        K.sheet({ title: CalUI.dayLabel(date) }, (close) => [
-          K.valueRow({ label: "Eaten", value: `${Math.round(value)} kcal` }),
-          K.actionRow({ label: "Open this day", hint: "Its diary on the Dashboard", onClick: () => { close(); App.openDay(date); } }),
-        ]);
-      },
+      onPick: (date) => { C.picked = date; showPicked(); },
     };
   }
 
@@ -142,15 +133,11 @@
   /** The same switches as the Tracker's metrics: days, weeks or months, and how many. */
   function periodBar() {
     const L = C.lib;
-    if (CalUI.compact()) {
-      // = the Tracker's phone period row (PeriodRow), edge to edge
-      return h("div", { class: "hk-bleed", id: "chart-bar" }, L.periodRow({ unit: C.unit, count: C.count[C.unit], onChange: (u, n) => { C.unit = u; C.count[u] = n; paintBar(); load(); } }));
-    }
     const units = h("div", { class: "seg", role: "group", "aria-label": "Period" }, ["day", "week", "month"].map((u) =>
       h("button", { "aria-pressed": String(C.unit === u), text: L.UNIT_LABEL[u], onclick: () => { C.unit = u; paintBar(); load(); } })));
     const range = CalUI.select(L.RANGES[C.unit].map((n) => [String(n), `Last ${n} ${L.UNIT_WORD[C.unit]}`]), String(C.count[C.unit]), (v) => { C.count[C.unit] = Number(v); load(); }, "w-40");
     range.setAttribute("aria-label", "Range");
-    return h("div", { class: "row", id: "chart-bar" }, units, range);
+    return h("div", { class: "row touch-controls", id: "chart-bar" }, units, range);
   }
   function paintBar() {
     const bar = document.getElementById("chart-bar");

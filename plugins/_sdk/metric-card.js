@@ -20,14 +20,9 @@
 //   onChange(kind, def)      "values" after a value was set or deleted, "def" after the
 //                            metric was changed (with the new definition)
 //   onError(error)           where a refused call is shown; default: an alert line in the card
-// Needs /_sdk/base.css for its buttons and fields. On the phone (html[data-compact]) with
-// /_sdk/kit.js loaded, the row to enter a value is the Tracker's phone one: the Day's add
-// row in the card, opening a sheet with the value, the day and Delete (Metrics.tsx).
-//
-//   periodRow({ unit, count, onChange(unit, count) })  the phone's period row (= PeriodRow in
-//                            Metrics.tsx): "Last 30 days", every unit and range in a sheet
+// Needs /_sdk/base.css for its buttons and fields.
 
-import { dateLabel, formatValue, goalDate, metricName, mountChart, pace, parseNumber, RANGES, UNIT_WORD, withUnit } from "./chart.js";
+import { dateLabel, formatValue, goalDate, metricName, mountChart, pace, parseNumber, withUnit } from "./chart.js";
 
 const el = (tag, props, ...kids) => {
   const node = document.createElement(tag);
@@ -49,22 +44,6 @@ const todayISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-
-/** = dayWord in Metrics.tsx: "Today", "Yesterday", else "9 Dec". */
-function dayWord(date) {
-  const today = todayISO();
-  if (date === today) return "Today";
-  const y = new Date(`${today}T00:00:00`);
-  y.setDate(y.getDate() - 1);
-  const yesterday = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, "0")}-${String(y.getDate()).padStart(2, "0")}`;
-  return date === yesterday ? "Yesterday" : dateLabel(date, "day", false);
-}
-
-/** = PeriodRow in Metrics.tsx (needs /_sdk/kit.js). */
-export function periodRow({ unit, count, units = ["day", "week", "month"], label = "Period", onChange }) {
-  const options = units.flatMap((u) => RANGES[u].map((n) => ({ value: `${u}:${n}`, label: `Last ${n} ${UNIT_WORD[u]}` })));
-  return window.hyKit.choiceRow({ label, value: `${unit}:${count}`, options, onChange: (v) => { const [u, n] = v.split(":"); onChange(u, Number(n)); } });
-}
 
 const LABEL = "font-size:0.6875rem;font-weight:var(--hy-w-semibold,600);letter-spacing:0.05em;text-transform:uppercase;color:var(--hy-content-muted)";
 
@@ -125,17 +104,12 @@ export function mountMetricCard(host, initial) {
       const chartOptions = (typeof o.chart === "function" ? o.chart({ series: st.series, def }) : o.chart) || {};
       chart = mountChart(chartHost, {
         series: st.series, def, unit: o.unit, height: o.height, ...chartOptions,
-        onPick: (d, v) => {
-          st.date = d;
-          st.text = formatValue(v, def);
-          if (phone() && o.entry) { st.existing = v; openSheet(def); } else syncEntry();
-          if (chartOptions.onPick) chartOptions.onPick(d, v);
-        },
+        onPick: (d, v) => { st.date = d; st.text = formatValue(v, def); syncEntry(); if (chartOptions.onPick) chartOptions.onPick(d, v); },
       });
       const extra = o.extra && o.extra({ series: st.series, def });
       if (extra) box.append(extra);
     }
-    if (o.entry) box.append(phone() ? phoneEntry(def) : entryRow(def));
+    if (o.entry) box.append(entryRow(def));
     host.replaceChildren(box);
   }
 
@@ -157,44 +131,6 @@ export function mountMetricCard(host, initial) {
     return el("span", { class: "small " + (good === null ? "muted" : good ? "accent" : "bad"), title, text: `${p.rate > 0 ? "▲" : "▼"} ${def.unit ? `${shown} ${def.unit}` : shown}/wk` });
   }
 
-  // ---- the phone: the Day's add row, a sheet with the value, the day and Delete ------------------
-  const phone = () => compact && !!window.hyKit;
-  function phoneEntry(def) {
-    const has = st.existing !== null && st.existing !== undefined;
-    const open = () => openSheet(def);
-    const bar = window.hyKit.addBar({ placeholder: has ? `${dayWord(st.date)}: ${withUnit(st.existing, def)}` : `${dayWord(st.date)}${def.unit ? `, ${def.unit}` : ""}`, action: has ? "Edit" : "Add", onClick: open });
-    bar.classList.add("hk-add-inline");
-    return bar;
-  }
-  function openSheet(def) {
-    const K = window.hyKit;
-    const has = st.existing !== null && st.existing !== undefined;
-    K.sheet({ title: metricName(def) }, (close) => [
-      K.inputForm({
-        label: `${metricName(def)} value`, initial: st.text, placeholder: has ? formatValue(st.existing, def) : def.unit || "value",
-        inputmode: "decimal", action: has ? "Replace" : "Add", parse: (t) => parseNumber(t) ?? undefined,
-        onSet: async (v) => {
-          close();
-          try { await o.api.set(o.id, st.date, v); } catch (e) { return fail(e); }
-          afterValue();
-        },
-      }),
-      K.dateRow({ label: "Day", value: st.date, display: dayWord(st.date), max: todayISO(), onChange: async (day) => {
-        st.date = day;
-        st.text = "";
-        try { st.existing = await o.api.on(o.id, st.date); } catch (err) { return fail(err); }
-        close();
-        render();
-        openSheet(def);
-      } }),
-      has ? K.actionRow({ label: "Delete this day's value", hint: withUnit(st.existing, def), danger: true, trailing: null, onClick: async () => {
-        close();
-        try { await o.api.delete(o.id, st.date); } catch (e) { return fail(e); }
-        afterValue();
-      } }) : null,
-    ]);
-  }
-
   // ---- a day's value: a date, a value, Add or Replace, delete -----------------------------------
   let dateIn, valueIn, saveBtn, delBtn;
   function entryRow(def) {
@@ -212,7 +148,7 @@ export function mountMetricCard(host, initial) {
     });
     valueIn.addEventListener("input", () => { st.text = valueIn.value; syncEntry(); });
     syncEntry(def);
-    return el("form", { class: "row", onsubmit: async (e) => {
+    return el("form", { class: "row touch-controls", onsubmit: async (e) => {
       e.preventDefault();
       const v = parseNumber(st.text);
       if (v === null) return;

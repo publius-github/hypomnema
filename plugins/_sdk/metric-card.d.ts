@@ -26,11 +26,3 @@ export function mountMetricCard(
   host: HTMLElement,
   options: MetricCardOptions,
 ): { refresh(): Promise<void>; update(options: Partial<MetricCardOptions>): void; destroy(): void };
-/** The phone's period row (= PeriodRow in Metrics.tsx); needs /_sdk/kit.js. */
-export function periodRow(options: {
-  unit: "day" | "week" | "month";
-  count: number;
-  units?: ("day" | "week" | "month")[];
-  label?: string;
-  onChange: (unit: "day" | "week" | "month", count: number) => void;
-}): HTMLElement;
