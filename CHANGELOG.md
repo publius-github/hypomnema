@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.24 - 2026-12-09
+
+- Recurring: a rule can repeat on a weekday of the month ("first Monday", "1st and 3rd Friday", "last Friday") and skip periods: only every 2nd, 3rd... week or month, counted from a date you pick. The Simple builder has a new *Monthly, on a weekday* mode and an *Only every N weeks / months* row; the phone form has the same row next to its cron field. In `recurring.yml` these are `every: 2w` / `3m` and `from: YYYY-MM-DD`.
+
 ## 0.154.23 - 2026-12-08
 
 - Calories: logging a dish asks one thing, the grams you ate. The pot's weight is gone from the log row and from the wording everywhere: a dish keeps the weight of the whole finished thing, its calories are per 100 g of that, and a portion is the grams you type.
