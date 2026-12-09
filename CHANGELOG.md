@@ -2,6 +2,13 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.38 - 2026-12-09
+
+- Focus phrases can be moved up and down (↑ ↓ on each row, on the desktop and the phone). The rotations follow the list's order, so when each phrase lasts a few weeks from a set day, you choose which one comes first without deleting and re-adding them.
+- By week of the month, each phrase is now its own week: the rows read Week 1 to Week 5, a fifth week with no fifth phrase shows no focus instead of going back to the first, and the list takes 5 phrases at most.
+- The rotation is saved as soon as you change it; the Apply button is gone.
+- The Days page shows the week's focus in its header, as the Dashboard does.
+
 ## 0.154.37 - 2026-12-09
 
 - On the phone, a plugin's sheets and full-screen editors now cover the whole screen, the top bar and the tab bar included, like the app's own.
