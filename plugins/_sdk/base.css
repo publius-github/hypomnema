@@ -19,7 +19,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 /* the text weights, one step heavier on the phone (below) */
 :root { --hy-w-normal: 400; --hy-w-medium: 500; --hy-w-semibold: 600; --hy-w-bold: 700; }
-body { margin: 0; padding: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: var(--hy-w-normal); }
+/* = the app's body: text is not selected by a long press, a field's still is */
+body { margin: 0; padding: 0; font-size: 0.875rem; line-height: 1.25rem; font-weight: var(--hy-w-normal); user-select: none; -webkit-user-select: none; }
+input, textarea, [contenteditable] { user-select: text; -webkit-user-select: text; }
 h1, h2, h3, p { margin: 0; }
 
 /* a centered column like the Tracker's, not the whole width */
@@ -153,12 +155,13 @@ html[data-compact] .tab { padding: 0.5rem 0.75rem; }
    A mirror of src/mobile/settings/rows.tsx and SwitchKnob in src/mobile/controls.tsx; each
    rule names the classes it copies. Change one, change the other. */
 /* rows run edge to edge on the phone, past the page's padding, as the app's settings do */
-html[data-compact] .page .hk-bleed { margin-left: -1rem; margin-right: -1rem; }
+html[data-compact] .page .hk-bleed { margin-left: -1rem; margin-right: -1rem; padding-bottom: 0.5rem; } /* with the page's p-4, = the panel's pb-6 */
 /* = Section: pb-2; the caption px-4 pb-1 pt-5 text-xs font-medium uppercase tracking-wide text-accent;
      the rows divide-y divide-line/60; the footer px-4 pt-2 text-xs text-content-muted */
 .hk-section { padding-bottom: 0.5rem; }
 .hk-section-title { margin: 0; padding: 1.25rem 1rem 0.25rem; font-size: 0.75rem; line-height: 1rem; font-weight: var(--hy-w-medium); text-transform: uppercase; letter-spacing: 0.025em; color: var(--hy-accent, #6aa); }
-.hk-rows > * + * { border-top: 1px solid color-mix(in srgb, var(--hy-line, #444) 60%, transparent); }
+/* :not(:first-child) outranks .hk-row's border: none below, which would wipe the hairline */
+.hk-rows > :not(:first-child) { border-top: 1px solid color-mix(in srgb, var(--hy-line, #444) 60%, transparent); }
 .hk-footer { margin: 0; padding: 0.5rem 1rem 0; font-size: 0.75rem; line-height: 1rem; color: var(--hy-content-muted, #888); }
 /* = ROW: flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left, TEXT (15px on a 24px line) */
 .hk-row { display: flex; box-sizing: border-box; min-height: 3rem; width: 100%; align-items: center; gap: 0.75rem; padding: 0.625rem 1rem; text-align: left; font: inherit; font-size: 0.9375rem; line-height: 1.5rem; color: inherit; background: none; border: none; cursor: pointer; }
@@ -171,6 +174,7 @@ div.hk-row { cursor: default; }
 .hk-hint { display: block; font-size: 0.75rem; line-height: 1rem; color: var(--hy-content-muted, #888); }
 /* = ValueRow's value: max-w-[45%] shrink-0 truncate text-right text-sm text-accent */
 .hk-value { max-width: 45%; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-size: 0.875rem; line-height: 1.25rem; color: var(--hy-accent, #6aa); }
+/* a value that is shown, not set (no sheet behind it): not in the accent, which says "tap" */
 .hk-value-static { color: var(--hy-content-muted, #888); }
 .hk-trailing { flex-shrink: 0; color: var(--hy-content-muted, #888); }
 /* = SwitchKnob: h-7 w-12 rounded-full bg-line / bg-accent; the knob h-6 w-6 bg-white shadow, left/top 0.5, translate-x-5 */
@@ -185,7 +189,8 @@ div.hk-row { cursor: default; }
 /* = Sheet: fixed inset-0 z-30 flex-col justify-end bg-black/40; the sheet max-h-[80%] overflow-auto
      border-t border-line bg-surface pt-3, square and edge to edge; the title px-4 pb-2 font-semibold */
 .hk-backdrop { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(0, 0, 0, 0.4); }
-.hk-sheet { max-height: 80%; overflow: auto; border-top: 1px solid var(--hy-line, #444); background: var(--hy-surface, #1e1e1e); padding-top: 0.75rem; padding-bottom: 0.5rem; }
+/* no bottom padding: the app's is the safe area under the screen, and a plugin's sheet ends on the tab bar */
+.hk-sheet { max-height: 80%; overflow: auto; border-top: 1px solid var(--hy-line, #444); background: var(--hy-surface, #1e1e1e); padding-top: 0.75rem; }
 .hk-sheet-title { margin: 0; padding: 0 1rem 0.5rem; font-size: 1rem; line-height: 1.5rem; font-weight: var(--hy-w-semibold); }
 .hk-sheet-hint { padding-top: 0; padding-bottom: 0.5rem; }
 /* = NumberRow's Custom form: flex items-center gap-2 px-4 pb-4; the field rounded-lg border
@@ -195,6 +200,6 @@ div.hk-row { cursor: default; }
 .hk-input:focus { border-color: var(--hy-accent, #6aa); }
 .hk-set, .hk-primary { font: inherit; font-size: 1rem; line-height: 1.5rem; border: none; border-radius: 0.5rem; background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); color: #fff; font-weight: var(--hy-w-medium); padding: 0.5rem 1rem; cursor: pointer; }
 .hk-set:disabled, .hk-primary:disabled { opacity: 0.5; cursor: default; }
-/* a form's main action under its rows, the width of the screen less px-4 */
-.hk-actions { padding: 0.75rem 1rem; }
-.hk-primary { width: 100%; }
+/* a form's main action under its rows, = the phone's Save and Remove passphrase buttons:
+   self-start rounded-lg bg-accent-fill px-4 py-2 font-medium, in a px-4 py-4 block */
+.hk-actions { display: flex; padding: 1rem; }

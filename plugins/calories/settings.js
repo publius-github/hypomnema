@@ -273,10 +273,10 @@
           K.numberRow({ label: "Protein", value: d.p, min: 1, max: 1000, format: g, onChange: set("p") }),
           K.numberRow({ label: "Fat", value: d.f, min: 1, max: 1000, format: g, onChange: set("f") }),
           K.numberRow({ label: "Carbs", value: d.c, min: 1, max: 1000, format: g, onChange: set("c") }),
-          K.actionRow({ label: "Fill protein, fat and carbs from the calories", hint: "with the split chosen under Work it out", trailing: null, onClick: fill })),
+          K.actionRow({ label: "Fill protein, fat and carbs from the calories", hint: "With the split chosen under Work it out", trailing: null, onClick: fill })),
         K.section({ title: "Optional" },
           K.numberRow({ label: "Target weight", value: d.weightTarget, min: 30, max: 300, decimals: 1, optional: true, format: kg, onChange: set("weightTarget") }),
-          K.numberRow({ label: "Maintenance calories", hint: "a second line in Charts", value: d.maintenance, min: 500, max: 10000, optional: true, format: (n) => `${n} kcal`, onChange: set("maintenance") })),
+          K.numberRow({ label: "Maintenance calories", hint: "A second line in Charts", value: d.maintenance, min: 500, max: 10000, optional: true, format: (n) => `${n} kcal`, onChange: set("maintenance") })),
         K.primary({ label: "Save goal", disabled: !ok, onClick: save }),
         cancel];
     }
@@ -330,17 +330,17 @@
       K.section({ title: "Day parts", footer: "The day's calories are split into three budgets. What is left of a finished part moves to the next one." },
         K.numberRow({ label: "Morning share", value: s.shares.morning, presets: [20, 25, 30, 35], min: 10, max: 60, format: pct, onChange: saved((v) => (s.shares = Cal.sanitizeShares(v, s.shares.day))) }),
         K.numberRow({ label: "Day share", value: s.shares.day, presets: [30, 35, 40, 45, 50], min: 10, max: 80, format: pct, onChange: saved((v) => (s.shares = Cal.sanitizeShares(s.shares.morning, v))) }),
-        K.valueRow({ label: "Evening share", hint: "what is left", value: pct(100 - s.shares.morning - s.shares.day) }),
+        K.valueRow({ label: "Evening share", hint: "What is left", value: pct(100 - s.shares.morning - s.shares.day) }),
         time("morningEnd"), time("dayEnd"),
-        K.numberRow({ label: "Slack before amber", hint: "how far past its budget a part may go and still read green", value: s.amber, presets: [0, 5, 10, 15, 20], min: 0, max: 100, format: pct, onChange: saved((v) => (s.amber = v)) }),
+        K.numberRow({ label: "Slack before amber", hint: "How far past its budget a part may go and still read green", value: s.amber, presets: [0, 5, 10, 15, 20], min: 0, max: 100, format: pct, onChange: saved((v) => (s.amber = v)) }),
         resetRow(["shares", "bounds", "amber"])),
       K.section({ title: "Limits", footer: "How far over its target a macro may go before its bar turns amber." },
         tol("p", "Protein"), tol("f", "Fat"), tol("c", "Carbs"),
         resetRow(["tol"])),
       K.section({ title: "Water and body" },
-        K.numberRow({ label: "Water per kg of weight", hint: "the daily target is this times your weight", value: s.water.mlPerKg, presets: [25, 30, 35, 40], min: 15, max: 60, format: (n) => `${n} ml`, onChange: saved((v) => (s.water.mlPerKg = v)) }),
-        K.numberRow({ label: "Water from food", hint: "taken off the target", value: s.water.food, presets: [0, 10, 20, 30], min: 0, max: 50, format: pct, onChange: saved((v) => (s.water.food = v)) }),
-        K.choiceRow({ label: "BMI bands", value: s.athletic ? "1" : "0", options: [{ value: "0", label: "Standard" }, { value: "1", label: "Athletic (wider)", hint: "calls a muscular build overweight later" }], onChange: saved((v) => (s.athletic = v === "1")) }),
+        K.numberRow({ label: "Water per kg of weight", hint: "The daily target is this times your weight", value: s.water.mlPerKg, presets: [25, 30, 35, 40], min: 15, max: 60, format: (n) => `${n} ml`, onChange: saved((v) => (s.water.mlPerKg = v)) }),
+        K.numberRow({ label: "Water from food", hint: "Taken off the target", value: s.water.food, presets: [0, 10, 20, 30], min: 0, max: 50, format: pct, onChange: saved((v) => (s.water.food = v)) }),
+        K.choiceRow({ label: "BMI bands", value: s.athletic ? "1" : "0", options: [{ value: "0", label: "Standard" }, { value: "1", label: "Athletic (wider)", hint: "Calls a muscular build overweight later" }], onChange: saved((v) => (s.athletic = v === "1")) }),
         resetRow(["water", "athletic"]))));
   }
 

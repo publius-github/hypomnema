@@ -159,7 +159,8 @@
       onClick: () => sheet({ title: label }, (close) => inputForm({ label, initial: String(value), type, parse, onSet: (v) => { close(); if (v !== value) onChange(v); } })),
     });
 
-  /** A wide primary button under the rows (a form's Save); = the phone's ADD_BUTTON fill. */
+  /** A form's main action under its rows (Save), at the start of the line; = the phone's
+   *  Save buttons (MobileUpcoming, MobileLock). */
   const primary = ({ label, onClick, disabled }) =>
     h("div", { class: "hk-actions" }, h("button", { type: "button", class: "hk-primary", disabled: !!disabled, text: label, onclick: onClick }));
 
