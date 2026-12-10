@@ -515,7 +515,7 @@ function Recurring({
           onChange={(e) => setItems(e.target.value)}
           rows={2}
           placeholder="One task per line; {List} prefix picks a list"
-          className="resize-none rounded-lg border border-line bg-surface-alt px-3 py-2"
+          className="resize-none rounded-lg border border-line bg-surface-alt px-3 py-2 outline-hidden focus:border-accent"
         />
       </AddBox>
       <ul>
@@ -598,7 +598,7 @@ function Recurring({
                   }
                   rows={3}
                   placeholder="One task per line; {List} prefix picks a list"
-                  className="resize-none rounded-lg border border-line bg-surface-alt px-3 py-2"
+                  className="resize-none rounded-lg border border-line bg-surface-alt px-3 py-2 outline-hidden focus:border-accent"
                 />
                 <button
                   onClick={() => {

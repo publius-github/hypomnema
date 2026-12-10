@@ -124,7 +124,7 @@ export default function MobileTaskEditor({
             onBlur={commit}
             rows={2}
             // grows with the text up to half the screen, then scrolls
-            className="max-h-[50dvh] resize-none overflow-y-auto rounded-lg border border-line bg-surface-alt px-3 py-2 read-only:opacity-70"
+            className="max-h-[50dvh] resize-none overflow-y-auto rounded-lg border border-line bg-surface-alt px-3 py-2 outline-hidden focus:border-accent read-only:opacity-70"
           />
         </label>
 
@@ -141,7 +141,7 @@ export default function MobileTaskEditor({
             onBlur={commit}
             rows={4}
             placeholder={generated ? "" : "Markdown"}
-            className="resize-none rounded-lg border border-line bg-surface-alt px-3 py-2 read-only:opacity-70"
+            className="resize-none rounded-lg border border-line bg-surface-alt px-3 py-2 outline-hidden focus:border-accent read-only:opacity-70"
           />
         </label>
 

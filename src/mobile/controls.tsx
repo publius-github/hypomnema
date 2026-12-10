@@ -20,9 +20,13 @@ export const BUTTON_PRIMARY =
   "rounded-lg border border-accent-fill bg-accent-fill px-3 py-1.5 text-sm font-medium leading-5 text-white disabled:opacity-50";
 export const BUTTON_DANGER =
   "rounded-lg border border-danger/50 px-3 py-1.5 text-sm leading-5 text-danger disabled:opacity-50";
-/** A one-line field or a select at the same 34px; the 15px body type. */
+/**
+ * A one-line field or a select at the same 34px; the 15px body type.
+ * Focus shows as the accent border, as the desktop's .input and the
+ * plugins' .hk-input: without it the WebView drew its own bright ring.
+ */
 export const FIELD =
-  "rounded-lg border border-line px-3 py-1.5 text-[0.9375rem] leading-5";
+  "rounded-lg border border-line px-3 py-1.5 text-[0.9375rem] leading-5 outline-hidden focus:border-accent";
 
 /** The field and Add button that end Day, a list and the Lists index. */
 export const ADD_FIELD = `min-w-0 flex-1 bg-surface-alt ${FIELD}`;
