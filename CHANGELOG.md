@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.48 - 2026-12-10
+
+- Building the Android app from source on Windows no longer needs WSL: `scripts/android/build.ps1` builds the APK in PowerShell. It finds the Android Studio SDK, NDK and JDK, signs with your release key, and prints the signer at the end.
+
 ## 0.154.47 - 2026-12-10
 
 - On the phone, every switch between a few views or choices looks the same as the Lists / Checklists one at the top of Lists. That covers Upcoming's Scheduled / Birthdays / Recurring, a plugin's sections, the Tracker's days / weeks / months, the period switches inside plugins, and List / Group under the lists.
