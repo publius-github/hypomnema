@@ -23,6 +23,13 @@ import { BUTTON, BUTTON_PRIMARY, FIELD, ROW } from "./controls";
 
 type Sub = "scheduled" | "birthdays" | "recurring";
 
+// A closed row stops a long text at a few lines with an ellipsis, so one
+// entry never fills the screen; a tap opens the row on all of it. Not with
+// `block` beside it: that utility comes later in the CSS and its
+// display:block undid line-clamp's -webkit-box, so nothing was cut.
+const CLAMP_TITLE = "line-clamp-3";
+const CLAMP_NOTE = "line-clamp-2";
+
 const SUBS: { id: Sub; label: string }[] = [
   { id: "scheduled", label: "Scheduled" },
   { id: "birthdays", label: "Birthdays" },
@@ -184,9 +191,7 @@ function Scheduled({
                 className="min-w-0 flex-1 text-left"
               >
                 <span
-                  className={`block wrap-break-word ${
-                    opened ? "" : "line-clamp-2"
-                  }`}
+                  className={`wrap-break-word ${opened ? "block" : CLAMP_TITLE}`}
                 >
                   {event.title}
                 </span>
@@ -348,9 +353,7 @@ function Birthdays({
                 className="min-w-0 flex-1 text-left"
               >
                 <span
-                  className={`block wrap-break-word ${
-                    opened ? "" : "line-clamp-2"
-                  }`}
+                  className={`wrap-break-word ${opened ? "block" : CLAMP_TITLE}`}
                 >
                   {entry.name}
                 </span>
@@ -534,9 +537,7 @@ function Recurring({
                 className="min-w-0 flex-1 text-left"
               >
                 <span
-                  className={`block wrap-break-word ${
-                    opened ? "" : "line-clamp-2"
-                  }`}
+                  className={`wrap-break-word ${opened ? "block" : CLAMP_TITLE}`}
                 >
                   {rule.description || rule.items.join(", ")}
                 </span>
@@ -547,9 +548,7 @@ function Recurring({
                 </span>
                 {rule.description && (
                   <span
-                    className={`block wrap-break-word text-xs text-content-muted ${
-                      opened ? "" : "line-clamp-2"
-                    }`}
+                    className={`wrap-break-word text-xs text-content-muted ${opened ? "block" : CLAMP_NOTE}`}
                   >
                     {rule.items.join(", ")}
                   </span>
