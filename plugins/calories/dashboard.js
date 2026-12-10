@@ -499,6 +499,8 @@
 
   /** What an entry becomes at `g` grams: its snapshot scaled from the logged amount. */
   const scaledKcal = (it) => (it.g > 0 ? (it.e.kcal * it.g) / it.e.grams : 0);
+  /** A logged entry's kcal per 100 g, for its grams sheet. */
+  const per100Of = (it) => ({ kcal: it.e.grams > 0 ? (it.e.kcal * 100) / it.e.grams : 0 });
 
   /** The editor of one logged food or dish, in place of its row: change the grams of any
    *  ingredient, take one out, say which meal it was. It changes this entry of the day only:
@@ -569,8 +571,8 @@
       k.section({ title: one ? "Amount" : "Ingredients", footer: ed.items.length ? "Changes this entry only: the food or recipe it came from stays as it is." : "Nothing left: saving removes it from the day." },
         ...ed.items.map((it, i) => k.valueRow({
           label: one ? "Grams" : it.e.name, hint: `${Math.round(scaledKcal(it))} kcal`, value: `${Cal.r1(it.g)} g`,
-          onClick: () => k.askNumber({
-            title: one ? ed.name : it.e.name, hint: "Grams", value: Cal.r1(it.g), min: 0.1, max: 10000, decimals: 1,
+          onClick: () => CalUI.gramsSheet({
+            title: one ? ed.name : it.e.name, per100: per100Of(it), grams: it.g, quick: [["100 g", 100]],
             rows: one ? null : (closeSheet) => k.section({}, k.actionRow({ label: "Remove from this dish", danger: true, trailing: null, onClick: () => { closeSheet(); ed.items.splice(i, 1); scr.paint(); } })),
             onSet: (v) => { it.g = v; scr.paint(); },
           }),
@@ -582,17 +584,15 @@
 
   /** What a food or dish picked in the search asks: its grams and the meal, then Add. */
   function askGrams(x, onAdded) {
-    const k = K();
     let chosen = x.kind === "recipe" && x.preset.meal ? x.preset.meal : D.meal || Cal.mealAt(Cal.minuteOfDay(new Date()));
-    let mealNode;
-    const mealRow = () => k.choiceRow({ label: "Meal", value: chosen, options: meals(), onChange: (v) => { chosen = v; const next = mealRow(); mealNode.replaceWith(next); mealNode = next; } });
+    const mealChips = () => CalUI.mealChips(chosen, (v) => { chosen = v; });
     if (x.kind === "recipe") {
       const p = x.preset;
       const one = Cal.portionGrams(p.cooked, p.portions);
-      return k.askNumber({
-        title: p.name, hint: CalUI.describe(x).replace(" · type the grams you ate", "") + " · the grams you ate", value: one || null, placeholder: "grams",
-        min: 0.1, max: 10000, decimals: 1, action: "Add",
-        rows: () => k.section({}, (mealNode = mealRow())),
+      return CalUI.gramsSheet({
+        title: p.name, per100: CalUI.asFood(p), grams: one || 0, action: "Add",
+        quick: one ? [["1 portion", one], ["2 portions", one * 2], ["100 g", 100]] : [["100 g", 100], ["200 g", 200], ["300 g", 300]],
+        extra: mealChips(),
         onSet: CalUI.safe(async (g) => {
           D.meal = chosen;
           await logWithUndo(CalUI.portion(p, Cal.dishFactor(p.cooked, g), chosen, App.atFor(App.day)), p.name, p.key);
@@ -601,9 +601,9 @@
       });
     }
     const food = x.food;
-    return k.askNumber({
-      title: food.name, hint: `${CalUI.describe(x)} · grams`, value: food.serving || 100, min: 0.1, max: 10000, decimals: 1, action: "Add",
-      rows: () => k.section({}, (mealNode = mealRow())),
+    return CalUI.gramsSheet({
+      title: food.name, per100: food, grams: food.serving || 100, action: "Add", quick: CalUI.quickOf(food.serving),
+      extra: mealChips(),
       onSet: CalUI.safe(async (g) => {
         D.meal = chosen;
         await logWithUndo([{ id: S.newId(), food: food.key, ...Cal.entryOf(food, g, chosen, App.atFor(App.day)) }], food.name);

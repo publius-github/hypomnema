@@ -93,7 +93,10 @@
       if (onClose) onClose();
     };
     const box = h("div", { class: "hk-sheet", role: "dialog", "aria-modal": "true", "aria-label": title }, h("h3", { class: "hk-sheet-title", text: title }));
-    const backdrop = h("div", { class: "hk-backdrop", role: "presentation", onclick: (e) => { if (e.target === backdrop) close(); } }, box);
+    // only a tap that began on the backdrop closes it (= Sheet): one on the sheet's button
+    // that moved as the keyboard went down lands on the backdrop too
+    let downOnBackdrop = false;
+    const backdrop = h("div", { class: "hk-backdrop", role: "presentation", onpointerdown: (e) => { downOnBackdrop = e.target === backdrop; }, onclick: (e) => { if (e.target === backdrop && downOnBackdrop) close(); } }, box);
     box.append(...[build(close)].flat().filter(Boolean));
     document.body.append(backdrop);
     if (window.hypomnema && hypomnema.back) {
@@ -301,5 +304,30 @@
    *  path in Settings > Vault. */
   const block = (...kids) => h("div", { class: "hk-block" }, ...kids);
 
-  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, secondary, dayHeader, screen, addBar, field, textarea, block, dayLabel };
+  // ---- forms: a screen of fields, where a settings list of rows would be one tap too many ----
+  /** = the task editor's and a list editor's field caption (MobileTaskEditor, MobileLists):
+   *  text-xs uppercase tracking-wide text-content-muted over the control(s), gap-1; a muted
+   *  `hint` under them (live: pass an element to change later). */
+  const labeled = ({ label, hint }, ...controls) =>
+    // a <label> only round a field: one round buttons would hand every tap on it to the first
+    h(controls.every((c) => c instanceof HTMLInputElement || c instanceof HTMLTextAreaElement || c instanceof HTMLSelectElement) ? "label" : "div", { class: "hk-labeled" },
+      h("span", { class: "hk-caption", text: label }),
+      ...controls,
+      hint ? (typeof hint === "string" ? h("span", { class: "hk-hint", text: hint }) : hint) : null);
+
+  /** = controls.tsx FIELD on bg-surface-alt (the task editor's fields): 34px, 15px type. */
+  const input = (props) => h("input", { class: "hk-input", ...props });
+
+  /** = the Lists/Checklists switch (MobileLists): equal buttons, the chosen one bg-accent/15
+   *  text-accent. [{ value, label }]; `onChange(value)`. */
+  function segmented({ label, options, value, onChange }) {
+    const box = h("div", { class: "hk-segmented", role: "radiogroup", "aria-label": label });
+    const paint = (current) => box.replaceChildren(...options.map((o) =>
+      h("button", { type: "button", role: "radio", "aria-checked": String(o.value === current), text: o.label,
+        onclick: () => { if (o.value !== current) { paint(o.value); onChange(o.value); } } })));
+    paint(value);
+    return box;
+  }
+
+  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, secondary, dayHeader, screen, addBar, field, textarea, block, dayLabel, labeled, input, segmented };
 })();

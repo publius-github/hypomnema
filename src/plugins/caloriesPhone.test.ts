@@ -122,16 +122,16 @@ describe("Calories on the phone", () => {
     search.value = "oats";
     search.dispatchEvent(new Event("input"));
     byText(".library-phone .hk-list-row", "Oats")!.click();
-    expect($(".hk-screen-label")?.textContent).toBe("Food");
-    expect(byText(".hk-screen .hk-row", "Calories")?.textContent).toContain("kcal");
+    expect($(".hk-screen-label")?.textContent).toBe("Built-in food");
+    expect($<HTMLInputElement>(".hk-screen input[aria-label=Calories]")?.value).not.toBe("");
     $<HTMLButtonElement>(".hk-back")!.click();
     expect($(".hk-screen")).toBeNull();
 
     $<HTMLButtonElement>(".library-phone .hk-add-button")!.click();
     byText(".hk-sheet .hk-row", "Set or dish")!.click();
     expect($(".hk-screen-label")?.textContent).toBe("New set or dish");
-    byText(".hk-screen .hk-row", "A dish")!.click();
-    expect(byText(".hk-screen .hk-row", "Whole dish weighs")).toBeTruthy();
+    byText(".hk-screen .hk-segmented button", "Dish")!.click();
+    expect($(".hk-screen input[aria-label='Whole dish weighs, g']")).toBeTruthy();
     $<HTMLButtonElement>(".hk-back")!.click();
     expect($(".hk-sheet")?.getAttribute("aria-label")).toBe("Throw away your changes?");
     byText(".hk-sheet .hk-row", "Keep editing")!.click();
@@ -140,5 +140,36 @@ describe("Calories on the phone", () => {
     byText(".hk-sheet .hk-row", "Discard")!.click();
     expect($(".hk-screen")).toBeNull();
     expect(steps).toHaveLength(0);
+  });
+
+  it("adds a food to a set with the grams typed, and saves it", async () => {
+    navListeners.forEach((fn) => fn("presets"));
+    await vi.waitFor(() => expect($(".library-phone")).not.toBeNull());
+    $<HTMLButtonElement>(".library-phone .hk-add-button")!.click();
+    byText(".hk-sheet .hk-row", "Set or dish")!.click();
+    const name = $<HTMLTextAreaElement>(".hk-screen textarea[aria-label=Name]")!;
+    name.value = "My breakfast";
+    name.dispatchEvent(new Event("input"));
+    byText(".hk-screen button", "Add a food")!.click();
+    const field = $$(".hk-screen .hk-add-field").pop() as HTMLInputElement;
+    field.value = "oats";
+    field.dispatchEvent(new Event("input"));
+    byText(".hk-screen .hk-list-row", "Oats")!.click();
+    const grams = $<HTMLInputElement>(".hk-sheet .hk-input")!;
+    grams.value = "45";
+    grams.dispatchEvent(new Event("input"));
+    grams.form!.requestSubmit();
+    await vi.waitFor(() => expect($(".hk-sheet")).toBeNull());
+    expect(byText(".hk-screen .item-card", "Oats")?.textContent).toContain("45 g");
+    byText(".hk-screen .item-card", "Oats")!.querySelector<HTMLButtonElement>(".item-card-main")!.click();
+    const again = $<HTMLInputElement>(".hk-sheet .hk-input")!;
+    again.value = "50";
+    again.dispatchEvent(new Event("input"));
+    again.form!.requestSubmit();
+    expect(byText(".hk-screen .item-card", "Oats")?.textContent).toContain("50 g");
+    $<HTMLButtonElement>(".hk-screen .form-save")!.click();
+    await vi.waitFor(() => expect($(".hk-screen")).toBeNull());
+    expect(files.get("presets.json")).toContain("My breakfast");
+    expect(files.get("presets.json")).toContain('"g":50');
   });
 });

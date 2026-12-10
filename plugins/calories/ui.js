@@ -245,6 +245,52 @@
     return { input, list, render };
   };
 
+  /** How much of a food or a dish, on the phone (as Diaita's quantity sheet): its kcal per
+   *  100 g, quick amounts as chips, the grams field with what they come to, the action.
+   *  `per100` is food-like ({ kcal }); `quick` [[label, grams]]; `extra` nodes under the field
+   *  (the meal); `rows(close)` at the foot (Remove). The keyboard stays up while a chip or the
+   *  action is tapped, so the sheet does not jump from under the finger. */
+  U.gramsSheet = ({ title, per100, grams, quick = [], action = "Set", extra, rows, onSet }) => {
+    const K = window.hyKit;
+    const keep = (e) => e.preventDefault(); // a tap that keeps the field's focus (and the keyboard)
+    return K.sheet({ title }, (close) => {
+      const input = K.input({ type: "text", inputmode: "decimal", value: grams > 0 ? U.fmt(Cal.r1(grams)) : "", placeholder: "grams", "aria-label": "Grams", enterkeyhint: "done" });
+      const comes = h("span", { class: "grams-kcal" });
+      const set = h("button", { type: "submit", class: "hk-set", text: action, onmousedown: keep });
+      const parse = () => {
+        const t = input.value.trim().replace(",", ".");
+        const n = Number(t);
+        return t && Number.isFinite(n) && n > 0 && n <= 100000 ? Cal.r1(n) : undefined;
+      };
+      const sync = () => {
+        const g = parse();
+        set.disabled = g === undefined;
+        comes.textContent = g === undefined ? "" : `${Math.round((per100.kcal * g) / 100)} kcal`;
+      };
+      input.addEventListener("input", sync);
+      sync();
+      setTimeout(() => { input.focus(); input.select(); }, 0);
+      return [
+        h("p", { class: "hk-footer hk-sheet-hint", text: `${Math.round(per100.kcal)} kcal per 100 g` }),
+        quick.length ? h("div", { class: "grams-quick" }, quick.map(([label, g]) =>
+          h("button", { type: "button", class: "chip", text: label, onmousedown: keep, onclick: () => { input.value = U.fmt(g); sync(); } }))) : null,
+        h("form", { class: "hk-form", onsubmit: (e) => { e.preventDefault(); const g = parse(); if (g !== undefined) { close(); onSet(g); } } },
+          input, h("span", { class: "grams-unit", text: "g" }), comes, set),
+        ...[extra].flat().filter(Boolean),
+        rows ? rows(close) : null,
+      ];
+    });
+  };
+  /** The quick amounts of a food: 100 g and its usual portion. */
+  U.quickOf = (serving, portionLabel = "portion") => {
+    const out = [["100 g", 100]];
+    if (serving > 0 && serving !== 100) out.push([`${portionLabel} ${U.fmt(serving)} g`, serving]);
+    return out;
+  };
+  /** The meal as chips (the phone's grams sheet): `onChange(meal)`. */
+  U.mealChips = (value, onChange) =>
+    h("div", { class: "hk-block meal-chips" }, window.hyKit.segmented({ label: "Meal", options: Cal.MEALS.map(([v, label]) => ({ value: v, label })), value, onChange }));
+
   /** Laid out for the phone (html[data-compact], set by sdk.js from the app's theme). */
   U.compact = () => document.documentElement.dataset.compact !== undefined;
 

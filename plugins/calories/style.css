@@ -178,3 +178,32 @@ html[data-compact] .toast { z-index: 40; left: 0.5rem; right: 0.5rem; bottom: 4.
 .hk-search { padding: 0.5rem; display: flex; }
 .hk-search-chips > .chips { padding: 0.5rem 1rem; }
 html[data-compact] .chip { font-size: 0.875rem; line-height: 1.25rem; padding: 0.375rem 0.75rem; }
+/* the phone's grams sheet (CalUI.gramsSheet): the quick amounts over the field, the unit and
+   what the grams come to beside it */
+.grams-quick { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0 1rem 0.75rem; }
+.grams-unit { color: var(--hy-content-muted); }
+.grams-kcal { min-width: 4.5rem; text-align: right; font-size: 0.875rem; color: var(--hy-content-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meal-chips { padding-top: 0; }
+/* the Library's phone editors (presets.js openPresetPhone, openFoodPhone): a form on the screen,
+   as Diaita's: the app's spacing (8px from the edges and between blocks, 12px inside) */
+.form-page { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.form-dish { display: flex; flex-direction: column; gap: 0.25rem; }
+.form-dish:empty { display: none; }
+.form-head { margin: 0.25rem 0 0; font-size: 0.75rem; line-height: 1rem; font-weight: var(--hy-w-medium); text-transform: uppercase; letter-spacing: 0.025em; color: var(--hy-accent); }
+.form-head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
+.form-aside { font-size: 0.75rem; color: var(--hy-content-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.form-name { resize: none; overflow: hidden; font-size: 0.9375rem; line-height: 1.25rem; padding: 0.375rem 0.75rem; }
+.form-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.form-tags .chip, .grams-quick .chip { font-size: 0.875rem; line-height: 1.25rem; padding: 0.375rem 0.75rem; }
+.form-wide, .form-save { width: 100%; justify-content: center; }
+.form-row { display: flex; gap: 0.5rem; }
+.form-row > * { flex: 1; justify-content: center; }
+.bad-field { border-color: var(--hy-danger) !important; }
+/* a food in a set or dish: a card, the whole of it opens the grams; the ✕ takes it out */
+.form-items { display: flex; flex-direction: column; gap: 0.5rem; }
+.item-card { display: flex; align-items: stretch; border: 1px solid var(--hy-line); border-radius: 0.5rem; background: var(--hy-surface-alt); }
+.item-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; padding: 0.5rem 0.75rem; text-align: left; font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+.item-card-name { font-size: 0.9375rem; line-height: 1.25rem; overflow-wrap: anywhere; }
+.item-card-remove { flex: none; width: 2.75rem; display: flex; align-items: center; justify-content: center; color: var(--hy-content-muted); background: none; border: none; cursor: pointer; }
