@@ -13,8 +13,9 @@
 # Env overrides:
 #   ANDROID_ABIS          space-separated ABIs (default: aarch64)
 #                         one or more of: aarch64 armv7 i686 x86_64
-#   ANDROID_HOME          Android SDK root (default: %LOCALAPPDATA%\Android\Sdk,
-#                         where Android Studio puts it)
+#   ANDROID_HOME          Android SDK root (default: C:\Android\Sdk, else
+#                         %LOCALAPPDATA%\Android\Sdk; a path without spaces is safer
+#                         for the NDK)
 #   ANDROID_NDK_HOME      NDK root (default: the newest under $ANDROID_HOME\ndk)
 #   JAVA_HOME             JDK root (default: Android Studio's bundled jbr, else
 #                         the java on PATH)
@@ -87,9 +88,15 @@ function Assert-RequiredPrograms {
 function Resolve-AndroidSdk {
   Write-Info "Locating the Android SDK, NDK and JDK"
   if (-not $env:ANDROID_HOME) {
-    $default = Join-Path $env:LOCALAPPDATA 'Android\Sdk'
-    if (Test-Path $default) { $env:ANDROID_HOME = $default }
-    else { Exit-WithError "ANDROID_HOME is not set and there is no SDK at $default; install Android Studio (it puts the SDK there) or set ANDROID_HOME" }
+    # C:\Android\Sdk first: Android Studio's default under %LOCALAPPDATA% has the
+    # user name in it, and a space there breaks the NDK's tools
+    $candidates = @('C:\Android\Sdk', (Join-Path $env:LOCALAPPDATA 'Android\Sdk'))
+    $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($found) { $env:ANDROID_HOME = $found }
+    else { Exit-WithError "ANDROID_HOME is not set and there is no SDK at $($candidates -join ' or '); install it with Android Studio or set ANDROID_HOME" }
+  }
+  if ($env:ANDROID_HOME.Contains(' ')) {
+    Write-WarnLog "The SDK path has a space in it ($env:ANDROID_HOME): the NDK's tools may fail on it; C:\Android\Sdk is safer"
   }
   if (-not (Test-Path $env:ANDROID_HOME)) { Exit-WithError "ANDROID_HOME does not exist: $env:ANDROID_HOME" }
   Write-Info "ANDROID_HOME: $env:ANDROID_HOME"
