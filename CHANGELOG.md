@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.50 - 2026-12-10
+
+- Security: serde_json updated to 1.0.157 for three advisories in JSON parsing (RUSTSEC-2026-0649, -0650, -0659).
+
 ## 0.154.49 - 2026-12-10
 
 - Phone Reminders is laid out as on the desktop: three tabs (Focus, Reminders, Schedule), each a plain list with + Add at the top; tap a row to edit it in place, with Save and Delete inside.
