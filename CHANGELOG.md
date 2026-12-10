@@ -2,7 +2,7 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
-## 0.154.51 - 2026-12-10
+## 0.154.52 - 2026-12-10
 
 Two months of work since 0.153.2, released together.
 
