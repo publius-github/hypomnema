@@ -19,7 +19,7 @@ import {
   parseSchedule,
   type BuilderState,
 } from "../components/ScheduleBuilder";
-import { BUTTON, BUTTON_PRIMARY, FIELD, ROW } from "./controls";
+import { BUTTON, BUTTON_PRIMARY, FIELD, ROW, TabSwitch } from "./controls";
 
 type Sub = "scheduled" | "birthdays" | "recurring";
 
@@ -86,21 +86,7 @@ export default function MobileUpcoming() {
 
   return (
     <div className="flex h-full flex-col">
-      <nav className="flex shrink-0 border-b border-line">
-        {SUBS.map((entry) => (
-          <button
-            key={entry.id}
-            onClick={() => setSub(entry.id)}
-            className={`flex-1 px-2 py-3 text-sm ${
-              sub === entry.id
-                ? "border-b-2 border-accent text-accent"
-                : "text-content-muted"
-            }`}
-          >
-            {entry.label}
-          </button>
-        ))}
-      </nav>
+      <TabSwitch label="Upcoming" tabs={SUBS} current={sub} onSelect={setSub} />
 
       {errors.length > 0 && (
         <p className="border-b border-danger/40 bg-danger/10 px-4 py-2 text-sm text-danger">

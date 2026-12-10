@@ -6,7 +6,7 @@ import MobileCalendar from "./MobileCalendar";
 import MobileReview from "./MobileReview";
 import { TrackerView } from "../sections/Tracker";
 import MobileSettings from "./MobileSettings";
-import { BAR } from "./controls";
+import { BAR, TabSwitch } from "./controls";
 import { ActionRow, Section } from "./settings/rows";
 import { useAppStore } from "../store";
 import { PluginPage } from "../plugins/PluginPanel";
@@ -178,27 +178,7 @@ function PluginScreen({
   return (
     <div className="flex h-full flex-col">
       {nav ? (
-        <div
-          role="tablist"
-          aria-label={label}
-          className={`flex items-center gap-1 px-2 ${BAR}`}
-        >
-          {nav.sections.map((section) => (
-            <button
-              key={section.id}
-              role="tab"
-              aria-selected={nav.current === section.id}
-              onClick={() => pick(section.id)}
-              className={`min-w-0 flex-1 truncate rounded-lg py-2 text-sm font-medium ${
-                nav.current === section.id
-                  ? "bg-accent/15 text-accent"
-                  : "text-content-muted"
-              }`}
-            >
-              {section.label}
-            </button>
-          ))}
-        </div>
+        <TabSwitch label={label} tabs={nav.sections} current={nav.current} onSelect={pick} />
       ) : (
         <header className={`flex items-center gap-2 px-2 ${BAR}`}>
           <button onClick={onBack} className="px-2 py-1 text-content-muted">

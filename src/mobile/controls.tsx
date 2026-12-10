@@ -91,3 +91,49 @@ export function SwitchKnob({ checked }: { checked: boolean }) {
     </span>
   );
 }
+
+/**
+ * The look of one choice among a few, the same on every switch of the
+ * phone: the chosen one tinted in the accent (bg-accent/15 text-accent),
+ * the others muted, rounded-lg, no outline. TabSwitch, the Tracker's
+ * period switch (PeriodBar) and the plugin kit (.hk-segmented, and .seg on
+ * the phone) all wear it.
+ */
+// no padding of its own: py-2 in a screen's bar (TabSwitch, as Lists), py-1.5 in
+// the content, where every control is 34px (PeriodBar)
+export const CHOICE = "rounded-lg text-sm font-medium";
+export const choiceTone = (selected: boolean) =>
+  selected ? "bg-accent/15 text-accent" : "text-content-muted";
+
+/**
+ * The tabs at the top of a screen that has a few views (Lists/Checklists,
+ * Upcoming's Scheduled/Birthdays/Recurring, a plugin's sections): equal
+ * buttons in the screen's BAR. Mirror: plugins/_sdk/base.css .hk-segmented.
+ */
+export function TabSwitch<T extends string>({
+  label,
+  tabs,
+  current,
+  onSelect,
+}: {
+  label: string;
+  tabs: readonly { id: T; label: string }[];
+  current: T;
+  onSelect: (id: T) => void;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className={`flex items-center gap-1 px-2 ${BAR}`}>
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          role="tab"
+          aria-selected={current === tab.id}
+          onClick={() => onSelect(tab.id)}
+          className={`min-w-0 flex-1 truncate py-2 ${CHOICE} ${choiceTone(current === tab.id)}`}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+}

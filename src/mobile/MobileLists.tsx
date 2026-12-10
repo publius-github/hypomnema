@@ -13,7 +13,7 @@ import Sections from "./Sections";
 import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import ListCard from "./ListCards";
 import { useBackStep } from "./back";
-import { ADD_BUTTON, ADD_FIELD, BAR, BUTTON, BUTTON_DANGER, FIELD, ROW, Toggle } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, BAR, BUTTON, BUTTON_DANGER, CHOICE, choiceTone, FIELD, ROW, TabSwitch, Toggle } from "./controls";
 import type { List } from "../types";
 import { readable } from "../lib/color";
 
@@ -567,27 +567,15 @@ export default function MobileLists() {
           </div>
         )}
         {/* the desktop's Lists and Checklists pages, behind one tab */}
-        <div
-          role="tablist"
-          aria-label="Kind of list"
-          className={`flex items-center gap-1 px-2 ${BAR}`}
-        >
-          {(["todo", "checklist"] as const).map((kind) => (
-            <button
-              key={kind}
-              role="tab"
-              aria-selected={scope === kind}
-              onClick={() => setScope(kind)}
-              className={`flex-1 rounded-lg py-2 text-sm font-medium ${
-                scope === kind
-                  ? "bg-accent/15 text-accent"
-                  : "text-content-muted"
-              }`}
-            >
-              {kind === "checklist" ? "Checklists" : "Lists"}
-            </button>
-          ))}
-        </div>
+        <TabSwitch
+          label="Kind of list"
+          tabs={[
+            { id: "todo", label: "Lists" },
+            { id: "checklist", label: "Checklists" },
+          ]}
+          current={scope}
+          onSelect={setScope}
+        />
         <div className="relative min-h-0 flex-1">
           <div
             ref={cardsScroll}
@@ -621,16 +609,14 @@ export default function MobileLists() {
           {/* the same field makes both: a phone with no way to create a
               group could only ever see the ones a desktop had made; Go to
               shares the row, so the buttons live in one place */}
-          <div className="flex gap-2 text-xs">
+          <div className="flex items-center gap-1">
+            {/* what the field makes: the phone's one switch look (CHOICE) */}
             {(["list", "group"] as const).map((kind) => (
               <button
                 key={kind}
+                aria-pressed={newKind === kind}
                 onClick={() => setNewKind(kind)}
-                className={`rounded-full px-3 py-1 ${
-                  newKind === kind
-                    ? "bg-accent/15 text-accent"
-                    : "border border-line text-content-muted"
-                }`}
+                className={`px-3 py-1 ${CHOICE} ${choiceTone(newKind === kind)}`}
               >
                 {kind === "list" ? (scope === "checklist" ? "Checklist" : "List") : "Group"}
               </button>
@@ -640,7 +626,7 @@ export default function MobileLists() {
                 setJumpQuery("");
                 setJumpOpen(true);
               }}
-              className="ml-auto rounded-full border border-line px-3 py-1 text-content-muted"
+              className="ml-auto rounded-lg border border-line px-3 py-1 text-sm text-content-muted"
             >
               Go to…
             </button>

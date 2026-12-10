@@ -286,10 +286,15 @@ button.hk-add-field { color: var(--hy-content-muted, #888); cursor: pointer; ove
 /* = MobileTaskEditor's field: flex flex-col gap-1, the caption text-xs uppercase tracking-wide text-content-muted */
 .hk-labeled { display: flex; min-width: 0; flex-direction: column; gap: 0.25rem; }
 .hk-caption { font-size: 0.75rem; line-height: 1rem; text-transform: uppercase; letter-spacing: 0.025em; color: var(--hy-content-muted, #888); }
-/* = the Lists/Checklists switch: flex gap-1, each flex-1 rounded-lg py-2 text-sm font-medium, the
+/* = controls.tsx CHOICE / TabSwitch (the Lists/Checklists switch): flex gap-1, each flex-1 rounded-lg py-2 text-sm font-medium, the
      chosen one bg-accent/15 text-accent, the others text-content-muted */
 .hk-segmented { display: flex; gap: 0.25rem; }
-.hk-segmented > button { flex: 1; min-width: 0; border-radius: 0.5rem; border: none; background: none; padding: 0.5rem 0.25rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; font-weight: var(--hy-w-medium); color: var(--hy-content-muted, #888); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hk-segmented > button { flex: 1; min-width: 0; border-radius: 0.5rem; border: none; background: none; padding: 0.375rem 0.25rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; font-weight: var(--hy-w-medium); color: var(--hy-content-muted, #888); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hk-segmented > button[aria-checked="true"] { background: color-mix(in srgb, var(--hy-accent, #6aa) 15%, transparent); color: var(--hy-accent, #6aa); }
 /* = controls.tsx BUTTON_DANGER: 34px, a danger outline */
 .hk-danger-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 0.5rem; border: 1px solid color-mix(in srgb, var(--hy-danger, #c55) 50%, transparent); background: none; padding: 0.375rem 0.75rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; color: var(--hy-danger, #c55); cursor: pointer; }
+/* on the phone a .seg wears the phone's one switch look (controls.tsx CHOICE, as Lists/Checklists
+   and .hk-segmented): no outline, the chosen word tinted in the accent */
+html[data-compact] .seg { border: none; border-radius: 0; gap: 0.25rem; overflow: visible; }
+html[data-compact] .seg button { border-radius: 0.5rem; padding: 0.375rem 0.75rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: var(--hy-w-medium); }
+html[data-compact] .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--hy-accent, #6aa) 15%, transparent); color: var(--hy-accent, #6aa); }
