@@ -86,7 +86,11 @@ export default function MobileReview() {
         </button>
       </header>
 
-      <div className="flex items-center gap-3 border-b border-line px-4 py-3 text-sm">
+      {/* the figures in a grid of three, so done, every origin and open each
+          keep a column of their own however many origins the week has; in
+          one row with the button they squeezed into each other */}
+      <div className="flex flex-col gap-2 border-b border-line p-3 text-sm">
+        <div className="grid grid-cols-3 gap-x-3 gap-y-2">
         <Stat
           label={`done${rate !== null ? ` (${rate}%)` : ""}`}
           value={`${done.length}/${past.length}`}
@@ -99,6 +103,7 @@ export default function MobileReview() {
           />
         ))}
         <Stat label="open" value={`${stillOpen.length}`} />
+        </div>
         <button
           onClick={() => {
             useAppStore
@@ -106,7 +111,7 @@ export default function MobileReview() {
               .openJournalDate(offset === 0 ? today : end);
             setTab("journal");
           }}
-          className={`${BUTTON} shrink-0 text-content-muted`}
+          className={`${BUTTON} self-start text-content-muted`}
         >
           Weekly note
         </button>
@@ -197,8 +202,8 @@ export default function MobileReview() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <span className="min-w-0 flex-1">
-      <span className="block text-lg font-semibold">{value}</span>
+    <span className="min-w-0">
+      <span className="block truncate text-lg font-semibold">{value}</span>
       <span className="block truncate text-xs text-content-muted">{label}</span>
     </span>
   );
