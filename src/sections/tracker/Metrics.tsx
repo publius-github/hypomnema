@@ -26,6 +26,7 @@ import {
   type Trend,
 } from "../../../plugins/_sdk/chart.js";
 import PeriodBar from "../../components/PeriodBar";
+import { DatePick } from "../../components/dateFields";
 import { BUTTON } from "../../mobile/controls";
 import type {
   MetricDef,
@@ -105,6 +106,7 @@ function MetricCard({
 }) {
   const def = view.def;
   const vaultVersion = useAppStore((s) => s.vaultVersion);
+  const metricsVersion = useAppStore((s) => s.metricsVersion);
   const [series, setSeries] = useState<MetricSeries | null>(null);
   const [date, setDate] = useState(todayISO);
   const [existing, setExisting] = useState<number | null>(null);
@@ -125,7 +127,7 @@ function MetricCard({
     return () => {
       cancelled = true;
     };
-  }, [def.id, unit, count, vaultVersion, reload]);
+  }, [def.id, unit, count, vaultVersion, metricsVersion, reload]);
 
   // what the picked day holds: Add or Replace, and whether Delete shows
   useEffect(() => {
@@ -138,7 +140,7 @@ function MetricCard({
     return () => {
       cancelled = true;
     };
-  }, [def.id, date, vaultVersion, reload]);
+  }, [def.id, date, vaultVersion, metricsVersion, reload]);
 
   const changed = () => {
     setText("");
@@ -255,13 +257,12 @@ function MetricCard({
           save();
         }}
       >
-        <input
-          type="date"
+        <DatePick
           aria-label={`${metricName(def)} date`}
           className="input w-32 shrink-0 px-2 text-xs"
           value={date}
           max={todayISO()}
-          onChange={(e) => setDate(e.target.value || todayISO())}
+          onChange={(v) => setDate(v || todayISO())}
         />
         <input
           type="text"
@@ -576,6 +577,7 @@ export default function Metrics({
   onIndex?: (rows: { anchor: string; name: string }[]) => void;
 }) {
   const vaultVersion = useAppStore((s) => s.vaultVersion);
+  const metricsVersion = useAppStore((s) => s.metricsVersion);
   const [overview, setOverview] = useState<MetricsOverview | null>(null);
   const [unit, setUnit] = useState<MetricUnit>("day");
   const [count, setCount] = useState(DEFAULT_RANGE.day);
@@ -592,7 +594,7 @@ export default function Metrics({
     return () => {
       cancelled = true;
     };
-  }, [vaultVersion, reload]);
+  }, [vaultVersion, metricsVersion, reload]);
 
   useEffect(() => {
     if (overview)

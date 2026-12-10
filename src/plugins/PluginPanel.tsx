@@ -20,6 +20,9 @@ import { pluginUrl } from "./url";
 /** On the phone the app draws the page's sections in its own bar: `onNav`
  *  hears them, and a new `select` (a section picked there, with a count
  *  so the same one can be picked twice) is passed to the page. */
+/** The metric commands that change what the Tracker shows. */
+const WRITES_METRICS = new Set(["measurement_set", "measurement_delete", "metric_add", "metric_update"]);
+
 export type NavHooks = {
   onNav: (nav: PluginNav) => void;
   select: { id: string; seq: number } | null;
@@ -62,7 +65,12 @@ function PluginPanel({ plugin, nav }: { plugin: PluginInfo; nav?: NavHooks }) {
       list: (dir) => invoke("plugin_storage_list", { id, dir }),
       remove: (path) => invoke("plugin_storage_remove", { id, path }),
       theme: readTheme,
-      metric: (command, args) => invoke(command as keyof Commands, args as never),
+      metric: async (command, args) => {
+        const result = await invoke(command as keyof Commands, args as never);
+        // a value or a definition the plugin wrote shows in the Tracker at once
+        if (WRITES_METRICS.has(command)) useAppStore.getState().bumpMetrics();
+        return result;
+      },
       back: (d) => {
         setDepth(d);
         onDepth.current?.(d);

@@ -34,6 +34,10 @@ export interface VaultSlice {
   /// bumped after every engine pass (manual or watcher-triggered) so
   /// sections holding YAML-derived local state know to reload
   vaultVersion: number;
+  /// bumped when a plugin writes the Tracker's metrics (a value or a
+  /// definition), so the Tracker's cards reload what the plugin added
+  metricsVersion: number;
+  bumpMetrics: () => void;
   init: () => Promise<void>;
   runEngine: () => Promise<EngineOutcome | null>;
   setConfigErrors: (errors: ConfigError[]) => void;
@@ -63,6 +67,11 @@ export const createVaultSlice: StateCreator<AppState, [], [], VaultSlice> = (
   error: null,
   configErrors: [],
   vaultVersion: 0,
+  metricsVersion: 0,
+  bumpMetrics: () => {
+    set((s) => ({ metricsVersion: s.metricsVersion + 1 }));
+    void get().loadMetrics();
+  },
 
   init: async () => {
     try {
