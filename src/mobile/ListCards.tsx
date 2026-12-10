@@ -60,6 +60,8 @@ export default function ListCard({
   return (
     <button
       data-card={list.name}
+      // the scrubber's dash in the list's colour, as the Day's sections
+      data-color={list.color ? readable(list.color, "mark") : undefined}
       onClick={onOpen}
       className="mb-2 block w-full break-inside-avoid overflow-hidden rounded-xl border border-line bg-surface-alt text-left"
     >
