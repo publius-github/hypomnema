@@ -29,13 +29,18 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: /\.visual\.spec\.ts$/,
+      testIgnore: /\.(visual|phone)\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     {
       name: "visual",
       testMatch: /\.visual\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      // the README's phone screenshots (screenshots.phone.spec.ts), on demand only
+      name: "screenshots",
+      testMatch: /screenshots\.phone\.spec\.ts$/,
     },
   ],
   webServer: {

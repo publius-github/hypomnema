@@ -14,7 +14,9 @@
 // core does (`{ kind, message }`, error.rs `Wire`), so a retry after that
 // goes through; `?configerror` reports a
 // broken config file from every engine pass; `?signedin` is a desktop
-// signed in to Google.
+// signed in to Google; `?demo` swaps the test data for a fuller vault
+// that reads like real use, for the README's screenshots
+// (screenshots.phone.spec.ts) and never for a test.
 
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 
@@ -25,6 +27,7 @@ import type { Commands } from "../../src/lib/ipc";
 type Args = Record<string, unknown>;
 
 const params = new URLSearchParams(window.location.search);
+const DEMO = params.has("demo");
 const VAULT = "C:\\Users\\e2e\\Hypomnema";
 
 function isoDate(offsetDays: number): string {
@@ -40,6 +43,8 @@ const state = {
     ...defaultConfig,
     theme: params.get("theme") === "light" ? "light" : "dark",
     kb_path: VAULT,
+    // room for the status and navigation bars the screenshots draw
+    ...(DEMO ? { mobile_safe_area_top: 36, mobile_safe_area_bottom: 48 } : {}),
   } as AppConfig,
   lists: [] as List[],
   groups: [] as ListGroup[],
@@ -90,8 +95,96 @@ function makeTask(fields: NewTask & Partial<Task>): Task {
   } as Task;
 }
 
+/** `?demo`: a week of real-looking use, as the example vault reads. */
+function demoSeed() {
+  const inbox = makeList("Inbox", { auto: true });
+  const home = makeList("Home", { color: "#5194e6", favorite: true });
+  const work = makeList("Work", { color: "#c678dd" });
+  const reading = makeList("Reading", { color: "#2bb39a" });
+  const trip = makeList("Lisbon trip", { color: "#e5a33d", kind: "checklist" });
+  const packing = makeList("Packing", { kind: "checklist" });
+  // enough lists that the Lists tab scrolls and shows its scrubber
+  const shopping = makeList("Shopping", { color: "#e06c75" });
+  const garden = makeList("Garden", { color: "#98c379" });
+  const gifts = makeList("Gift ideas");
+  const someday = makeList("Someday");
+  state.lists.push(inbox, home, work, reading, trip, packing, shopping, garden, gifts, someday);
+  // groups, so the index shows lists filed under headings as well as loose
+  const group = (name: string, color: string | null, members: List[]) => {
+    const g = { id: state.nextId++, name, sort_order: state.groups.length, color };
+    state.groups.push(g);
+    members.forEach((l) => (l.group_id = g.id));
+  };
+  group("Household", "#5194e6", [home, shopping, garden]);
+  group("Work and study", "#c678dd", [work, reading]);
+  const day = (title: string, patch: Partial<Task> = {}) =>
+    makeTask({ title, scheduled_date: isoDate(0), ...patch });
+  const recurring = (title: string, cadence: string, key: string, patch: Partial<Task> = {}) =>
+    day(title, { origin: "recurring", cadence, rule_key: key, period_key: isoDate(0), ...patch });
+  state.tasks.push(
+    day("{Work} Call with the design team", { origin: "scheduled", time: "11:30" }),
+    day("Renew the passport", { overdue: true, origin_date: isoDate(-3) }),
+    day("Pick up the dry cleaning", { status: "done", completed_at: new Date().toISOString() }),
+    // Daily runs three deep, so the day reads as a day in use, and Weekly
+    // starts at the screen's foot: there is more below
+    recurring("Stretch for ten minutes", "daily", "stretch"),
+    recurring("Drink a glass of water", "daily", "water"),
+    recurring("Water the plants", "daily", "plants"),
+    recurring("{Finance} Pay the bills", "weekly", "bills"),
+    recurring("Empty the inbox", "weekly", "inbox"),
+    recurring("Take out the recycling", "weekly", "recycling"),
+    makeTask({ title: "Prepare the quarterly report", scheduled_date: isoDate(1), list_id: work.id, time: "15:00" }),
+    makeTask({ title: "{Errands} Buy coffee beans", list_id: home.id }),
+    makeTask({ title: "{Errands} Return the library books", list_id: home.id }),
+    makeTask({ title: "{Repairs} Fix the leaking tap", list_id: home.id }),
+    makeTask({ title: "{Repairs} Replace the hallway bulb", list_id: home.id }),
+    makeTask({ title: "Hear back from the landlord", list_id: home.id, status: "waiting" }),
+    makeTask({ title: "Write the release notes", list_id: work.id }),
+    makeTask({ title: "Answer the onboarding questions", list_id: work.id }),
+    makeTask({ title: "Plan the next sprint", list_id: work.id }),
+    makeTask({ title: "Thinking, Fast and Slow", list_id: reading.id }),
+    makeTask({ title: "The Pragmatic Programmer", list_id: reading.id }),
+    makeTask({ title: "Book the flights", list_id: trip.id, status: "done", completed_at: new Date().toISOString() }),
+    makeTask({ title: "Reserve the hotel", list_id: trip.id }),
+    makeTask({ title: "Passport and travel insurance", list_id: packing.id }),
+    makeTask({ title: "Sort out the old photos", list_id: inbox.id }),
+    makeTask({ title: "Oat milk", list_id: shopping.id }),
+    makeTask({ title: "Olive oil", list_id: shopping.id }),
+    makeTask({ title: "Batteries for the remote", list_id: shopping.id }),
+    makeTask({ title: "Plant the tulip bulbs", list_id: garden.id }),
+    makeTask({ title: "Prune the apple tree", list_id: garden.id }),
+    makeTask({ title: "Board game for Sam", list_id: gifts.id }),
+    makeTask({ title: "Learn to make sourdough", list_id: someday.id }),
+    makeTask({ title: "Walk the Camino", list_id: someday.id }),
+    makeTask({ title: "Read Moby-Dick", list_id: reading.id }),
+    makeTask({ title: "Call grandma", scheduled_date: isoDate(-2), status: "done", completed_at: new Date().toISOString() }),
+    makeTask({ title: "{Health} Book the dentist", scheduled_date: isoDate(-1), status: "done", completed_at: new Date().toISOString() }),
+    makeTask({ title: "Finish the tax return", scheduled_date: isoDate(-2), status: "done", completed_at: new Date().toISOString(), origin: "scheduled" }),
+  );
+  state.notes.set(
+    "Welcome.md",
+    "# Welcome\n\nHypomnema keeps your days, lists and notes as plain files in one folder.\n\n## Where to start\n\n- Plan today on the **Day** tab\n- Keep longer things in **Lists**\n- Write a line in the **Journal** each evening\n- Link notes with [[Ideas]] and [[Reading notes]]\n\n> Notes are Markdown: they open in any editor, and sync with the vault.\n",
+  );
+  state.notes.set("Ideas.md", "# Ideas\n\n- a calmer weekly review\n- one focus phrase per week\n- walk after lunch\n");
+  state.notes.set("Reading notes.md", "# Reading notes\n\n## Thinking, Fast and Slow\n\nTwo systems: fast intuition and slow deliberation.\n");
+  state.notes.set("Recipes/Shakshuka.md", "# Shakshuka\n\nEggs poached in a spiced tomato sauce.\n");
+  state.notes.set("Trips/Lisbon.md", "# Lisbon\n\n- Alfama at sunset\n- Tram 28\n");
+  state.journal.set(
+    isoDate(0),
+    "Slow morning. Coffee on the balcony, then straight into the release checklist.\n\n" +
+      "The design call is at 11:30 - bring the phone screenshots and the notes from Monday.\n\n" +
+      "Three things for today:\n\n- finish the checklist before lunch\n- walk after lunch, no phone\n- call grandma back about Sunday\n\n" +
+      "Read twenty pages of *Thinking, Fast and Slow* last night: the bit about the planning fallacy hit close to home.\n",
+  );
+  state.journal.set(isoDate(-1), "Shipped the first public build. Celebrated with pasta.\n");
+  state.journal.set(isoDate(-2), "Finished the tax return at last.\n");
+  state.journal.set(isoDate(-6), "Long walk by the river.\n");
+  state.journal.set(isoDate(-40), "A slow week.\n");
+}
+
 function seed() {
   if (params.has("empty")) return;
+  if (DEMO) return demoSeed();
   const inbox = makeList("Inbox", { auto: true });
   const home = makeList("Home", { color: "#5194e6" });
   const work = makeList("Work");
@@ -185,6 +278,15 @@ function kbTree(): KbNode[] {
 }
 
 const noErrors = { errors: [] };
+
+/** `?demo`: the day's schedule blocks. */
+const DEMO_BLOCKS = [
+  { from: "07:00", to: "09:00", label: "Morning routine" },
+  { from: "09:00", to: "12:00", label: "Deep work" },
+  { from: "12:00", to: "13:00", label: "Lunch and a walk" },
+  { from: "13:00", to: "16:00", label: "Meetings and mail" },
+  { from: "16:00", to: "18:00", label: "Wrap up and plan tomorrow" },
+];
 
 /** `?fail=` as command -> the error kind its calls reject with, and how
  *  many of them still will. */
@@ -360,9 +462,12 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
 
   // views the core computes
   dashboard_context: (a) => ({
-    focus: "Ship the open-source release",
-    days: (a.dates as string[]).map((date) => ({ date, reminders: [] })),
-    blocks: [],
+    focus: DEMO ? "Finish one thing before starting the next" : "Ship the open-source release",
+    days: (a.dates as string[]).map((date) => ({
+      date,
+      reminders: DEMO ? ["Step away from the screen for a walk"] : [],
+    })),
+    blocks: DEMO ? DEMO_BLOCKS : [],
     errors: [],
   }),
   calendar_outlook: () => [],
@@ -436,7 +541,15 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
   },
   daily_streaks: () => [],
   upcoming_events: () => ({
-    events: [{ date: isoDate(20), title: "Conference talk", time: "14:00", source: "scheduled.yml" }],
+    events: DEMO
+      ? [
+          { date: isoDate(3), title: "Dentist check-up", time: "08:45", source: "scheduled.yml" },
+          { date: isoDate(9), title: "Flight to Lisbon", time: "07:10", source: "scheduled.yml" },
+          { date: isoDate(16), title: "Renew the car insurance", time: null, source: "scheduled.yml" },
+          { date: isoDate(20), title: "Conference talk: plain files that outlive their apps", time: "14:00", source: "scheduled.yml" },
+          { date: isoDate(34), title: "Book club: The Pragmatic Programmer", time: "19:00", source: "scheduled.yml" },
+        ]
+      : [{ date: isoDate(20), title: "Conference talk", time: "14:00", source: "scheduled.yml" }],
     ...noErrors,
   }),
   // the edit itself is the core's (config_files.rs tests); the window's
@@ -473,18 +586,42 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
     ],
     ...noErrors,
   }),
-  reminders_overview: () => ({
-    focus: "Ship the open-source release",
-    rotation: "weekly",
-    every: null,
-    from: null,
-    phrases: ["Ship the open-source release"],
-    reminders: [{ day_type: "workday", text: "Plan the first hour before opening mail" }],
-    blocks: [{ from: "09:00", to: "10:00", label: "Deep work" }],
-    today: isoDate(0),
-    today_reminders: [],
-    errors: [],
-  }),
+  reminders_overview: () =>
+    DEMO
+      ? {
+          focus: "Finish one thing before starting the next",
+          rotation: "cycle",
+          every: "1w",
+          from: isoDate(-9),
+          phrases: [
+            "Ship the open-source release",
+            "Finish one thing before starting the next",
+            "Say no to one meeting a day",
+            "Leave the desk at six",
+          ],
+          reminders: [
+            { schedule: "0 0 * * 1-5", text: "Step away from the screen for a walk" },
+            { schedule: "0 0 * * 1", text: "Plan the week before opening mail" },
+            { schedule: "0 0 * * 5", text: "Clear the desk and the downloads folder" },
+            { schedule: "0 0 1 * *", text: "Back up the vault to the external drive" },
+          ],
+          blocks: DEMO_BLOCKS,
+          today: isoDate(0),
+          today_reminders: ["Step away from the screen for a walk"],
+          errors: [],
+        }
+      : {
+          focus: "Ship the open-source release",
+          rotation: "weekly",
+          every: null,
+          from: null,
+          phrases: ["Ship the open-source release"],
+          reminders: [{ day_type: "workday", text: "Plan the first hour before opening mail" }],
+          blocks: [{ from: "09:00", to: "10:00", label: "Deep work" }],
+          today: isoDate(0),
+          today_reminders: [],
+          errors: [],
+        },
 
   // journal and notes
   // newest first, as journal::list_entries returns them

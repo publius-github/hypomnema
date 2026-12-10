@@ -17,6 +17,7 @@
     "coverage": "vitest run --coverage",
     "e2e": "playwright test --project=chromium",
     "e2e:visual": "playwright test --project=visual",
+    "screenshots:phone": "playwright test --project=screenshots",
     "tauri": "tauri",
     "app:dev": "tauri dev --config src-tauri/tauri.dev.conf.json"
   },
@@ -51,6 +52,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@eslint/js": "9.39.1",
+    "@fontsource-variable/roboto": "^5.3.1",
     "@playwright/test": "1.65.0",
     "@tailwindcss/postcss": "4.3.5",
     "@tauri-apps/cli": "2.12.4",
