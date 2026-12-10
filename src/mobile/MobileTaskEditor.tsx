@@ -146,11 +146,13 @@ export default function MobileTaskEditor({
         </label>
 
         <div className="flex gap-3">
-          <label className="flex min-w-0 flex-1 flex-col gap-1">
+          {/* a div: DatePick is a label of its own, and labels do not nest */}
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-xs uppercase tracking-wide text-content-muted">
               Date
             </span>
             <DatePick
+              aria-label="Date"
               value={date}
               disabled={generated}
               placeholder="No date"
@@ -162,7 +164,7 @@ export default function MobileTaskEditor({
               }}
               className={`${FIELD} bg-surface-alt has-[:disabled]:opacity-70`}
             />
-          </label>
+          </div>
           <label className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-xs uppercase tracking-wide text-content-muted">
               Time
