@@ -2,6 +2,12 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.49 - 2026-12-10
+
+- Phone Reminders is laid out as on the desktop: three tabs (Focus, Reminders, Schedule), each a plain list with + Add at the top; tap a row to edit it in place, with Save and Delete inside.
+- Phone Review: the week's figures sit in a grid of three with Weekly note under them, instead of one cramped row where the labels overlapped.
+- Diaita on the phone: the Library's add row picks Set, Dish or Food above a real name field; Add opens that editor with the name already filled in, with no extra menu in between.
+
 ## 0.154.48 - 2026-12-10
 
 - Building the Android app from source on Windows no longer needs WSL: `scripts/android/build.ps1` builds the APK in PowerShell. It finds the Android Studio SDK, NDK and JDK, signs with your release key, and prints the signer at the end.
