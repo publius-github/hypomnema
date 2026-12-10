@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.47 - 2026-12-10
+
+- On the phone, every switch between a few views or choices looks the same as the Lists / Checklists one at the top of Lists. That covers Upcoming's Scheduled / Birthdays / Recurring, a plugin's sections, the Tracker's days / weeks / months, the period switches inside plugins, and List / Group under the lists.
+
 ## 0.154.46 - 2026-12-10
 
 - A weight you log in Diaita shows up in the Tracker's weight chart right away, with no restart.
