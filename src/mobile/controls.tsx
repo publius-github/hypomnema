@@ -1,3 +1,5 @@
+import { useState, type ReactNode } from "react";
+
 /**
  * A screen's top bar: one height on every phone screen (the Day header's
  * 44px buttons plus 6px either side), so its bottom hairline sits at the
@@ -134,6 +136,60 @@ export function TabSwitch<T extends string>({
           {tab.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** A list's empty line, centered and muted. */
+export function Empty({ children }: { children: ReactNode }) {
+  return (
+    <li className="px-4 py-8 text-center text-sm text-content-muted">
+      {children}
+    </li>
+  );
+}
+
+/**
+ * The add form of a phone list of rules (Upcoming, Reminders), folded away
+ * until asked for, at the top of its list:
+ * open, it would push the list down; at the bottom it would sit under
+ * a long list's worth of scrolling.
+ */
+export function AddBox({
+  children,
+  onAdd,
+}: {
+  children: ReactNode;
+  onAdd: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className={`${BUTTON_PRIMARY} m-2`}
+      >
+        + Add
+      </button>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 border-b border-line p-2">
+      {children}
+      <div className="flex gap-2">
+        <button
+          onClick={onAdd}
+          className={`${BUTTON_PRIMARY} flex-1`}
+        >
+          Add
+        </button>
+        <button
+          onClick={() => setOpen(false)}
+          className={BUTTON}
+        >
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }

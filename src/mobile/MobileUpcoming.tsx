@@ -19,7 +19,7 @@ import {
   parseSchedule,
   type BuilderState,
 } from "../components/ScheduleBuilder";
-import { BUTTON, BUTTON_PRIMARY, FIELD, ROW, TabSwitch } from "./controls";
+import { AddBox, BUTTON_PRIMARY, Empty, FIELD, ROW, TabSwitch } from "./controls";
 
 type Sub = "scheduled" | "birthdays" | "recurring";
 
@@ -645,54 +645,3 @@ export function orderByCalendar(
     });
 }
 
-function Empty({ children }: { children: React.ReactNode }) {
-  return (
-    <li className="px-4 py-8 text-center text-sm text-content-muted">
-      {children}
-    </li>
-  );
-}
-
-/**
- * The add form, folded away until asked for, at the top of its list:
- * open, it would push the list down; at the bottom it would sit under
- * a long list's worth of scrolling.
- */
-function AddBox({
-  children,
-  onAdd,
-}: {
-  children: React.ReactNode;
-  onAdd: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  if (!open) {
-    return (
-      <button
-        onClick={() => setOpen(true)}
-        className={`${BUTTON_PRIMARY} m-2`}
-      >
-        + Add
-      </button>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-2 border-b border-line p-2">
-      {children}
-      <div className="flex gap-2">
-        <button
-          onClick={onAdd}
-          className={`${BUTTON_PRIMARY} flex-1`}
-        >
-          Add
-        </button>
-        <button
-          onClick={() => setOpen(false)}
-          className={BUTTON}
-        >
-          Cancel
-        </button>
-      </div>
-    </div>
-  );
-}
