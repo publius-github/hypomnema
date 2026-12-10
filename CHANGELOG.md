@@ -2,6 +2,11 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.51 - 2026-12-10
+
+- Phone Lists: the side scrubber marks each list in its own colour, as the Day marks its sections.
+- The README's phone screenshots are retaken on the current interface, with Journal, Upcoming and Tracker added.
+
 ## 0.154.50 - 2026-12-10
 
 - Security: serde_json updated to 1.0.157 for three advisories in JSON parsing (RUSTSEC-2026-0649, -0650, -0659).
