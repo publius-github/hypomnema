@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Hypomnema",
-  "version": "0.154.45",
+  "version": "0.154.46",
   "identifier": "com.hypomnema.app",
   "build": {
     "beforeDevCommand": "npm run dev",

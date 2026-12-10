@@ -2,6 +2,18 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.154.46 - 2026-12-10
+
+- A weight you log in Diaita shows up in the Tracker's weight chart right away, with no restart.
+- Plugin buttons that submit a form (Add, Set, Save in a sheet, the value field on a metric card) work again. Before this, logging a food by its grams or setting the grams of an ingredient did nothing.
+- On the phone, sheets with a field now sit above the keyboard instead of under it. A tap that starts on a sheet's button no longer closes the sheet when the keyboard goes down.
+- Diaita on the phone: picking a food or a dish opens one grams sheet. It shows the kcal per 100 g, quick amounts (100 g, a portion), what the grams come to, and the meal as a switch. A food you add to a set or a dish asks for its grams straight away.
+- Diaita's Library on the phone: a set, dish or food opens as a form with its fields on the screen. Ingredients are cards: tap one to change its grams, or ✕ to take it out.
+- Dates on the phone read day first ("10 Dec 2026") in the task editor, Upcoming, the Tracker and plugin metric cards, the same as on the desktop, whatever the phone's language.
+- Fields on the phone get the accent border when focused, instead of a bright white ring.
+- Reminders on the phone follow the phone's layout: each file is a list of full-width rows. Tapping a row opens its editor in a sheet, with its text, order or schedule and Delete, and each list ends with an Add row.
+- Upcoming on the phone cuts a long entry to three lines with an ellipsis. Tap it to see the rest.
+
 ## 0.154.45 - 2026-12-09
 
 - The Calories plugin is now called Diaita, with a short description. Its data stays where it was.
