@@ -419,7 +419,11 @@ function Show-Signer {
     Sort-Object { [version]($_.Name -replace '[^\d.].*$', '') } | Select-Object -Last 1 |
     ForEach-Object { Join-Path $_.FullName 'apksigner.bat' }
   if (-not $signer -or -not (Test-Path $signer)) { Write-WarnLog "apksigner not found under build-tools; signer not checked"; return }
-  $digest = & $signer verify --print-certs $Apk 2>&1 | Select-String 'SHA-256 digest' | Select-Object -First 1
+  # Java warns on stderr ("A restricted method ... has been called"), which Windows
+  # PowerShell turns into a terminating error under Stop: read it as plain text
+  $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+  try { $digest = & $signer verify --print-certs $Apk 2>&1 | ForEach-Object { "$_" } | Select-String 'SHA-256 digest' | Select-Object -First 1 }
+  finally { $ErrorActionPreference = $prev }
   if ($digest) { Write-Info "Signer: $($digest.Line.Trim())" } else { Write-WarnLog "apksigner could not read the APK's signer" }
 }
 
@@ -483,8 +487,25 @@ function Main {
     Write-Info "Build finished"
   }
   catch {
+    Stop-GradleDaemon
     Exit-WithError $_.Exception.Message
   }
+  Stop-GradleDaemon
+}
+
+# The Gradle daemon the build started outlives the script and keeps its
+# console handles open, so whatever ran the script (a terminal pipe, a
+# background job) waits on it forever. Stopped at the end, built or not;
+# the next build starts a new one.
+function Stop-GradleDaemon {
+  if (-not (Test-Path "$Gen/gradlew.bat")) { return }
+  Push-Location $Gen
+  try {
+    $prev = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    & .\gradlew.bat --stop *> $null
+    $ErrorActionPreference = $prev
+  }
+  finally { Pop-Location }
 }
 
 Main
