@@ -41,14 +41,20 @@ Download `Hypomnema_<version>_arm64.apk` from the same [release](https://github.
 
 The default vault lives in the app's own folder, which Android deletes with the app. To keep it in an ordinary folder instead (one a backup or another app can see), use Settings > Vault > *Move to another folder*; the folder browser's *Allow access* opens Android's *All files access* switch for the app. *Save a copy to Downloads* on the same page copies the vault to `Download/Hypomnema/`.
 
+<!-- taken by `npm run screenshots:phone` (e2e/tests/screenshots.phone.spec.ts); the widgets are a capture from a real phone -->
 <p align="center">
-  <img src="docs/screenshots/android/android-day-tab.jpg" width="32%" alt="Android, Day: today's tasks under their sections, the week's focus on top">
-  <img src="docs/screenshots/android/android-lists-tab.jpg" width="32%" alt="Android, Lists: the lists with their open counts">
-  <img src="docs/screenshots/android/android-list-opened.jpg" width="32%" alt="Android, an open list: its tasks, a dated one first">
+  <img src="docs/screenshots/android/android-day-tab.png" width="32%" alt="Android, Day: today's tasks in their sections, the week's focus, a reminder and the schedule's now and next on top">
+  <img src="docs/screenshots/android/android-lists-tab.png" width="32%" alt="Android, Lists: lists filed under groups, each with its open tasks, the side scrubber in the lists' colours">
+  <img src="docs/screenshots/android/android-list-opened.png" width="32%" alt="Android, an open list: its tasks under their categories, a waiting one below">
 </p>
 <p align="center">
-  <img src="docs/screenshots/android/android-notes-tab.jpg" width="32%" alt="Android, Notes: the vault's folders, the config files folded away">
-  <img src="docs/screenshots/android/android-note-opened.jpg" width="32%" alt="Android, a note open for reading, Markdown coloured as on the desktop">
+  <img src="docs/screenshots/android/android-notes-tab.png" width="32%" alt="Android, Notes: the vault's notes and folders">
+  <img src="docs/screenshots/android/android-note-opened.png" width="32%" alt="Android, a note open for reading, Markdown coloured as on the desktop">
+  <img src="docs/screenshots/android/android-journal-tab.png" width="32%" alt="Android, Journal: today's entry">
+</p>
+<p align="center">
+  <img src="docs/screenshots/android/android-upcoming.png" width="32%" alt="Android, Upcoming: the scheduled events ahead, with birthdays and recurring rules a tab away">
+  <img src="docs/screenshots/android/android-tracker.png" width="32%" alt="Android, Tracker: weight against its goal with the date it is reached, and the habits' weekly completion">
   <img src="docs/screenshots/android/android-widgets.jpg" width="32%" alt="Android home screen: the today and lists widgets">
 </p>
 

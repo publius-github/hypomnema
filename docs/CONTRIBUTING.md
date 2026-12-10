@@ -96,6 +96,21 @@ node scripts/general/prune-target.mjs [--days N] [--dry-run]
 node scripts/general/third-party-licenses.mjs
 ```
 
+## Screenshots
+
+A change to the interface is not finished until the README's screenshots show it: retake the ones it touches before the change is pushed and merged, so the README never shows an app that no longer exists.
+
+**Phone.** One command retakes them all (`e2e/tests/screenshots.phone.spec.ts`, the `screenshots` Playwright project, never part of `npm run e2e`):
+
+```bash
+npm run screenshots:phone                      # writes docs/screenshots/android/*.png
+SHOTS_DIR=/some/folder npm run screenshots:phone   # elsewhere, for a look first
+```
+
+They are the phone interface over the e2e fake core with `?demo`, a fuller vault than the tests use (`demoSeed` in `e2e/app/backend.ts`), at the fixed e2e clock, so a rerun redraws the same scenes: a Pixel-sized screen (412x915 at 2.625, 1082x2402 pixels), the dark theme, Roboto (`@fontsource-variable/roboto`, a dev dependency used only here) and Android's status and navigation bars drawn into the safe-area room the demo config leaves. To show a feature, give the demo vault the data that shows it and add a `test` that opens the screen and calls `shoot`; keep each screen full but not crowded (a section running off the foot reads as a day in use). The home-screen widgets live outside the app and stay a capture from a real phone (`android-widgets.jpg`).
+
+**Desktop.** `docs/screenshots/*.png` are captures of the real app on the example vault (the desktop's *Try it with an example*): the window centred on a plain background and cropped to 1330x880, 24px from every edge, the Dashboard also in the light theme (`dashboard-light.png`) for light-theme readers.
+
 ## Version and release
 
 The `VERSION` file at the root is the single source of truth for the version; never edit it or the manifests' versions by hand:
