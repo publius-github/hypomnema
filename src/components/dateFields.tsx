@@ -85,3 +85,64 @@ export function MonthDayInput(props: {
 }) {
   return <MaskedDateInput groups={[2, 2]} placeholder="MM-DD" {...props} />;
 }
+
+const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * A date as the app writes it everywhere, day before month whatever the
+ * system's locale: "10 Dec 2026" (the charts' dateLabel), "10 Dec" with
+ * `year: false`. The phone's WebView is often en-US, which would put the
+ * month first.
+ */
+export function dayMonth(dateISO: string, year = true): string {
+  const day = `${Number(dateISO.slice(8, 10))} ${MONTHS_SHORT[Number(dateISO.slice(5, 7)) - 1]}`;
+  return year ? `${day} ${dateISO.slice(0, 4)}` : day;
+}
+
+/**
+ * A picked date: the field shows it as "10 Dec 2026" and a tap opens the
+ * system calendar. The native date input lays over it unseen, since its
+ * own text follows the system locale (mm/dd/yyyy on an en-US phone).
+ * plugins/_sdk/kit.js mirrors it (hyKit.dateField).
+ */
+export function DatePick({
+  value,
+  onChange,
+  className = "",
+  max,
+  disabled = false,
+  placeholder = "Date",
+  "aria-label": ariaLabel,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  className?: string;
+  max?: string;
+  disabled?: boolean;
+  placeholder?: string;
+  "aria-label"?: string;
+}) {
+  return (
+    <label className={`relative flex items-center ${className}`}>
+      <span className={`truncate ${value ? "" : "text-content-muted"}`}>
+        {value ? dayMonth(value) : placeholder}
+      </span>
+      <input
+        type="date"
+        value={value}
+        max={max}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker?.();
+          } catch {
+            // an older WebView opens it on the tap itself
+          }
+        }}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"
+      />
+    </label>
+  );
+}

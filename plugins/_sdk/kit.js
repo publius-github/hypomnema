@@ -218,9 +218,9 @@
     if (day === today) return "Today";
     if (day === shift(today, 1)) return "Tomorrow";
     if (day === shift(today, -1)) return "Yesterday";
-    return new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+    return new Date(`${day}T00:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
   };
-  const dateLine = (day) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+  const dateLine = (day) => new Date(`${day}T00:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
   /** = DayHeader (src/mobile/DayHeader.tsx), the Day's and the Journal's: ‹ the day's name
    *  over its date › in the middle - the name opens the system calendar - and Today on the

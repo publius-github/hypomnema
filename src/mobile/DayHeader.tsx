@@ -6,7 +6,7 @@ export function dayLabel(date: string, today: string): string {
   if (date === today) return "Today";
   if (date === addDaysISO(today, 1)) return "Tomorrow";
   if (date === addDaysISO(today, -1)) return "Yesterday";
-  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+  return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
     weekday: "long",
     day: "numeric",
     month: "short",
@@ -15,7 +15,7 @@ export function dayLabel(date: string, today: string): string {
 
 /** The date under the day's name: "Wed, 14 Oct". */
 function dateLine(date: string): string {
-  return new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+  return new Date(`${date}T00:00:00`).toLocaleDateString("en-GB", {
     weekday: "short",
     day: "numeric",
     month: "short",

@@ -126,9 +126,13 @@ export function mountMetricCard(host, initial) {
   }
 
   // ---- a day's value: a date, a value, Add or Replace, delete -----------------------------------
-  let dateIn, valueIn, saveBtn, delBtn;
+  let dateIn, dateText, valueIn, saveBtn, delBtn;
   function entryRow(def) {
-    dateIn = el("input", { class: "input", style: "width:8rem", type: "date", "aria-label": `${metricName(def)} date`, max: todayISO(), value: st.date });
+    // = dateFields.tsx DatePick: the field shows "10 Dec 2026" whatever the system's locale
+    // (the native input's own text is mm/dd/yyyy on an en-US phone); the input lies over it unseen
+    dateIn = el("input", { class: "date-pick-input", type: "date", "aria-label": `${metricName(def)} date`, max: todayISO(), value: st.date, onclick: () => { try { dateIn.showPicker && dateIn.showPicker(); } catch { /* opens on the tap */ } } });
+    dateText = el("span", { text: dateLabel(st.date, "day") });
+    const datePick = el("label", { class: "input date-pick", style: "width:8rem" }, dateText, dateIn);
     valueIn = el("input", { class: "input", style: "width:6rem", type: "text", inputmode: "decimal", "aria-label": `${metricName(def)} value`, value: st.text });
     saveBtn = el("button", { class: "btn btn-sm", type: "submit" });
     delBtn = el("button", { class: "btn btn-ghost btn-icon btn-sm danger", type: "button", title: "Delete this day's value", "aria-label": `Delete the ${metricName(def)} value of ${st.date}`, onclick: async () => {
@@ -148,13 +152,14 @@ export function mountMetricCard(host, initial) {
       if (v === null) return;
       try { await o.api.set(o.id, st.date, v); } catch (err) { return fail(err); }
       afterValue();
-    } }, dateIn, valueIn, saveBtn, delBtn);
+    } }, datePick, valueIn, saveBtn, delBtn);
   }
   function syncEntry(def) {
     if (!dateIn || !st.view) return;
     def = def || st.view.def;
     const has = st.existing !== null && st.existing !== undefined;
     dateIn.value = st.date;
+    dateText.textContent = dateLabel(st.date, "day");
     if (valueIn.value !== st.text) valueIn.value = st.text;
     valueIn.placeholder = has ? formatValue(st.existing, def) : def.unit || "value";
     saveBtn.textContent = has ? "Replace" : "Add";

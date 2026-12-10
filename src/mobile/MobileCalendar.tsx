@@ -146,7 +146,7 @@ export default function MobileCalendar() {
           <Chevron back />
         </button>
         <span className="font-semibold">
-          {first.toLocaleDateString(undefined, {
+          {first.toLocaleDateString("en-GB", {
             month: "long",
             year: "numeric",
           })}

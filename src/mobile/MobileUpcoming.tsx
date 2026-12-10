@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { DatePick } from "../components/dateFields";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import type {
@@ -149,10 +150,9 @@ function Scheduled({
           });
         }}
       >
-        <input
-          type="date"
+        <DatePick
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={setDate}
           className={`${FIELD} bg-surface-alt`}
         />
         <input
@@ -223,10 +223,9 @@ function Scheduled({
             </div>
             {opened && event.source === "scheduled.yml" && (
               <div className="mt-2 flex flex-col gap-2">
-                <input
-                  type="date"
+                <DatePick
                   value={draft.date}
-                  onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+                  onChange={(v) => setDraft({ ...draft, date: v })}
                   className={`${FIELD} bg-surface-alt`}
                 />
                 <input

@@ -1,4 +1,5 @@
 import MetricValues from "../components/MetricValues";
+import { DatePick } from "../components/dateFields";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAppStore } from "../store";
 import { useTaskTextDraft } from "../hooks/useTaskTextDraft";
@@ -149,17 +150,17 @@ export default function MobileTaskEditor({
             <span className="text-xs uppercase tracking-wide text-content-muted">
               Date
             </span>
-            <input
-              type="date"
+            <DatePick
               value={date}
               disabled={generated}
-              onChange={(e) => {
-                setDate(e.target.value);
+              placeholder="No date"
+              onChange={(v) => {
+                setDate(v);
                 void updateTask(task.id, {
-                  scheduled_date: e.target.value || null,
+                  scheduled_date: v || null,
                 });
               }}
-              className={`${FIELD} bg-surface-alt disabled:opacity-70`}
+              className={`${FIELD} bg-surface-alt has-[:disabled]:opacity-70`}
             />
           </label>
           <label className="flex min-w-0 flex-1 flex-col gap-1">

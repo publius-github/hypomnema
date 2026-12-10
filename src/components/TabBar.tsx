@@ -150,7 +150,7 @@ function syncedLines(iso: string): [string, string] {
   return [
     sameDay
       ? "Today"
-      : when.toLocaleDateString(undefined, { day: "numeric", month: "short" }),
+      : when.toLocaleDateString("en-GB", { day: "numeric", month: "short" }),
     when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }),
   ];
 }

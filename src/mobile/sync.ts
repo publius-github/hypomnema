@@ -78,5 +78,5 @@ export function passLabel(at: string | null, now = new Date()): string {
       hour12: false,
     });
   }
-  return when.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  return when.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }

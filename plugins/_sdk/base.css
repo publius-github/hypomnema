@@ -78,6 +78,9 @@ html[data-compact] .period-bar select.input { flex: 1; width: auto; }
 .input { background: var(--hy-surface-alt, #2a2a2a); outline: none; min-width: 0; }
 .input:focus { border-color: var(--hy-accent, #6aa); }
 .input::placeholder { color: var(--hy-content-muted, #888); opacity: 1; }
+/* = dateFields.tsx DatePick: a date shown day-first ("10 Dec 2026"), the native date input over it unseen */
+.date-pick { position: relative; display: inline-flex; align-items: center; white-space: nowrap; overflow: hidden; }
+.date-pick-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .card .input { background: var(--hy-surface, #1e1e1e); }
 
 /* ---- blocks ------------------------------------------------------------------------ */
