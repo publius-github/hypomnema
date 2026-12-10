@@ -4,262 +4,37 @@ Every version of Hypomnema, newest first. Versions before 1.0 are development bu
 
 ## 0.154.51 - 2026-12-10
 
-- Phone Lists: the side scrubber marks each list in its own colour, as the Day marks its sections.
-- The README's phone screenshots are retaken on the current interface, with Journal, Upcoming and Tracker added.
+Two months of work since 0.153.2, released together.
 
-## 0.154.50 - 2026-12-10
+**Plugins.** Hypomnema now has plugins: small pages that ship with the app, switched on per device in Settings > Plugins, sandboxed, with their data as plain files in the vault. They run on the desktop (a page in the left bar) and on the phone (an entry in More), share the app's look through an SDK, and can read and add Tracker metrics. How to write one is in PLUGINS.md.
 
-- Security: serde_json updated to 1.0.157 for three advisories in JSON parsing (RUSTSEC-2026-0649, -0650, -0659).
+**Diaita**, the first plugin, is a calorie and nutrition diary: a food base with macros, your own sets and dishes (also pasted as JSON), meals, water, a daily goal worked out or typed in, and charts that share the Tracker's metric cards. On the phone it is laid out like the app's own screens: a grams sheet with quick amounts, the Library's editors as forms, its settings as rows.
 
-## 0.154.49 - 2026-12-10
+**The phone, screen by screen.**
+- One control size, one spacing and one tab switch everywhere.
+- Dates read day first, as on the desktop.
+- Sheets stay above the keyboard.
+- Reminders comes in three tabs: Focus, Reminders, Schedule.
+- Upcoming cuts long entries to three lines.
+- Review lays its figures out in a grid.
+- Lists mark each list in its colour on the side scrubber.
+- More is split into the app's screens, plugins and Settings.
 
-- Phone Reminders is laid out as on the desktop: three tabs (Focus, Reminders, Schedule), each a plain list with + Add at the top; tap a row to edit it in place, with Save and Delete inside.
-- Phone Review: the week's figures sit in a grid of three with Weekly note under them, instead of one cramped row where the labels overlapped.
-- Diaita on the phone: the Library's add row picks Set, Dish or Food above a real name field; Add opens that editor with the name already filled in, with no extra menu in between.
+**Schedules.** Recurring rules and day reminders share one builder: weekdays as chips, a weekday of the month ("last Friday"), every Nth week or month from a date. Rules read as words instead of cron.
 
-## 0.154.48 - 2026-12-10
+**Focus.** Weekly focus is now Focus. A phrase can last N weeks or months from a date, or follow the week of the month. Phrases can be reordered.
 
-- Building the Android app from source on Windows no longer needs WSL: `scripts/android/build.ps1` builds the APK in PowerShell. It finds the Android Studio SDK, NDK and JDK, signs with your release key, and prints the signer at the end.
+**Tracker.** A metric can be drawn as columns. Charts are quieter, with a legend under them. A value logged in a plugin shows up at once.
 
-## 0.154.47 - 2026-12-10
+**Fixes.**
+- A task checked off on one device no longer comes back open after a sync.
+- An overdue list task keeps the date it was planned for.
+- Closing a list task closes its open subtasks.
+- A maximized desktop window no longer shifts up under the title bar.
 
-- On the phone, every switch between a few views or choices looks the same as the Lists / Checklists one at the top of Lists. That covers Upcoming's Scheduled / Birthdays / Recurring, a plugin's sections, the Tracker's days / weeks / months, the period switches inside plugins, and List / Group under the lists.
+**Security.** serde_json 1.0.157 (RUSTSEC-2026-0649, -0650, -0659).
 
-## 0.154.46 - 2026-12-10
-
-- A weight you log in Diaita shows up in the Tracker's weight chart right away, with no restart.
-- Plugin buttons that submit a form (Add, Set, Save in a sheet, the value field on a metric card) work again. Before this, logging a food by its grams or setting the grams of an ingredient did nothing.
-- On the phone, sheets with a field now sit above the keyboard instead of under it. A tap that starts on a sheet's button no longer closes the sheet when the keyboard goes down.
-- Diaita on the phone: picking a food or a dish opens one grams sheet. It shows the kcal per 100 g, quick amounts (100 g, a portion), what the grams come to, and the meal as a switch. A food you add to a set or a dish asks for its grams straight away.
-- Diaita's Library on the phone: a set, dish or food opens as a form with its fields on the screen. Ingredients are cards: tap one to change its grams, or ✕ to take it out.
-- Dates on the phone read day first ("10 Dec 2026") in the task editor, Upcoming, the Tracker and plugin metric cards, the same as on the desktop, whatever the phone's language.
-- Fields on the phone get the accent border when focused, instead of a bright white ring.
-- Reminders on the phone follow the phone's layout: each file is a list of full-width rows. Tapping a row opens its editor in a sheet, with its text, order or schedule and Delete, and each list ends with an Add row.
-- Upcoming on the phone cuts a long entry to three lines with an ellipsis. Tap it to see the rest.
-
-## 0.154.45 - 2026-12-09
-
-- The Calories plugin is now called Diaita, with a short description. Its data stays where it was.
-- The More tab on the phone is split into groups: the app's own screens first, then the plugins you have switched on under a "Plugins" heading (each description on one line, "Manage plugins" at the end), then Settings.
-- Plugin pages on the phone: the day header no longer has extra space under "Today", and the Library's add row sits at the same distance from the bottom as the Dashboard's.
-
-## 0.154.44 - 2026-12-09
-
-- Charts are quieter. The header shows the current value with its trend beside it; tap a point on the chart and its date and value take that place, tap it again to go back. Under the chart there are only the keys (goal, reference lines, colours). The plugin's own figures, such as days logged and the daily average, sit below their own dividing line. A metric's description is shown in its edit form instead of on the card.
-- One spacing on the phone: blocks stand 8px from the screen's edges and from each other, as the Day's cards do, and a card's content sits 12px inside it, in the Tracker and in plugins.
-- On the phone, the Tracker's "Metrics" heading is gone; a new metric is added with the + in the screen's top bar, next to the section index.
-
-## 0.154.43 - 2026-12-09
-
-- Charts are no longer buried in text: over a chart there is only its name and current value. The picked day, the trend, the goal (and when it is reached), what the lines and colours mean and the metric's description sit in a legend under the chart, set off by a thin line.
-- The Days / Weeks / Months switch has buttons of one width, and on the phone the range dropdown fills the rest of the row, in the Tracker (metrics and habits) and in plugin charts alike. The selected button keeps the rounded ends.
-- The Tracker's "New metric" is now "+ Metric", at the left next to the heading, like "+ Note" in Notes.
-- Plugin cards on the phone have the same inner padding as the app's cards.
-
-## 0.154.42 - 2026-12-09
-
-- On the phone every button and text field is now the same height, the one Notes' *+ Note* already had: the Day's add row, the editors, Settings, Reminders, Upcoming, sign-in, the chart switches in Tracker, and everything in Calories, water buttons included. No more giant buttons next to small ones.
-- Charts no longer write over themselves: the goal, maintenance and what each colour means are listed in a small legend under the chart.
-- A metric's ⋯ button stays in the top right corner of its card even when the figures wrap, and in Calories it looks the same as in Tracker.
-
-## 0.154.41 - 2026-12-09
-
-- Reminders: the focus rotation always asks which day to start from, even when each phrase lasts one week. Pick any day and the first phrase starts on that week's Monday (or on the 1st, for months), then the next ones follow in turn.
-
-## 0.154.40 - 2026-12-09
-
-- On the phone, every group of rows now has a line above the first row and below the last, not only between rows, so a group with a single row no longer looks like two stray lines. This applies to Settings and to Calories alike.
-- Calories on the phone: *Copy from yesterday* is now a proper button.
-
-## 0.154.39 - 2026-12-09
-
-- Charts on the phone, in Tracker and in Calories, look as they did before: the Days / Weeks / Months switch with the range beside it, and the row to enter a metric's value right in the card. Their buttons and fields are now large enough to hit with a thumb.
-
-## 0.154.38 - 2026-12-09
-
-- Focus phrases can be moved up and down (↑ ↓ on each row, on the desktop and the phone). The rotations follow the list's order, so when each phrase lasts a few weeks from a set day, you choose which one comes first without deleting and re-adding them.
-- By week of the month, each phrase is now its own week: the rows read Week 1 to Week 5, a fifth week with no fifth phrase shows no focus instead of going back to the first, and the list takes 5 phrases at most.
-- The rotation is saved as soon as you change it; the Apply button is gone.
-- The Days page shows the week's focus in its header, as the Dashboard does.
-
-## 0.154.37 - 2026-12-09
-
-- On the phone, a plugin's sheets and full-screen editors now cover the whole screen, the top bar and the tab bar included, like the app's own.
-- Calories on the phone: *Get started* is a list of rows like Settings, the cards have the same padding and look as Tracker's, and the water buttons are easier to hit.
-
-## 0.154.36 - 2026-12-09
-
-- Calories on the phone is rebuilt from the app's own phone screens. The bar at the top switches between Dashboard, Library, Charts and Settings, like Lists and Checklists.
-- Dashboard on the phone: the day header from the Day screen, the diary as a plain list under each meal, a tap on a row opens it full screen (delete is in there), and *Log food* sits at the bottom like the Day's add row, opening the search full screen. Weight, copying from yesterday and saving a meal as a set open in sheets.
-- Library on the phone: search at the top, sets, dishes and foods as plain rows, and each opens full screen with its values as rows; leaving with unsaved changes asks first.
-- Charts on the phone, in Tracker and in Calories: the period is one row that opens every range, and a value is entered through an add row that opens a sheet with the value, the day and Delete. Tapping a point on the chart opens that day.
-
-## 0.154.35 - 2026-12-09
-
-- Calories settings on the phone match the app's own: thin lines between the rows, the Save button placed as in the app's other screens, and a long press no longer selects text.
-
-## 0.154.34 - 2026-12-09
-
-- Calories on the phone: Settings looks and works like the app's own phone settings - one row per setting with its value on the right, a tap opens the usual values in a sheet from the bottom, and the goal is set on a screen of its own.
-- Plugins on the phone: the back button closes an open sheet or screen inside a plugin before it leaves the plugin.
-
-## 0.154.33 - 2026-12-09
-
-- Plugins on the phone are laid out like the app's own phone screens: the same padding, the slightly heavier text and the same chart height as Tracker, so the charts in Calories and Tracker now look alike.
-- Calories on the phone: *Log food* no longer runs off the diary card, long dish names wrap under the grams and kcal instead of being cut to a few letters, and the "−250" water button looks like a button.
-
-## 0.154.32 - 2026-12-09
-
-- Phone: pressing *More* in the tab bar while you are somewhere inside it (a plugin, Tracker, Settings) takes you back to the More menu.
-
-## 0.154.31 - 2026-12-09
-
-- Phone: plugins, first pass. *More > Plugins* switches the bundled plugins on or off on this phone, and each one switched on gets its own entry in More that opens its page. Their data is the same as on the desktop, since it lives in the vault. The plugin pages are still laid out for a wide screen.
-
-## 0.154.30 - 2026-12-09
-
-- Schedules look and work the same everywhere (recurring rules and day reminders, desktop and phone). They read as one sentence: *Repeat weekly, every 2 weeks*, the weekdays as seven chips (*Weekdays*, *Weekend* and *Every day* only set the chips), monthly on a date or on the 1st/2nd/3rd/4th/last weekday, and *counting from* a date when it skips weeks or months. Under it the app says what you set in words and the next three days it falls on, so a wrong choice shows before you save. Cron sits behind *Advanced*.
-- Day reminders can fall on any days you pick (only Wednesdays, Tuesday and Thursday), on a weekday of the month, or every 2nd week. Existing reminders keep working; opening one shows its days as chips, and saving it stores the new form (`schedule:` in `day-reminders.yml`).
-- Recurring rules in the list say when they fire in words (*Weekly on Mon, Wed*) instead of the cron; the cron is in the tooltip.
-- *Weekly focus* is called *Focus* now, since a phrase can last a week, several weeks, a month or follow the week of the month. The file stays `weekly-focus.yml`.
-
-## 0.154.29 - 2026-12-09
-
-- Reminders: the *Weekly focus* tab has a rotation setting. A phrase can last N weeks or N months counted from a date, or the focus can follow the week of the month: the 1st week of every month shows the 1st phrase, the 2nd week the 2nd, and so on. The phone has the same setting. In `weekly-focus.yml`: `every: 2w` / `3m`, `from: YYYY-MM-DD`, `rotation: week_of_month`. The default (one phrase per week, in order) is unchanged.
-- The schedule builder is now one component everywhere: the phone's recurring rules got the full Simple builder (weekly, monthly on a date, monthly on a weekday, only every N weeks or months) instead of a bare cron field, and the focus rotation uses the same every-N control.
-
-## 0.154.28 - 2026-12-09
-
-- Calories: a dish in the diary shows the weight of its ingredients together in the weight column, like a single food does; pressing it opens the ingredients.
-
-## 0.154.27 - 2026-12-09
-
-- Calories: the dish editor's search finds your own dishes and sets too, not only foods, so a salad can be an ingredient of a whole lunch. Its numbers are copied in per 100 g of what it weighs (a later change to the salad does not reach the lunch); the grams start at one portion when the salad says how many it makes.
-
-## 0.154.26 - 2026-12-09
-
-- Calories: in the dish editor the "Add a tag" field stays at the left however many tags a dish has. Tags that came with a pasted JSON dish stay on the dish and no longer fill the tag suggestions.
-- Calories: a dish can say how many portions it makes (`portions` in JSON, or "Makes" in the editor); choosing it to log then shows "1 portion ≈ N g".
-- Calories: the JSON templates are marked as examples with made-up values, and every field says `// required` or `// optional`. `// notes` are accepted in pasted JSON, so a template can be used as it is.
-
-## 0.154.25 - 2026-12-09
-
-- Lists: closing a task in a list now closes its subtasks that are still open (a postponed or waiting one stays as it is). Unchecking the task, or ticking a subtask, moves nothing; checklists keep their own two-way ticking.
-
-## 0.154.24 - 2026-12-09
-
-- Recurring: a rule can repeat on a weekday of the month ("first Monday", "1st and 3rd Friday", "last Friday") and skip periods: only every 2nd, 3rd... week or month, counted from a date you pick. The Simple builder has a new *Monthly, on a weekday* mode and an *Only every N weeks / months* row; the phone form has the same row next to its cron field. In `recurring.yml` these are `every: 2w` / `3m` and `from: YYYY-MM-DD`.
-
-## 0.154.23 - 2026-12-08
-
-- Calories: logging a dish asks one thing, the grams you ate. The pot's weight is gone from the log row and from the wording everywhere: a dish keeps the weight of the whole finished thing, its calories are per 100 g of that, and a portion is the grams you type.
-- Calories: a dish pasted as JSON is a ready dish by default: name, grams (the weight the numbers are for), kcal, protein, fat, carbs, and optionally meal and tags. It is one entry that is logged by grams, and nothing is added to the food base. A dish from ingredients (items) weighs the sum of them unless `cooked` says otherwise, and keeps its ingredients inside itself. Both templates are shown with Copy.
-
-## 0.154.22 - 2026-12-08
-
-- Tracker: a metric can be drawn as columns instead of a line. *Chart* in the metric's ⋯ form (or `chart: bars` in `metrics.yml`) switches it; columns stand on zero, one per day, week or month. A new metric gets it at creation like any other setting.
-- Calories: calories are no longer a metric in the Tracker. The calorie chart reads the diary again and keeps its goal and look in the plugin; the goal still goes to Settings. A Calories metric made by the previous version is not removed automatically: delete it in the Tracker (⋯ > Remove metric). Weight stays a Tracker metric.
-
-## 0.154.21 - 2026-12-08
-
-- Calories: the Charts tab shows the Tracker's own metric cards for Calories and Weight. The goal is set on the card (the ⋯ form is the Tracker's, minus Remove metric), a weigh-in has its date-and-value row, and the weight keeps its 7-day mean, pace and the day the goal is reached. Calories are columns, one a day, tinted by how the day went, with maintenance as a line; they fill in from the diary. The BMI is its own block under the weight.
-- Calories: weight and the day's calories now live in the Tracker as metrics named Weight and Calories (added the first time, a metric you already have is kept), so the weight is the same in both places. The old weight history is carried over. A goal changed on a card or in Settings goes to the other.
-- Calories: Library > Add > Set or dish takes a whole dish as JSON too (Paste JSON): its ingredients as foods you have, by name, or new ones in full, and optionally meal, tags and the pot's weight; a dish given only by its totals becomes a dish of one entry. The format and a copyable template are shown.
-- Plugins: a new `metrics` permission and `hypomnema.metrics` for a plugin page (it can add and change a metric, never remove one), a metric card and columns in the shared chart (see PLUGINS.md).
-
-## 0.154.20 - 2026-12-08
-
-- Calories: press a food or dish on the Dashboard (or its pencil) to edit it: change the grams of any ingredient, take one out, and mark the meal with Breakfast, Lunch, Dinner or Snack buttons. Only that entry of the day changes; the food or the Library recipe it came from stays as it was. The edit and delete buttons of a row are always shown.
-- Calories: a new food's numbers are a list (name, field, unit) instead of a row of fields. Pasting a food as JSON is now a mode of Library > Add > Food, with the format shown, a template to Copy and a button to put it into the field; the separate menu item is gone.
-- Calories: the Library keeps the page still and scrolls only its list.
-
-## 0.154.19 - 2026-12-08
-
-- Calories: the Charts tab opens again; the shared chart failed to load inside the plugin page.
-
-## 0.154.18 - 2026-12-08
-
-- Calories: the charts are now the Tracker's metric charts, one shared piece of code. Calories are a line with the goal and maintenance as dashed lines and each point tinted by how the day went; weight shows the 7-day mean over the daily dots, the pace per week and the day the target is reached, with the same date-and-value form for a weigh-in (Add, Replace, delete) and a click on the chart filling it. Days, Weeks and Months with the same ranges as the Tracker.
-- Plugins can use the same chart: `/_sdk/chart.js` (see PLUGINS.md).
-
-## 0.154.17 - 2026-12-08
-
-- Calories: Log food opens with your last three tags and last five logged dishes as chips (nothing is offered until there are some). A tag chip shows everything with that tag.
-- Calories: a dish added to the day can be edited right there. Unfold it to change the grams of any ingredient or delete one; the calories and macros follow. The recipe in the Library stays as it was; to change that, edit it there. A food or a dish can be moved to another meal (⋯ > Move to Breakfast, and so on), which also moves it between the day parts.
-
-## 0.154.16 - 2026-12-08
-
-- Calories: a whole food or dish can be added by pasting JSON, without assembling it from ingredients. Library > Add > Food from JSON takes one object or a list: name, kcal, protein, fat and carbs, optionally fiber, sugar, salt, and grams (the weight the numbers are given for, 100 if left out). A dish given for 350 g is stored per 100 g with 350 g as its usual portion.
-
-## 0.154.15 - 2026-12-07
-
-- A task you checked off on one device no longer comes back open the next morning because the other device, not yet synced, moved its old copy to today. Moving overdue tasks to today no longer counts as an edit when the two devices' changes are merged, so the check-off wins.
-- A list task with a date keeps showing the day it was planned for after it becomes overdue, instead of today's date. Taking the star off a dated list task puts it back on its own day rather than removing the date. Applies to tasks dated from this version on, and to dated tasks that were not yet overdue.
-
-## 0.154.14 - 2026-12-06
-
-- Calories plugin: the "mine", "set" and "recipe" tags are gone from the search and the Library. A set or dish can carry tags of your own instead: type one under its name and press Enter, and the last five tags you used are offered as chips to add with a press. Tags show after the name, and searching for a tag finds what carries it. The Library's top group is called Yours.
-
-## 0.154.13 - 2026-12-06
-
-- Calories plugin: Log food on the Dashboard now finds your sets and the recipes as well as foods. Each match says what pressing it will do: a set is logged at once, a recipe asks what you weighed on your plate and the pot's weight (a new batch of your own recipe remembers its pot for next time), a food asks its grams. Your own things carry a "mine" tag, sets and recipes are tagged as such, and what you log often comes first. Every add can be undone from the toast. Over each meal in Eaten, "Save as set" turns what you ate into a set. When a search finds nothing, "Create food" opens a new food with that name, and once saved it comes back ready to log.
-- Calories plugin: Presets is now Library, and nothing is logged from it any more. Your own sets, dishes and foods are on top, with the built-in dishes and the food base folded below; a row opens when pressed. One search covers all of them. A new set or dish is one form with "Cooked as a whole" to tick for a pot dish. A built-in dish can be copied to yours, and hidden built-ins can be shown again.
-
-## 0.154.12 - 2026-12-06
-
-- Calories plugin, Dashboard: the ring now says how many calories are left (or over) instead of repeating the percent. Bars are blue while filling, green once a target is reached and amber or red past it. Every figure reads "eaten / target". Water has its own row with +150 / +250 / +330 / +500 beside its bar, and the weight line is pressed to log or change the day's weight, so the three big buttons are gone. Log food and Copy from yesterday sit in the Eaten header, and the search opens right there. In the list the delete cross shows only on the row under the pointer, and the totals line is gone (the header has the day's total).
-- Calories plugin, Presets: Dishes and Custom are renamed Recipes and Sets. Each row's Log is a plain button now (the one blue button is Add), the ⋯ menu is an icon, and the editor's food list shows only once you type.
-- Calories plugin, Charts: each chart opens with its key figures (days logged, average, within goal; latest weight, trend, target). A single weigh-in no longer draws an empty chart. BMI is a row in the Weight card, and only your own band is coloured.
-- Calories plugin, Settings: Daily goal shows the goal as figures with a Change goal button. Changing it switches between Work it out and Type the numbers, and related fields share a row.
-- Plugins: the SDK has the app's icons (/_sdk/icons.js) and shared ghost and icon buttons, list rows, menus, headings and figures. Toasts sit at the bottom right like the app's own.
-## 0.154.11 - 2026-12-06
-
-- Calories plugin: the Eaten block looks like a day column in Days: a grey plate with a header, and each meal named once in the accent colour over its rows. Log food is green and Log water is blue. Charts has one period switch on top for both charts, in the same segmented form as Metrics, more room around the axis text, and BMI as a number over its four bands with a mark where you stand. Presets switches Dishes / Custom / Foods with the same segmented switch. Plugin Settings follow the app's Settings: groups under a ruled heading, closed until you press Customize, open by themselves when a value differs from its default, with reset.
-## 0.154.10 - 2026-12-05
-
-- Calories plugin: the Eaten list on the Dashboard is just a list now: the meals have no fold marks and no buttons of their own. Copying from yesterday moved into one "Copy from yesterday" menu at the right end of the day bar (the whole day, or one meal).
-## 0.154.9 - 2026-12-05
-
-- Calories plugin: the Dashboard's top block is laid out as in Diaita: the calories, then fiber / sugar / salt, then the weight on the left and a round progress with the percent on the right; then, with air between them, the morning / day / evening budgets, the coach's line, and the protein, fat, carbs and water bars. Below it sit three buttons, Log weight, Log water and Log food, each opening its small panel under them.
-## 0.154.8 - 2026-12-05
-
-- Calories plugin: Settings is laid out like the app's own Settings: groups under a ruled heading (Work out my goal, Type the numbers yourself, Coach, Day parts, Limits, Water and body), and one setting per block with its name, a hint and the field under it, instead of fields in rows. Typing the numbers yourself is folded away until you ask for it.
-## 0.154.7 - 2026-12-05
-
-- Calories plugin: adding food is behind a "+ Add food" button in the Eaten block instead of an always-open search with a long list; it opens a search (also with the / key), shows your most-eaten foods as small chips until you type, lists at most a few matches at a time and closes with Done or Esc. The "Copy from yesterday" buttons are drawn as buttons, and each meal in the diary has the app's zone plate: bold name and count, a rule, a fold mark.
-## 0.154.6 - 2026-12-05
-
-- Calories plugin: its tab row now sits where Upcoming's and Reminders' do (the plugin page no longer adds its own 16 px) and uses their tab size and weight; the day bar is the Journal's (small ‹ › arrows, the date picker, then the day's name, "Back to today"); blocks lie on the grey plate the rest of the app uses, the diary included, with row lines like the other lists.
-
-## 0.154.5 - 2026-12-05
-
-- Calories plugin, redrawn in Hypomnema's own style and palette: the day bar has the app's ‹ › arrows, a date picker, Today and the ← → keys; the Dashboard is a summary (calories, the three day-part budgets, protein/fat/carbs and water bars, weight typed right in the card, water buttons on its row) with a get-started checklist, one always-open "Add food" card (press / to search, add several in a row) and a quieter diary (click an amount to change it, groups fold open, a muted delete). Presets are a compact list with the main action and a "…" menu, the editor shows its total on top, lists ingredients in a table and asks before throwing changes away. Settings has the goal worked out or typed in, the coach, day parts with a preview, limits and water. Charts have round axes, labels that no longer collide, and an empty axis when nothing is logged. Green is now the app's "done" green, water the app's blue, overshoots its warn and danger colors.
-- Plugins can use `--hy-info` (blue), `--hy-done` (the green of finished things) and `--hy-fill-mix`; `/_sdk/base.css` follows the app's filled-button shade.
-
-## 0.154.4 - 2026-12-05
-
-- Calories plugin: the goal and preferences moved off the Dashboard onto a fourth tab, Settings, next to Dashboard, Presets and Charts.
-
-## 0.154.3 - 2026-12-05
-
-- The Calories plugin is rebuilt around three sections, taken from the Diaita app and drawn in Hypomnema's own style (a centered column like the Tracker, the app's buttons and fields). Dashboard: the day's calories against your goal, the morning/day/evening budgets (what is left of a finished part moves to the next), protein/fat/carbs and water bars, fiber/sugar/salt, weight, a coach line (off, gentle, snarky or brutal; English and Russian), and the day's diary grouped by meal, with undo and copying from yesterday. A goal can be worked out from your body stats and plan, or typed in. Presets: about forty ready dishes (log what you weighed on the plate), your own presets, and a base of about 370 foods you can edit. Charts: calories per day against the goal and maintenance lines for 7 days to a year, and the weight line with its weekly trend, the date it reaches the target and BMI. Data from the earlier version is still read. Desktop only.
-- Plugins can load `/_sdk/base.css` to get the app's buttons, fields, tabs and cards at the app's sizes.
-
-## 0.154.2 - 2026-12-05
-
-- Calories plugin: foods now carry protein, fat and carbs per 100 g (the starting base has them, and a day shows its totals under the calorie sum). What you eat goes into Breakfast, Lunch, Dinner or Snack, chosen above the food search (it starts on the one that fits the time of day), and the day lists each meal with its own subtotal. A food in the base can be edited in place, the amount of a logged item can be changed right in the list, and a list of foods pasted as `name; kcal; protein; fat; carbs; portion` lines can be imported at once. Days logged by the first version still show, under Other.
-
-## 0.154.1 - 2026-12-05
-
-- A Calories plugin (Settings > Plugins, desktop), an early version. It comes with a starting base of about fifty common foods, with their calories per 100 g, that you can add to and trim. Pick a food, set the grams and add it: the day shows its total against a daily limit you set, what was eaten, and a chart of the last 30 days with the limit marked and over-limit days in a warning color; a click on a bar opens that day. It keeps its data as plain files in the vault (`.hypomnema/plugins-data/calories/`), so it syncs. Not here yet: editing a food in place, meals, protein/fat/carbs and importing a list.
-
-## 0.154.0 - 2026-12-05
-
-- Plugins on the desktop: small pages that ship with the app and add one page each to the left bar, for things that should not be part of the app itself. Settings has a new Plugins tab that lists them with a switch for each; a plugin is off until you turn it on, the choice is this device's, and a plugin that is on moves and hides in the left bar like any other page. A plugin runs in a sandbox: it sees nothing of the app but its own colors and a folder of its own in the vault, where it keeps plain files that sync with the rest. This build carries one small example plugin, a note pad; how to write another is in docs/general/PLUGINS.md.
-
-## 0.153.3 - 2026-12-01
-
-- Maximizing the desktop window no longer leaves the whole app shifted up under the title bar, the rail's top buttons cut off and an empty band along the bottom. In a window short enough to fold the rail's labels away, the hidden labels made the page itself taller than the window, and the window could end up scrolled; now the page has nothing to scroll.
+**Building.** The Android APK builds on Windows in PowerShell (`scripts/android/build.ps1`), with no WSL.
 
 ## 0.153.2 - 2026-11-29
 
