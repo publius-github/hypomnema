@@ -581,7 +581,7 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
-    fn focus_on(conn: &Connection, dir: &PathBuf, date: &str) -> Option<String> {
+    fn focus_on(conn: &Connection, dir: &Path, date: &str) -> Option<String> {
         dashboard_context(conn, dir, &[date.to_string()])
             .unwrap()
             .focus

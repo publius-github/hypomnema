@@ -170,8 +170,12 @@ mod tests {
     #[test]
     fn what_plugins_keep_travels_but_not_their_staging_files() {
         assert!(is_synced(".hypomnema/plugins-data/calories/foods.yml"));
-        assert!(is_synced(".hypomnema/plugins-data/calories/log/2026-12-05.yml"));
-        assert!(!is_synced(".hypomnema/plugins-data/calories/.foods.yml.1-0.tmp"));
+        assert!(is_synced(
+            ".hypomnema/plugins-data/calories/log/2026-12-05.yml"
+        ));
+        assert!(!is_synced(
+            ".hypomnema/plugins-data/calories/.foods.yml.1-0.tmp"
+        ));
     }
 
     #[test]

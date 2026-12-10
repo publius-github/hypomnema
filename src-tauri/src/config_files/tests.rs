@@ -432,7 +432,9 @@ fn a_rule_without_every_thins_nothing_and_a_bad_one_is_refused() {
         assert!(thinned(Some(bad), None).every_problem().is_some(), "{bad}");
     }
     assert!(thinned(Some("2w"), Some("soon")).every_problem().is_some());
-    assert!(thinned(Some("2w"), Some("2026-12-09")).every_problem().is_none());
+    assert!(thinned(Some("2w"), Some("2026-12-09"))
+        .every_problem()
+        .is_none());
 }
 
 #[test]
@@ -452,7 +454,9 @@ fn every_and_from_survive_an_add_and_move_the_rule_key() {
 #[test]
 fn croner_takes_the_nth_weekday_patterns_the_builder_emits() {
     use chrono::TimeZone;
-    let from = chrono::Local.with_ymd_and_hms(2026, 12, 1, 0, 0, 0).unwrap();
+    let from = chrono::Local
+        .with_ymd_and_hms(2026, 12, 1, 0, 0, 0)
+        .unwrap();
     for (pattern, first) in [
         ("0 0 * * 1#1", "2026-12-07"),
         ("0 0 * * 1#1,1#3,5#2", "2026-12-07"),

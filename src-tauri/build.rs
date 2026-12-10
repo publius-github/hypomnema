@@ -11,7 +11,9 @@ fn main() {
 /// file under `../plugins` as (relative path, bytes). Desktop builds get an
 /// empty table and keep reading the resource folder.
 fn embed_plugins() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("plugins");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("plugins");
     println!("cargo:rerun-if-changed={}", root.display());
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
     let mobile = target_os == "android" || target_os == "ios";

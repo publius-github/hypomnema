@@ -469,7 +469,10 @@ fn a_plugin_has_its_left_bar_entry_only_while_it_is_on() {
         ..AppConfig::default()
     }
     .sanitized();
-    assert_eq!(fresh.section_order.last().map(String::as_str), Some("plugin:calories"));
+    assert_eq!(
+        fresh.section_order.last().map(String::as_str),
+        Some("plugin:calories")
+    );
 
     // switched off: nothing of it is left in either list
     let off = AppConfig {

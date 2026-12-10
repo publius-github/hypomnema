@@ -135,7 +135,9 @@ impl Source {
         if !bundled::FILES.is_empty() {
             return Some(Source::Embedded(bundled::FILES));
         }
-        let dev = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("plugins");
+        let dev = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("plugins");
         if cfg!(debug_assertions) && dev.is_dir() {
             return Some(Source::Dir(dev));
         }
@@ -157,7 +159,10 @@ impl Source {
                     .map(|c| c.as_os_str().to_string_lossy().into_owned())
                     .collect::<Vec<_>>()
                     .join("/");
-                files.iter().find(|(p, _)| *p == key).map(|(_, b)| b.to_vec())
+                files
+                    .iter()
+                    .find(|(p, _)| *p == key)
+                    .map(|(_, b)| b.to_vec())
             }
             Source::Dir(root) => {
                 let file = root.join(rel);
@@ -165,7 +170,11 @@ impl Source {
                     (Ok(f), Ok(r)) => f.starts_with(r),
                     _ => false,
                 };
-                if inside { std::fs::read(&file).ok() } else { None }
+                if inside {
+                    std::fs::read(&file).ok()
+                } else {
+                    None
+                }
             }
         }
     }
@@ -238,7 +247,10 @@ fn read_plugin(source: &Source, id: &str) -> PluginInfo {
         Err(e) => return PluginInfo::broken(id, format!("manifest.json: {e}")),
     };
     let problem = if m.id != id {
-        Some(format!("the manifest's id \"{}\" is not the folder name", m.id))
+        Some(format!(
+            "the manifest's id \"{}\" is not the folder name",
+            m.id
+        ))
     } else if m.name.trim().is_empty() {
         Some("the manifest has no name".to_string())
     } else if m.api_version == 0 {
@@ -248,11 +260,13 @@ fn read_plugin(source: &Source, id: &str) -> PluginInfo {
             "needs plugin API {}, this Hypomnema has {HOST_API}: update the app",
             m.api_version
         ))
-    } else if let Some(p) = m.permissions.iter().find(|p| !PERMISSIONS.contains(&p.as_str())) {
-        Some(format!("unknown permission \"{p}\""))
-    } else if !m.entry.ends_with(".html")
-        || source.read(&format!("{id}/{}", m.entry)).is_none()
+    } else if let Some(p) = m
+        .permissions
+        .iter()
+        .find(|p| !PERMISSIONS.contains(&p.as_str()))
     {
+        Some(format!("unknown permission \"{p}\""))
+    } else if !m.entry.ends_with(".html") || source.read(&format!("{id}/{}", m.entry)).is_none() {
         Some(format!("the entry page \"{}\" is not there", m.entry))
     } else {
         None
@@ -323,9 +337,10 @@ fn invalid(what: &str) -> Error {
 /// hidden, one the sync will carry, and an extension from the list.
 fn storage_path(path: &str) -> Result<PathBuf> {
     let rel = plain_relative(path).ok_or_else(|| invalid("invalid path"))?;
-    let portable = rel
-        .iter()
-        .all(|part| part.to_str().is_some_and(|p| !p.starts_with('.') && crate::sync_paths::is_portable_name(p)));
+    let portable = rel.iter().all(|part| {
+        part.to_str()
+            .is_some_and(|p| !p.starts_with('.') && crate::sync_paths::is_portable_name(p))
+    });
     let ext_ok = rel
         .extension()
         .and_then(|e| e.to_str())
@@ -342,7 +357,10 @@ fn storage_dir(app: &AppHandle, state: &State<'_, AppState>, id: &str) -> Result
     let (vault_root, enabled) = {
         let guard = state.vault.lock_or_recover();
         let vault = guard.as_ref().ok_or(Error::NoVault)?;
-        (vault.root.clone(), vault.config.plugins_enabled.iter().any(|p| p == id))
+        (
+            vault.root.clone(),
+            vault.config.plugins_enabled.iter().any(|p| p == id),
+        )
     };
     if !enabled {
         return Err(invalid("the plugin is not switched on"));
@@ -433,7 +451,11 @@ pub(crate) async fn plugin_storage_list(
             if name.starts_with('.') {
                 return None;
             }
-            Some(if e.path().is_dir() { format!("{name}/") } else { name })
+            Some(if e.path().is_dir() {
+                format!("{name}/")
+            } else {
+                name
+            })
         })
         .collect();
     names.sort();
@@ -485,7 +507,10 @@ mod tests {
         static FILES: &[(&str, &[u8])] = &[
             ("_sdk/sdk.js", b"sdk"),
             ("calories/index.html", b"<html></html>"),
-            ("calories/manifest.json", br#"{"id":"calories","name":"Calories","apiVersion":1,"permissions":["storage"]}"#),
+            (
+                "calories/manifest.json",
+                br#"{"id":"calories","name":"Calories","apiVersion":1,"permissions":["storage"]}"#,
+            ),
             ("calories/data/seed.js", b"seed"),
         ];
         let source = Source::Embedded(FILES);
@@ -493,7 +518,10 @@ mod tests {
         assert_eq!(found.len(), 1, "the _sdk folder is not a plugin");
         assert_eq!(found[0].id, "calories");
         assert_eq!(found[0].error, None);
-        assert_eq!(source.read("calories/data/seed.js").as_deref(), Some(&b"seed"[..]));
+        assert_eq!(
+            source.read("calories/data/seed.js").as_deref(),
+            Some(&b"seed"[..])
+        );
         assert_eq!(source.read("_sdk/sdk.js").as_deref(), Some(&b"sdk"[..]));
         assert_eq!(source.read("calories/../_sdk/sdk.js"), None);
         assert_eq!(source.read("calories/missing.js"), None);
@@ -501,8 +529,13 @@ mod tests {
 
     #[test]
     fn plain_relative_takes_plain_names_only() {
-        assert_eq!(plain_relative("a/b.js"), Some(PathBuf::from("a").join("b.js")));
-        for bad in ["", "/", "../x", "a/../b", "a//b", "C:/x", "a\\b", "a/./b", "./a"] {
+        assert_eq!(
+            plain_relative("a/b.js"),
+            Some(PathBuf::from("a").join("b.js"))
+        );
+        for bad in [
+            "", "/", "../x", "a/../b", "a//b", "C:/x", "a\\b", "a/./b", "./a",
+        ] {
             assert_eq!(plain_relative(bad), None, "{bad}");
         }
     }
@@ -512,7 +545,16 @@ mod tests {
         for good in ["calories", "a1", "food-log", "9lives"] {
             assert!(is_valid_id(good), "{good}");
         }
-        for bad in ["", "-a", "_sdk", "Calories", "a b", "a/b", "a.b", &"x".repeat(41)] {
+        for bad in [
+            "",
+            "-a",
+            "_sdk",
+            "Calories",
+            "a b",
+            "a/b",
+            "a.b",
+            &"x".repeat(41),
+        ] {
             assert!(!is_valid_id(bad), "{bad}");
         }
     }
@@ -531,13 +573,31 @@ mod tests {
     #[test]
     fn a_bad_manifest_is_listed_with_the_reason() {
         let cases = [
-            (r#"{"id":"other","name":"X","apiVersion":1}"#, "not the folder name"),
+            (
+                r#"{"id":"other","name":"X","apiVersion":1}"#,
+                "not the folder name",
+            ),
             (r#"{"id":"calories","name":" ","apiVersion":1}"#, "no name"),
-            (r#"{"id":"calories","name":"X","apiVersion":2}"#, "update the app"),
-            (r#"{"id":"calories","name":"X","apiVersion":0}"#, "1 or more"),
-            (r#"{"id":"calories","name":"X","apiVersion":1,"permissions":["net"]}"#, "unknown permission"),
-            (r#"{"id":"calories","name":"X","apiVersion":1,"entry":"../x.html"}"#, "not there"),
-            (r#"{"id":"calories","name":"X","apiVersion":1,"entry":"nope.html"}"#, "not there"),
+            (
+                r#"{"id":"calories","name":"X","apiVersion":2}"#,
+                "update the app",
+            ),
+            (
+                r#"{"id":"calories","name":"X","apiVersion":0}"#,
+                "1 or more",
+            ),
+            (
+                r#"{"id":"calories","name":"X","apiVersion":1,"permissions":["net"]}"#,
+                "unknown permission",
+            ),
+            (
+                r#"{"id":"calories","name":"X","apiVersion":1,"entry":"../x.html"}"#,
+                "not there",
+            ),
+            (
+                r#"{"id":"calories","name":"X","apiVersion":1,"entry":"nope.html"}"#,
+                "not there",
+            ),
             ("not json", "manifest.json:"),
         ];
         for (i, (manifest, reason)) in cases.into_iter().enumerate() {
@@ -567,8 +627,16 @@ mod tests {
         assert!(storage_path("foods.yml").is_ok());
         assert!(storage_path("log/2026-12-05.YAML").is_ok());
         for bad in [
-            "../x.yml", "a/../x.yml", "/x.yml", "C:/x.yml", ".hidden.yml", "a/.x.md",
-            "script.js", "noext", "CON.txt", "a\\b.md",
+            "../x.yml",
+            "a/../x.yml",
+            "/x.yml",
+            "C:/x.yml",
+            ".hidden.yml",
+            "a/.x.md",
+            "script.js",
+            "noext",
+            "CON.txt",
+            "a\\b.md",
         ] {
             assert!(storage_path(bad).is_err(), "{bad}");
         }
