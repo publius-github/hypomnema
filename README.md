@@ -100,7 +100,7 @@ A list is one of two kinds, set in its settings. A **todo list** is a queue: the
 
 **Settings** has seven tabs (General, Tasks, Recurring & calendar, Capture & alerts, Data, Sync, Plugins) with a search over every setting. They are stored in `.hypomnema/settings/app.yml` (per device), except the task rules every device must share, which go to the synced `.hypomnema/config/shared.yml`, and the Tasks tab, which goes to the synced `.hypomnema/config/cards.yml` unless Sync task card settings is off on that device. The color scheme (`config/colors.yml`) and fine-tuning without a Settings control are edited in Notes > Config, validated on save.
 
-**Plugins** (desktop) are small pages that ship with the app and add one page to the left bar each, for things that should not be part of the app itself. They are off until switched on in Settings > Plugins, run in a sandbox that sees only what their manifest asks for, and keep their data as plain files in the vault, so it syncs. How to write one is in [PLUGINS.md](docs/general/PLUGINS.md).
+**Plugins** are small pages that ship with the app and add one page each, for things that should not be part of the app itself: on the desktop a page in the left bar, on the phone an entry in More. They are off until switched on in Settings > Plugins, run in a sandbox that sees only what their manifest asks for, and keep their data as plain files in the vault, so it syncs. A plugin is a folder `plugins/<id>/` in this repository and reaches the app through a pull request and a release; there is no installing one from outside the build. How to write one is in [PLUGINS.md](docs/general/PLUGINS.md).
 
 ## Files and forms: two ways to the same rules
 
