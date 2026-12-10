@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBackStep } from "../mobile/back";
+import { onKeyboard } from "../mobile/keyboard";
 import { invoke, type Commands } from "../lib/ipc";
 import { useAppStore } from "../store";
 import type { PluginInfo } from "../types";
@@ -102,13 +103,28 @@ function PluginPanel({ plugin, nav }: { plugin: PluginInfo; nav?: NavHooks }) {
     post({ type: "theme", theme: readTheme() });
   }, [config, post]);
 
+  // the keyboard's height: the page's sheets stand on it (keyboard.ts, sdk.js)
+  const keyboard = useRef(0);
+  useEffect(() => {
+    if (!phone) return;
+    return onKeyboard((inset) => {
+      // measured from the window's bottom; the page ends above the tab bar
+      const bottom = frame.current?.getBoundingClientRect().bottom ?? window.innerHeight;
+      keyboard.current = Math.max(0, Math.round(inset - (window.innerHeight - bottom)));
+      post({ type: "keyboard", inset: keyboard.current });
+    });
+  }, [phone, post]);
+
   return (
     <iframe
       ref={frame}
       title={plugin.name}
       sandbox="allow-scripts"
       src={pluginUrl(plugin.id, plugin.entry)}
-      onLoad={() => post({ type: "theme", theme: readTheme() })}
+      onLoad={() => {
+        post({ type: "theme", theme: readTheme() });
+        post({ type: "keyboard", inset: keyboard.current });
+      }}
       className="block h-full w-full border-0"
     />
   );

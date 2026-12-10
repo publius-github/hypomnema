@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useBackStep } from "../back";
 import { BUTTON_PRIMARY, FIELD, SwitchKnob, TEXT } from "../controls";
 
@@ -179,12 +179,21 @@ export function Sheet({
   children: ReactNode;
 }) {
   useBackStep(true, onClose);
+  const downOnBackdrop = useRef(false);
   return (
     <div
       role="presentation"
-      className="fixed inset-0 z-30 flex flex-col justify-end bg-black/40"
+      className="fixed inset-x-0 top-0 z-30 flex flex-col justify-end bg-black/40"
+      // the keyboard covers the screen's bottom without the window shrinking
+      // (keyboard.ts): the sheet stands on top of it, its field in sight
+      style={{ bottom: "var(--keyboard, 0px)" }}
+      onPointerDown={(e) => {
+        downOnBackdrop.current = e.target === e.currentTarget;
+      }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        // only a tap that began on the backdrop closes it: a tap on the
+        // sheet's button that moved when the keyboard went down lands here too
+        if (e.target === e.currentTarget && downOnBackdrop.current) onClose();
       }}
     >
       <div

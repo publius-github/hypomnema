@@ -17,6 +17,7 @@ import { MobileNavContext } from "./nav";
 import { useBackStep } from "./back";
 import { warn } from "../lib/log";
 import { useFocusIfLost } from "../hooks/useFocusIfLost";
+import { trackKeyboard } from "./keyboard";
 
 export type MobileTab = "day" | "lists" | "journal" | "notes" | "more";
 
@@ -99,6 +100,8 @@ export default function MobileApp() {
   // the Undo that just appeared is where the keyboard goes next
   const undoButton = useRef<HTMLButtonElement>(null);
   useFocusIfLost(undoButton, undoEntry);
+  // the keyboard's height for the sheets, which the window no longer makes room for
+  useEffect(trackKeyboard, []);
   const tasks = useAppStore((s) => s.tasks);
   // The task can leave the snapshot while its editor is open - an engine
   // pass moves a date, or the task is deleted from inside the editor -

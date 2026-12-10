@@ -77,6 +77,10 @@
       paint(m.theme);
     } else if (m.type === "nav") {
       navListeners.forEach((fn) => fn(m.id));
+    } else if (m.type === "keyboard") {
+      // the on-screen keyboard's height (src/mobile/keyboard.ts): the window does not
+      // shrink for it, so base.css stands the sheets and screens on it
+      document.documentElement.style.setProperty("--hy-keyboard", `${Number(m.inset) || 0}px`);
     } else if (m.type === "back") {
       const top = backSteps.pop();
       syncBack();
@@ -87,6 +91,38 @@
       if (m.ok) resolve(m.result);
       else reject(new Error(m.error || "refused"));
     }
+  });
+
+  // Forms. The page's frame is sandboxed without allow-forms (a form could send the
+  // plugin's data out of the app: the CSP does not cover form-action), and there a
+  // browser blocks a form's submission before the "submit" event fires, so a form's
+  // onsubmit never ran: an Add or Set button did nothing. A submit button's click and
+  // Enter in a field fire the event here instead, which runs the page's handler and
+  // sends nothing anywhere.
+  const fireSubmit = (form, submitter) => {
+    if (!form.noValidate && !form.reportValidity()) return;
+    const event = typeof SubmitEvent === "function"
+      ? new SubmitEvent("submit", { bubbles: true, cancelable: true, submitter })
+      : new Event("submit", { bubbles: true, cancelable: true });
+    form.dispatchEvent(event);
+  };
+  const submitButton = (form) =>
+    [...form.elements].find((el) => (el.tagName === "BUTTON" || el.type === "submit" || el.type === "image") && (el.getAttribute("type") || "submit").toLowerCase() === "submit");
+  document.addEventListener("click", (e) => {
+    const button = e.target instanceof Element ? e.target.closest("button, input[type=submit]") : null;
+    if (!button || !button.form || button.disabled) return;
+    if ((button.getAttribute("type") || "submit").toLowerCase() !== "submit") return;
+    e.preventDefault();
+    fireSubmit(button.form, button);
+  });
+  document.addEventListener("keydown", (e) => {
+    const field = e.target;
+    if (e.key !== "Enter" || e.defaultPrevented || e.isComposing || !(field instanceof HTMLInputElement) || !field.form) return;
+    if (["button", "submit", "reset", "checkbox", "radio", "file", "image", "color", "range"].includes(field.type)) return;
+    const button = submitButton(field.form);
+    if (button && button.disabled) return; // as a browser does: no implicit submit past a disabled button
+    e.preventDefault();
+    fireSubmit(field.form, button || null);
   });
 
   const navListeners = new Set();
