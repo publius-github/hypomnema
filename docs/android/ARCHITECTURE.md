@@ -13,7 +13,9 @@ The script is run from Linux or WSL - the setups it is built and tested on. What
 
 Google sign-in on a self-built APK does not work out of the box: the project's Android OAuth client is registered for the SHA-1 of the release key (see Release below). A build of your own needs its own Android OAuth client in Google Cloud for your key's SHA-1 (`keytool -list -v` on the keystore); without one the app works fully, with sync unavailable.
 
-## Build (`scripts/android/build.sh`)
+## Build (`scripts/android/build.sh`, `scripts/android/build.ps1`)
+
+Two scripts doing the same steps: `build.sh` on Linux (CI's `release.yml`, or WSL), `build.ps1` on Windows (`powershell -File scripts/android/build.ps1 [-Variant debug|release] [-CopyDir <folder>]`), which finds the SDK, NDK and JDK where Android Studio puts them, signs a release with `~/.tauri/hypomnema-android.jks` (password from the `.password.txt` beside it, alias `hypomnema`) when no `ANDROID_KEYSTORE` is given, and prints the APK signer's SHA-256 at the end. A change to one goes into the other. The steps below are named as in `build.sh`; `build.ps1` has a PowerShell function for each.
 
 - `src-tauri/gen/android` is generated (`tauri android init`) and **not tracked**: the CLI recreates it from `tauri.conf.json` and rewrites parts of it during a build (a new plugin's Gradle module, for one). Nothing in it is hand-edited; everything a build needs there is written by the script on every run:
   - `ensure_android_project` generates the project when it is missing;

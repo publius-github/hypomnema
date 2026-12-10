@@ -102,8 +102,9 @@ function Invoke-PruneTarget {
   }
 }
 
-# node_modules is shared with the WSL side (scripts/android/build.sh
-# reinstalls it for Linux), so a present folder is not enough: it must hold
+# node_modules may have been installed from WSL (scripts/android/build.sh
+# reinstalls it for Linux; scripts/android/build.ps1 does not), so a present
+# folder is not enough: it must hold
 # the Windows native binaries, with @tauri-apps/cli-win32-x64-msvc as the proxy for all
 # of them (npm/cli#4828 leaves out the other OS's). node-modules-current.mjs
 # checks the installed packages against package-lock.json. When both hold,
