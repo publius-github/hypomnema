@@ -446,6 +446,8 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
     rules: [
       {
         schedule: "0 0 * * *",
+        every: null,
+        from: null,
         description: "Daily care",
         items: ["Water the plants"],
         threshold: 80,
@@ -474,6 +476,8 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
   reminders_overview: () => ({
     focus: "Ship the open-source release",
     rotation: "weekly",
+    every: null,
+    from: null,
     phrases: ["Ship the open-source release"],
     reminders: [{ day_type: "workday", text: "Plan the first hour before opening mail" }],
     blocks: [{ from: "09:00", to: "10:00", label: "Deep work" }],
