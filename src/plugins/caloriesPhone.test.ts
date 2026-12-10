@@ -128,7 +128,6 @@ describe("Calories on the phone", () => {
     expect($(".hk-screen")).toBeNull();
 
     $<HTMLButtonElement>(".library-phone .hk-add-button")!.click();
-    byText(".hk-sheet .hk-row", "Set or dish")!.click();
     expect($(".hk-screen-label")?.textContent).toBe("New set or dish");
     byText(".hk-screen .hk-segmented button", "Dish")!.click();
     expect($(".hk-screen input[aria-label='Whole dish weighs, g']")).toBeTruthy();
@@ -145,11 +144,11 @@ describe("Calories on the phone", () => {
   it("adds a food to a set with the grams typed, and saves it", async () => {
     navListeners.forEach((fn) => fn("presets"));
     await vi.waitFor(() => expect($(".library-phone")).not.toBeNull());
+    const addName = $<HTMLInputElement>(".library-phone .hk-add-row .hk-add-field")!;
+    addName.value = "My breakfast";
     $<HTMLButtonElement>(".library-phone .hk-add-button")!.click();
-    byText(".hk-sheet .hk-row", "Set or dish")!.click();
-    const name = $<HTMLTextAreaElement>(".hk-screen textarea[aria-label=Name]")!;
-    name.value = "My breakfast";
-    name.dispatchEvent(new Event("input"));
+    // the name typed in the Library's add row comes into the editor
+    expect($<HTMLTextAreaElement>(".hk-screen textarea[aria-label=Name]")!.value).toBe("My breakfast");
     byText(".hk-screen button", "Add a food")!.click();
     const field = $$(".hk-screen .hk-add-field").pop() as HTMLInputElement;
     field.value = "oats";

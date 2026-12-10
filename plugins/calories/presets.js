@@ -663,10 +663,16 @@
     const k = K();
     const search = k.field({ type: "search", placeholder: "Search sets, dishes, foods", value: P.query, "aria-label": "Search", oninput: (e) => { P.query = e.target.value; listPhone.replaceChildren(...rowsPhone()); } });
     listPhone = h("div", { class: "hk-list" }, ...rowsPhone());
-    const add = k.addBar({ placeholder: "New set, dish or food", action: "Add", onClick: () => k.sheet({ title: "Add to the library" }, (close) => [
-      k.actionRow({ label: "Set or dish", hint: "Foods logged together, or a dish you log by the grams", onClick: () => { close(); openPresetPhone({ name: "", meal: "", cooked: null, items: [], isNew: true }); } }),
-      k.actionRow({ label: "Food", hint: "Its numbers per 100 g", onClick: () => { close(); openFoodPhone(emptyFood("")); } }),
-    ]) });
+    // as the Lists index's foot: what to make, its name, Add; the editor opens on it
+    const add = k.addRow({
+      placeholder: "Name of the new one", kinds: [{ value: "set", label: "Set" }, { value: "dish", label: "Dish" }, { value: "food", label: "Food" }],
+      kind: P.addKind || "set", onKind: (v) => { P.addKind = v; },
+      onAdd: (name, kind) => {
+        P.addKind = kind;
+        if (kind === "food") openFoodPhone(emptyFood(name));
+        else openPresetPhone({ name, meal: "", cooked: kind === "dish" ? "" : null, items: [], isNew: true });
+      },
+    });
     root().replaceChildren(h("div", { class: "hk-bleed library-phone" }, h("div", { class: "hk-search" }, search), listPhone, add));
   }
 

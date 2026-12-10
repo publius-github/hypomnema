@@ -294,6 +294,20 @@
       h("button", { type: "button", class: "hk-add-field", text: placeholder, onclick: onClick }),
       h("button", { type: "button", class: "hk-add-button", text: action, onclick: onClick }));
 
+  /** = the foot of the Lists index (MobileLists): what the field makes as a switch over it
+   *  (List / Group there), the real field and Add, p-2 gap-2 over a hairline. Enter or Add
+   *  calls `onAdd(text, kind)` with the trimmed text ("" allowed: the editor that opens asks
+   *  for the name) and empties the field. `kinds` [{ value, label }]; without it, no switch. */
+  function addRow({ placeholder, action = "Add", kinds, kind, onAdd, onKind }) {
+    let current = kind !== undefined ? kind : kinds && kinds[0].value;
+    const input = h("input", { class: "hk-add-field", type: "text", placeholder, "aria-label": placeholder, enterkeyhint: "done" });
+    const go = () => { const text = input.value.trim(); input.value = ""; input.blur(); onAdd(text, current); };
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); go(); } });
+    return h("div", { class: "hk-add-bar hk-add-row" },
+      kinds ? segmented({ label: "What to add", options: kinds, value: current, onChange: (v) => { current = v; if (onKind) onKind(v); } }) : null,
+      h("div", { class: "hk-add-line" }, input, h("button", { type: "button", class: "hk-add-button", text: action, onclick: go })));
+  }
+
   /** = ADD_FIELD as a real field (a search at the top of an add screen). */
   const field = (props) => h("input", { class: "hk-add-field", ...props });
 
@@ -329,5 +343,5 @@
     return box;
   }
 
-  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, secondary, dayHeader, screen, addBar, field, textarea, block, dayLabel, labeled, input, segmented };
+  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, secondary, dayHeader, screen, addBar, addRow, field, textarea, block, dayLabel, labeled, input, segmented };
 })();

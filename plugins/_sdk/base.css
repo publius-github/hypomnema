@@ -298,3 +298,8 @@ button.hk-add-field { color: var(--hy-content-muted, #888); cursor: pointer; ove
 html[data-compact] .seg { border: none; border-radius: 0; gap: 0.25rem; overflow: visible; }
 html[data-compact] .seg button { border-radius: 0.5rem; padding: 0.375rem 0.75rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: var(--hy-w-medium); }
 html[data-compact] .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--hy-accent, #6aa) 15%, transparent); color: var(--hy-accent, #6aa); }
+/* = the Lists index's foot (kit.js addRow): the switch over the field and Add */
+.hk-add-row { flex-direction: column; }
+.hk-add-row > .hk-segmented { align-self: flex-start; }
+.hk-add-row > .hk-segmented > button { flex: none; padding-left: 0.75rem; padding-right: 0.75rem; }
+.hk-add-line { display: flex; gap: 0.5rem; }
