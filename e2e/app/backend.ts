@@ -599,6 +599,11 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
             "Say no to one meeting a day",
             "Leave the desk at six",
           ],
+          // one week each, the 2nd phrase this week: the 3rd and 4th next, the 1st after them
+          phrase_spans: [3, 0, 1, 2].map((weeks) => {
+            const monday = -((new Date().getDay() + 6) % 7) + weeks * 7;
+            return { start: isoDate(monday), end: isoDate(monday + 6) };
+          }),
           reminders: [
             { schedule: "0 0 * * 1-5", text: "Step away from the screen for a walk" },
             { schedule: "0 0 * * 1", text: "Plan the week before opening mail" },
@@ -616,6 +621,7 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
           every: null,
           from: null,
           phrases: ["Ship the open-source release"],
+          phrase_spans: [null],
           reminders: [{ day_type: "workday", text: "Plan the first hour before opening mail" }],
           blocks: [{ from: "09:00", to: "10:00", label: "Deep work" }],
           today: isoDate(0),

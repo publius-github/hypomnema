@@ -34,27 +34,14 @@ export default function PeriodBar<U extends string>({
 }) {
   return (
     <div className={`touch-controls flex items-center gap-2 ${compact ? "w-full" : ""}`}>
-      {/* a grid of equal columns: the three words take one width, the selected fill keeps the rounded ends */}
-      <div
-        className={`grid shrink-0 auto-cols-fr grid-flow-col ${compact ? "gap-1" : "overflow-hidden rounded-md border border-line"}`}
-        role="group"
-        aria-label={`${label} period`}
-      >
-        {units.map((u) => (
-          <button
-            key={u}
-            aria-pressed={unit === u}
-            className={
-              compact
-                ? `px-3 py-1.5 text-center ${CHOICE} ${choiceTone(unit === u)}`
-                : `px-3 py-1 text-center text-xs ${unit === u ? "bg-accent-fill text-white" : "text-content-muted"}`
-            }
-            onClick={() => onUnit(u)}
-          >
-            {unitLabel(u)}
-          </button>
-        ))}
-      </div>
+      <SegmentedSwitch
+        label={`${label} period`}
+        options={units}
+        value={unit}
+        optionLabel={unitLabel}
+        onSelect={onUnit}
+        compact={compact}
+      />
       <select
         aria-label={`${label} range`}
         className={`input text-xs ${compact ? "min-w-0 flex-1" : "w-36"}`}
@@ -67,6 +54,54 @@ export default function PeriodBar<U extends string>({
           </option>
         ))}
       </select>
+    </div>
+  );
+}
+
+/**
+ * One choice of a few, all in view, the chosen one filled: the Tracker's
+ * period switch and the focus rotation's mode. On the desktop a bordered
+ * group with the chosen word on the accent fill; on the phone (`compact`)
+ * the phone's one switch look (controls.tsx CHOICE). Mirror:
+ * plugins/_sdk/base.css `.period-bar` / `.seg`.
+ */
+export function SegmentedSwitch<T extends string>({
+  label,
+  options,
+  value,
+  optionLabel,
+  onSelect,
+  compact,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  optionLabel: (o: T) => string;
+  onSelect: (o: T) => void;
+  compact: boolean;
+}) {
+  return (
+    // a grid of equal columns: the words take one width, the selected fill keeps the rounded ends
+    <div
+      className={`grid shrink-0 auto-cols-fr grid-flow-col ${compact ? "gap-1" : "overflow-hidden rounded-md border border-line"}`}
+      role="group"
+      aria-label={label}
+    >
+      {options.map((o) => (
+        <button
+          key={o}
+          type="button"
+          aria-pressed={value === o}
+          className={
+            compact
+              ? `px-3 py-1.5 text-center ${CHOICE} ${choiceTone(value === o)}`
+              : `px-3 py-1 text-center text-xs ${value === o ? "bg-accent-fill text-white" : "text-content-muted"}`
+          }
+          onClick={() => onSelect(o)}
+        >
+          {optionLabel(o)}
+        </button>
+      ))}
     </div>
   );
 }

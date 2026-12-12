@@ -4,7 +4,7 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { currentAndNextBlock } from "../lib/tasks";
 import type { DayReminder, RemindersOverview, ScheduleBlock } from "../types";
-import FocusRotation, { phraseLead } from "../components/FocusRotation";
+import FocusRotation, { phraseLead, spanText } from "../components/FocusRotation";
 import { ScheduleBuilder } from "../components/ScheduleBuilder";
 import { NEW_REMINDER, reminderOf, reminderState, reminderWhen } from "../lib/reminderSchedule";
 
@@ -162,7 +162,13 @@ function Focus({ overview, act, onSaved }: { overview: RemindersOverview; act: A
             sub={
               <>
                 {phraseLead(overview.rotation, index)}
-                {text === overview.focus && <span className="text-accent"> · this week</span>}
+                {(() => {
+                  const span = overview.phrase_spans[index];
+                  const when = spanText(span, overview.today);
+                  if (!when) return null;
+                  const now = text === overview.focus && span!.start <= overview.today;
+                  return <span className={now ? "text-accent" : undefined}> · {now ? `now, ${when}` : when}</span>;
+                })()}
               </>
             }
             open={open === index}

@@ -71,37 +71,127 @@ fn focus_phrase(
     file: &WeeklyFocusFile,
     date: NaiveDate,
 ) -> Result<Option<String>> {
+    Ok(focus_index(conn, file, date)?.map(|i| file.phrases[i].clone()))
+}
+
+/// The step a cycle counts by when it is worked out from the date: a step
+/// longer than a week, or any step with a start day (one week each from a
+/// chosen Monday too). None = a bare one-week cycle, pinned week by week.
+fn dated_cycle(
+    file: &WeeklyFocusFile,
+) -> Option<(crate::config_files::EveryStep, Option<NaiveDate>)> {
+    let step = file.every.as_deref().and_then(|e| parse_every(e).ok())?;
+    let from = parse_from(file.from.as_deref()).ok().flatten();
+    (step.count() > 1
+        || from.is_some()
+        || matches!(step, crate::config_files::EveryStep::Months(_)))
+    .then_some((step, from))
+}
+
+/// The index `focus_phrase` picks for the week `date` is in.
+fn focus_index(
+    conn: &Connection,
+    file: &WeeklyFocusFile,
+    date: NaiveDate,
+) -> Result<Option<usize>> {
     let n = file.phrases.len();
     if n == 0 {
         return Ok(None);
     }
-    let index = if file.rotation.as_deref() == Some("week_of_month") {
-        Some(week_of_month(date) - 1).filter(|&i| i < n)
-    } else {
-        let step = file.every.as_deref().and_then(|e| parse_every(e).ok());
-        let from = parse_from(file.from.as_deref()).ok().flatten();
-        match step {
-            // worked out from the date: a step longer than a week, or any
-            // step with a start day (one week each from a chosen Monday too);
-            // only a bare one-week cycle is pinned week by week
-            Some(step)
-                if step.count() > 1
-                    || from.is_some()
-                    || matches!(step, crate::config_files::EveryStep::Months(_)) =>
-            {
-                Some(
-                    periods_since(step, from, date)
-                        .div_euclid(step.count())
-                        .rem_euclid(n as i64) as usize,
-                )
-            }
-            _ => {
-                let week = date.iso_week();
-                focus_for_week(conn, week.year(), week.week(), n)?
-            }
+    if file.rotation.as_deref() == Some("week_of_month") {
+        return Ok(Some(week_of_month(date) - 1).filter(|&i| i < n));
+    }
+    if let Some((step, from)) = dated_cycle(file) {
+        return Ok(Some(
+            periods_since(step, from, date)
+                .div_euclid(step.count())
+                .rem_euclid(n as i64) as usize,
+        ));
+    }
+    let week = date.iso_week();
+    focus_for_week(conn, week.year(), week.week(), n)
+}
+
+/// The days one phrase holds the focus, both ends included.
+#[derive(Debug, Clone, PartialEq, Serialize, ts_rs::TS)]
+#[ts(export, export_to = "../../src/bindings/")]
+pub struct PhraseSpan {
+    pub start: String,
+    pub end: String,
+}
+
+/// For each phrase, the stretch of days it holds the focus that is under
+/// way today or comes next, so the list can say "until 20 Dec" or "from
+/// 4 Jan"; None for a phrase that never comes up (past the 5th week of
+/// the month) or not within six years. A bare one-week cycle is pinned
+/// week by week as it comes, so its future is read on from this week's
+/// phrase (`current`), one more each week, and it starts this Monday.
+fn phrase_spans(
+    file: &WeeklyFocusFile,
+    today: NaiveDate,
+    current: Option<usize>,
+) -> Vec<Option<PhraseSpan>> {
+    let n = file.phrases.len();
+    let mut spans: Vec<Option<PhraseSpan>> = vec![None; n];
+    if n == 0 {
+        return spans;
+    }
+    let monday =
+        |d: NaiveDate| d - chrono::Duration::days(i64::from(d.weekday().num_days_from_monday()));
+    let this_monday = monday(today);
+    let dated = dated_cycle(file);
+    let by_week = file.rotation.as_deref() == Some("week_of_month");
+    let index_on = |d: NaiveDate| -> Option<usize> {
+        if by_week {
+            Some(week_of_month(d) - 1).filter(|&i| i < n)
+        } else if let Some((step, from)) = dated {
+            Some(
+                periods_since(step, from, d)
+                    .div_euclid(step.count())
+                    .rem_euclid(n as i64) as usize,
+            )
+        } else if d < this_monday {
+            None
+        } else {
+            let weeks = (monday(d) - this_monday).num_days() / 7;
+            current.map(|c| (c + weeks as usize) % n)
         }
     };
-    Ok(index.map(|i| file.phrases[i].clone()))
+    let day = chrono::Duration::days(1);
+    // back to where today's run began
+    let mut start = today;
+    if let Some(now) = index_on(today) {
+        for _ in 0..800 {
+            if index_on(start - day) != Some(now) {
+                break;
+            }
+            start -= day;
+        }
+    }
+    let fmt = |d: NaiveDate| d.format("%Y-%m-%d").to_string();
+    let mut run: Option<(usize, NaiveDate)> = None;
+    let mut left = n;
+    let mut d = start;
+    for _ in 0..(366 * 6) {
+        let index = index_on(d);
+        if run.map(|(i, _)| Some(i)) != Some(index) {
+            if let Some((i, from)) = run.take() {
+                if spans[i].is_none() {
+                    spans[i] = Some(PhraseSpan {
+                        start: fmt(from),
+                        end: fmt(d - day),
+                    });
+                    left -= 1;
+                    if left == 0 {
+                        break;
+                    }
+                }
+            }
+            run = index.map(|i| (i, d));
+        }
+        d += day;
+    }
+    spans
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -303,6 +393,8 @@ pub struct RemindersOverview {
     pub every: Option<String>,
     pub from: Option<String>,
     pub phrases: Vec<String>,
+    /// For each phrase, its days now or next (`phrase_spans`).
+    pub phrase_spans: Vec<Option<PhraseSpan>>,
     pub reminders: Vec<DayReminder>,
     pub blocks: Vec<ScheduleBlock>,
     pub today: String,
@@ -334,7 +426,9 @@ pub fn overview(
                 message,
             }),
     );
-    let focus = focus_phrase(conn, &focus_file, today)?;
+    let current = focus_index(conn, &focus_file, today)?;
+    let focus = current.map(|i| focus_file.phrases[i].clone());
+    let spans = phrase_spans(&focus_file, today, current);
     let today_reminders = reminders_file
         .reminders
         .iter()
@@ -348,6 +442,7 @@ pub fn overview(
         every: focus_file.every,
         from: focus_file.from,
         phrases: focus_file.phrases,
+        phrase_spans: spans,
         reminders: reminders_file.reminders,
         blocks: normalized_blocks(schedule_file),
         today: today.format("%Y-%m-%d").to_string(),
@@ -506,6 +601,50 @@ mod tests {
         let view = overview(&conn, &dir, today).unwrap();
         assert_eq!(view.blocks[0].from, "09:00");
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn phrase_spans_give_each_phrase_its_days_now_or_next() {
+        let span = |a: &str, b: &str| {
+            Some(PhraseSpan {
+                start: a.into(),
+                end: b.into(),
+            })
+        };
+        let file = |yaml: &str| serde_yaml::from_str::<WeeklyFocusFile>(yaml).unwrap();
+        // Saturday 12 Dec 2026, in the ISO week of Monday 7 Dec
+        let today = NaiveDate::from_ymd_opt(2026, 12, 12).unwrap();
+
+        // two weeks each from Monday 30 Nov: A 30 Nov-13 Dec, B next, then A again
+        let cycle = file("every: 2w\nfrom: \"2026-11-30\"\nphrases: [A, B, C]\n");
+        assert_eq!(
+            phrase_spans(&cycle, today, None),
+            vec![
+                span("2026-11-30", "2026-12-13"),
+                span("2026-12-14", "2026-12-27"),
+                span("2026-12-28", "2027-01-10"),
+            ]
+        );
+
+        // a bare weekly cycle reads on from this week's pinned phrase
+        let weekly = file("phrases: [A, B, C]\n");
+        assert_eq!(
+            phrase_spans(&weekly, today, Some(1)),
+            vec![
+                span("2026-12-21", "2026-12-27"),
+                span("2026-12-07", "2026-12-13"),
+                span("2026-12-14", "2026-12-20"),
+            ]
+        );
+
+        // by the week of the month: December's 2nd week is 7-13 Dec; its
+        // 5th (Thursday 31 Dec) is 28 Dec-3 Jan; the 6th phrase never comes
+        let by_week = file("rotation: week_of_month\nphrases: [W1, W2, W3, W4, W5, W6]\n");
+        let spans = phrase_spans(&by_week, today, None);
+        assert_eq!(spans[1], span("2026-12-07", "2026-12-13"));
+        assert_eq!(spans[4], span("2026-12-28", "2027-01-03"));
+        assert_eq!(spans[0], span("2027-01-04", "2027-01-10"));
+        assert_eq!(spans[5], None);
     }
 
     #[test]
