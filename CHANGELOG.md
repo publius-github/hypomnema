@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.155.0 - 2026-12-12
+
+Reminders, Focus: the rotation mode is now a switch with both choices in view, In order and By week of month, the one in use filled, instead of a dropdown that hid which was on. Each phrase in the list shows its days: the current one "now · until 18 Oct", the others the dates they come up next.
+
 ## 0.154.52 - 2026-12-10
 
 Two months of work since 0.153.2, released together.
