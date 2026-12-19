@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.155.6 - 2026-12-20
+
+Phone: Calendar, Review and the folder picker have the same top bar as every other screen, so the line under it no longer jumps between tabs. Their arrows are the Day's, at a thumb's size, and Review's next arrow is greyed on this week, where it did nothing.
+
 ## 0.155.5 - 2026-12-20
 
 Colors: the phone's color dots are one size in every editor, and the chosen one is marked the same way, "no color" included. A list or group given a custom color on the desktop now keeps it on the phone, shown as a dot of its own, instead of reading as uncolored. The phone says Color and Favorite, as the desktop does.
