@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.155.3 - 2026-12-20
+
+Phone: a task's list, a list's type and group, and a schedule's repeat are now picked from a sheet at the bottom of the screen, like every other choice on the phone, instead of the system's dropdown.
+
 ## 0.155.2 - 2026-12-20
 
 Desktop: Cancel looks and behaves the same in every dialog, and fades when it cannot be pressed.
