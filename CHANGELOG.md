@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.155.8 - 2026-12-20
+
+Plugins: on the phone a plugin page that reloads no longer keeps the back button for itself, and a plugin's long text fields read at the app's size. An unset value in a plugin's settings opens on an empty field.
+
 ## 0.155.7 - 2026-12-20
 
 Phone: the switches in a screen (List or Group, a task's status, the folder picker's shortcuts, the Tracker's period) all look alike and stand at the one control height, the chosen one tinted. A task's title and notes read at the same size as its other fields, and a list's description no longer flashes the system's bright focus ring.
