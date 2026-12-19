@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.155.5 - 2026-12-20
+
+Colors: the phone's color dots are one size in every editor, and the chosen one is marked the same way, "no color" included. A list or group given a custom color on the desktop now keeps it on the phone, shown as a dot of its own, instead of reading as uncolored. The phone says Color and Favorite, as the desktop does.
+
 ## 0.155.4 - 2026-12-20
 
 Schedules: on the phone the builder's fields and chips are the same size as every other control, the start date reads day first ("10 Dec 2026") instead of following the system's month-first format, and On day / On the is a two-way switch rather than chips that looked like you could pick both.
