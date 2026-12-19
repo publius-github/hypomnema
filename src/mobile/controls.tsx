@@ -11,8 +11,10 @@ export const BAR = "h-14 shrink-0 border-b border-line";
 /**
  * The phone's one control size: every button and one-line field in a
  * screen's content stands 34px (Notes' + Note: a 20px line, 6px over and
- * under, a 1px border), so no screen has a bigger or a smaller one. Rows
- * stay 44px - the whole row is the target - and so do the bar's icons.
+ * under, a 1px border), so no screen has a bigger or a smaller one. A
+ * list's rows stay 44px (ROW) - the whole row is the target - and so do
+ * the bar's icons; a settings row (settings/rows.tsx) stands at least
+ * 48px, the Android settings height.
  * plugins/_sdk/base.css mirrors these (.hk-add-*, .hk-set, .hk-primary,
  * .hk-secondary, .touch-controls).
  */
