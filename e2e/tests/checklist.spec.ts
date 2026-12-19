@@ -120,7 +120,9 @@ test.describe("phone", () => {
     await page.getByRole("button", { name: "Add", exact: true }).click();
     await page.getByText("Trip", { exact: true }).click();
     await page.getByRole("button", { name: "List settings" }).click();
-    await page.locator("select", { has: page.locator("option", { hasText: "Checklist" }) }).selectOption("checklist");
+    // the type is picked in a sheet (SelectField), not a native select
+    await page.getByRole("button", { name: "Type", exact: true }).click();
+    await page.getByRole("radio", { name: /^Checklist/ }).click();
     await page.getByRole("button", { name: "List settings" }).click();
     await expect(page.getByText("Checklist", { exact: true })).toBeVisible();
     for (const item of ["Passport", "Charger"]) {
