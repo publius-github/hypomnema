@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.155.7 - 2026-12-20
+
+Phone: the switches in a screen (List or Group, a task's status, the folder picker's shortcuts, the Tracker's period) all look alike and stand at the one control height, the chosen one tinted. A task's title and notes read at the same size as its other fields, and a list's description no longer flashes the system's bright focus ring.
+
 ## 0.155.6 - 2026-12-20
 
 Phone: Calendar, Review and the folder picker have the same top bar as every other screen, so the line under it no longer jumps between tabs. Their arrows are the Day's, at a thumb's size, and Review's next arrow is greyed on this week, where it did nothing.
