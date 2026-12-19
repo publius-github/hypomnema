@@ -25,7 +25,7 @@ already there.
    - **Phone:** `src/mobile/controls.tsx` (`BAR`, `ROW`, `TEXT`, `BUTTON`, `BUTTON_PRIMARY`,
      `BUTTON_DANGER`, `FIELD`, `ADD_FIELD`, `ADD_BUTTON`,
      `Toggle`), `src/mobile/settings/rows.tsx` (`Section`, `ValueRow`, `SwitchRow`,
-     `NumberRow`, `ChoiceRow`, `ActionRow`, `Sheet`), `src/mobile/DayHeader.tsx` (the day
+     `NumberRow`, `ChoiceRow`, `ActionRow`, `Sheet`, `SelectField` for a choice inside a form), `src/mobile/DayHeader.tsx` (the day
      navigator), the Lists/Checklists tab switch in `src/mobile/MobileLists.tsx`.
    - **Plugins:** `plugins/_sdk/base.css` and the SDK modules (`chart.js`, `metric-card.js`,
      `icons.js`); on the phone (`html[data-compact]`) `kit.js` (`hyKit`), the mirror of the

@@ -6,6 +6,7 @@ import { useTaskTextDraft } from "../hooks/useTaskTextDraft";
 import { priorityPatch, sortSubtasks } from "../lib/tasks";
 import { useBackStep } from "./back";
 import { BAR, BUTTON, BUTTON_DANGER, FIELD, Toggle } from "./controls";
+import { SelectField } from "./settings/rows";
 import type { Task, TaskStatus } from "../types";
 
 const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
@@ -182,30 +183,27 @@ export default function MobileTaskEditor({
           </label>
         </div>
 
-        <label className="flex flex-col gap-1">
+        {/* a div: the field is a button that opens a sheet, not a labelable control */}
+        <div className="flex flex-col gap-1">
           <span className="text-xs uppercase tracking-wide text-content-muted">
             List
           </span>
-          <select
-            value={task.list_id ?? ""}
+          <SelectField
+            label="List"
+            value={task.list_id === null ? "" : String(task.list_id)}
             disabled={generated}
-            onChange={(e) =>
-              void updateTask(task.id, {
-                list_id: e.target.value ? Number(e.target.value) : null,
-              })
+            options={[
+              { value: "", label: "No list" },
+              ...lists
+                .filter((list) => !list.archived)
+                .map((list) => ({ value: String(list.id), label: list.name })),
+            ]}
+            onChange={(v) =>
+              void updateTask(task.id, { list_id: v ? Number(v) : null })
             }
-            className={`${FIELD} bg-surface-alt disabled:opacity-70`}
-          >
-            <option value="">No list</option>
-            {lists
-              .filter((list) => !list.archived)
-              .map((list) => (
-                <option key={list.id} value={list.id}>
-                  {list.name}
-                </option>
-              ))}
-          </select>
-        </label>
+            className="bg-surface-alt"
+          />
+        </div>
 
         <div className="flex flex-col gap-2">
           <span className="text-xs uppercase tracking-wide text-content-muted">

@@ -122,6 +122,21 @@
     });
   }
 
+  /** = SelectField: a choice inside a form, a 34px field showing the current one that opens
+   *  the choices' sheet (never a native dropdown). [{ value, label, hint? }]; with `value`
+   *  null it shows `placeholder`. Returns the field; `onChange(value)`. */
+  function selectField({ label, value, options, onChange, placeholder, disabled }) {
+    const current = options.find((o) => o.value === value);
+    return h("button", {
+      type: "button", class: "hk-input hk-select", "aria-label": label, "aria-haspopup": "dialog", disabled: !!disabled,
+      onclick: () => sheet({ title: label }, (close) =>
+        h("div", { role: "radiogroup", "aria-label": label }, options.map((o) =>
+          optionRow({ label: o.label, hint: o.hint, selected: o.value === value, onClick: () => { close(); if (o.value !== value) onChange(o.value); } })))),
+    },
+      h("span", { class: "hk-select-text" + (current ? "" : " hk-select-empty"), text: current ? current.label : placeholder || "" }),
+      h("span", { class: "hk-trailing", "aria-hidden": "true", text: "в–ѕ" }));
+  }
+
   /** The field and Set button at the foot of a sheet, for a value typed in. */
   function inputForm({ label, initial, type = "text", inputmode, parse, onSet, action = "Set", placeholder }) {
     const input = h("input", { class: "hk-input", type, inputmode, value: initial, placeholder, "aria-label": label });
@@ -343,5 +358,5 @@
     return box;
   }
 
-  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, secondary, dayHeader, screen, addBar, addRow, field, textarea, block, dayLabel, labeled, input, segmented };
+  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, selectField, numberRow, inputRow, askNumber, inputForm, primary, secondary, dayHeader, screen, addBar, addRow, field, textarea, block, dayLabel, labeled, input, segmented };
 })();

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "../lib/ipc";
 import { clampEvery, everyFields, parseEvery, type Every, type EveryUnit } from "../lib/every";
 import { todayISO } from "../lib/tasks";
+import { SelectField, type Choice } from "../mobile/settings/rows";
 
 /**
  * The one way a schedule is entered, wherever one is: recurring rules
@@ -241,6 +242,52 @@ function usePreview(s: BuilderState): string[] | null | "invalid" {
   return preview;
 }
 
+/**
+ * A pick among a few words: a select on the desktop, on the phone the
+ * phone's SelectField (a sheet from the bottom, never a dropdown).
+ */
+function ChoiceField<T extends string>({
+  touch,
+  label,
+  width,
+  value,
+  options,
+  onChange,
+}: {
+  touch: boolean;
+  label: string;
+  width: string;
+  value: T;
+  options: Choice<T>[];
+  onChange: (value: T) => void;
+}) {
+  if (touch) {
+    return (
+      <SelectField
+        label={label}
+        value={value}
+        options={options}
+        onChange={onChange}
+        className={`bg-surface-alt text-content ${width}`}
+      />
+    );
+  }
+  return (
+    <select
+      className={`input ${width}`}
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value as T)}
+    >
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function ScheduleBuilder({
   state,
   onChange,
@@ -295,22 +342,23 @@ export function ScheduleBuilder({
         <>
           <div className="flex flex-wrap items-center gap-2 text-content-muted">
             Repeat
-            <select
-              className={`input w-32 ${field}`}
-              aria-label="Repeat"
+            <ChoiceField
+              touch={touch}
+              label="Repeat"
+              width="w-32"
               value={monthly ? "monthly" : state.frequency}
-              onChange={(e) => {
-                const v = e.target.value;
+              options={[
+                { value: "daily", label: "daily" },
+                { value: "weekly", label: "weekly" },
+                { value: "monthly", label: "monthly" },
+              ]}
+              onChange={(v) => {
                 // Monthly keeps the monthly kind it had (date or weekday)
                 const frequency: Frequency =
                   v === "monthly" ? (state.frequency === "nth" ? "nth" : "monthly") : (v as Frequency);
                 onChange({ ...state, frequency });
               }}
-            >
-              <option value="daily">daily</option>
-              <option value="weekly">weekly</option>
-              <option value="monthly">monthly</option>
-            </select>
+            />
             {state.frequency !== "daily" && (
               <>
                 every
@@ -532,15 +580,17 @@ export function EveryControl({
       {unit ? (
         <span>{unit === "w" ? "week(s)" : "month(s)"}</span>
       ) : (
-        <select
-          className={`input w-28 ${field}`}
-          aria-label="Every unit"
+        <ChoiceField
+          touch={touch}
+          label="Every unit"
+          width="w-28"
           value={value.unit}
-          onChange={(e) => onChange({ ...value, unit: e.target.value as EveryUnit })}
-        >
-          <option value="w">{value.n === 1 ? "week" : "weeks"}</option>
-          <option value="m">{value.n === 1 ? "month" : "months"}</option>
-        </select>
+          options={[
+            { value: "w", label: value.n === 1 ? "week" : "weeks" },
+            { value: "m", label: value.n === 1 ? "month" : "months" },
+          ]}
+          onChange={(unit) => onChange({ ...value, unit })}
+        />
       )}
       {(from !== undefined || value.n > 1) && (
         <label className="flex items-center gap-1">

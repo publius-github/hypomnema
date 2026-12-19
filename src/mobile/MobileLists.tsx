@@ -14,6 +14,7 @@ import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import ListCard from "./ListCards";
 import { useBackStep } from "./back";
 import { ADD_BUTTON, ADD_FIELD, BAR, BUTTON, BUTTON_DANGER, CHOICE, choiceTone, FIELD, ROW, TabSwitch, Toggle } from "./controls";
+import { SelectField } from "./settings/rows";
 import type { List } from "../types";
 import { readable } from "../lib/color";
 
@@ -377,22 +378,18 @@ export default function MobileLists() {
             </button>
           </div>
           {outsiders.length > 0 && (
-            <select
-              value=""
-              onChange={(e) => {
-                if (!e.target.value) return;
-                void setListGroup(Number(e.target.value), currentGroup.id);
-              }}
-              className={`${FIELD} bg-surface-alt`}
-            >
-              <option value="">Move an existing list in…</option>
-              {outsiders.map((list) => (
-                <option key={list.id} value={list.id}>
-                  {list.name}
-                  {list.group_id !== null ? " (in another group)" : ""}
-                </option>
-              ))}
-            </select>
+            <SelectField
+              label={`Move a ${noun} into ${currentGroup.name}`}
+              value={null}
+              placeholder="Move an existing list in…"
+              options={outsiders.map((list) => ({
+                value: String(list.id),
+                label: list.name,
+                hint: list.group_id !== null ? "In another group" : undefined,
+              }))}
+              onChange={(v) => void setListGroup(Number(v), currentGroup.id)}
+              className="bg-surface-alt"
+            />
           )}
         </div>
       </div>
@@ -764,25 +761,27 @@ export default function MobileLists() {
               />
             ))}
           </div>
-          <label className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1">
             <span className="text-xs uppercase tracking-wide text-content-muted">
               Type
             </span>
-            <select
+            <SelectField
+              label="Type"
               value={current.kind}
-              onChange={(e) =>
+              options={[
+                { value: "todo", label: "Todo", hint: "Done clears overnight" },
+                { value: "checklist", label: "Checklist", hint: "Checked items stay" },
+              ]}
+              onChange={(kind: List["kind"]) =>
                 void updateListMeta(current.id, {
                   color: current.color,
                   description: current.description,
-                  kind: e.target.value as List["kind"],
+                  kind,
                 })
               }
-              className={`${FIELD} bg-surface`}
-            >
-              <option value="todo">Todo (done clears overnight)</option>
-              <option value="checklist">Checklist (checked items stay)</option>
-            </select>
-          </label>
+              className="bg-surface"
+            />
+          </div>
           {current.kind === "checklist" && (
             <div className="flex gap-2">
               <button
@@ -800,28 +799,23 @@ export default function MobileLists() {
             </div>
           )}
           {groups.length > 0 && (
-            <label className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1">
               <span className="text-xs uppercase tracking-wide text-content-muted">
                 Group
               </span>
-              <select
-                value={current.group_id ?? ""}
-                onChange={(e) =>
-                  void setListGroup(
-                    current.id,
-                    e.target.value === "" ? null : Number(e.target.value),
-                  )
+              <SelectField
+                label="Group"
+                value={current.group_id === null ? "" : String(current.group_id)}
+                options={[
+                  { value: "", label: "No group" },
+                  ...groups.map((g) => ({ value: String(g.id), label: g.name })),
+                ]}
+                onChange={(v) =>
+                  void setListGroup(current.id, v === "" ? null : Number(v))
                 }
-                className={`${FIELD} bg-surface`}
-              >
-                <option value="">No group</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                className="bg-surface"
+              />
+            </div>
           )}
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm">Favourite</span>

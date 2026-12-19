@@ -304,6 +304,74 @@ export function ChoiceRow<T extends string>({
 }
 
 /**
+ * A choice inside a form (the task editor's List, a list's Type and Group,
+ * a schedule's Repeat), where a settings row would not fit: a 34px field
+ * (FIELD) that shows the current choice and opens the same sheet as
+ * ChoiceRow - the phone never drops a native select's list over the
+ * screen. With `value` null it shows `placeholder` (an action such as
+ * "Move an existing list in…"). Mirror: plugins/_sdk/kit.js selectField.
+ */
+export function SelectField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder,
+  disabled,
+  className = "",
+}: {
+  /** the sheet's title and the field's name for a screen reader */
+  label: string;
+  value: T | null;
+  options: Choice<T>[];
+  onChange: (next: T) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  /** the field's fill (bg-surface-alt, bg-surface) and width */
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.value === value);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="dialog"
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+        className={`${FIELD} flex min-w-0 items-center gap-2 text-left disabled:opacity-70 ${className}`}
+      >
+        <span className={`min-w-0 flex-1 truncate ${current ? "" : "text-content-muted"}`}>
+          {current?.label ?? placeholder ?? ""}
+        </span>
+        <span aria-hidden className="shrink-0 text-content-muted">
+          ▾
+        </span>
+      </button>
+      {open && (
+        <Sheet title={label} onClose={() => setOpen(false)}>
+          <div role="radiogroup" aria-label={label}>
+            {options.map((option) => (
+              <OptionRow
+                key={option.value}
+                label={option.label}
+                hint={option.hint}
+                selected={option.value === value}
+                onClick={() => {
+                  setOpen(false);
+                  if (option.value !== value) onChange(option.value);
+                }}
+              />
+            ))}
+          </div>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+/**
  * A number picked from the usual values, with Custom for the rest - the
  * keyboard only comes up for a value nobody offered.
  */

@@ -226,6 +226,11 @@ div.hk-row { cursor: default; }
 /* = controls.tsx FIELD: 34px, the 15px type on a 20px line */
 .hk-input { min-width: 0; flex: 1; box-sizing: border-box; font: inherit; font-size: 0.9375rem; line-height: 1.25rem; color: inherit; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: var(--hy-surface-alt, #252526); padding: 0.375rem 0.75rem; outline: none; }
 .hk-input:focus { border-color: var(--hy-accent, #6aa); }
+/* = rows.tsx SelectField: FIELD as a button, the choice and a в–ѕ */
+.hk-select { display: flex; align-items: center; gap: 0.5rem; text-align: left; cursor: pointer; }
+.hk-select:disabled { opacity: 0.7; cursor: default; }
+.hk-select-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hk-select-empty { color: var(--hy-content-muted, #888); }
 /* = controls.tsx BUTTON_PRIMARY: 34px */
 .hk-set, .hk-primary { font: inherit; font-size: 0.875rem; line-height: 1.25rem; border: 1px solid transparent; border-radius: 0.5rem; background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); color: #fff; font-weight: var(--hy-w-medium); padding: 0.375rem 0.75rem; cursor: pointer; }
 .hk-set:disabled, .hk-primary:disabled { opacity: 0.5; cursor: default; }
