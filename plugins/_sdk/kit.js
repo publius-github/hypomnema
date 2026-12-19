@@ -134,7 +134,7 @@
           optionRow({ label: o.label, hint: o.hint, selected: o.value === value, onClick: () => { close(); if (o.value !== value) onChange(o.value); } })))),
     },
       h("span", { class: "hk-select-text" + (current ? "" : " hk-select-empty"), text: current ? current.label : placeholder || "" }),
-      h("span", { class: "hk-trailing", "aria-hidden": "true", text: "в–ѕ" }));
+      h("span", { class: "hk-trailing", "aria-hidden": "true", text: "▾" }));
   }
 
   /** The field and Set button at the foot of a sheet, for a value typed in. */

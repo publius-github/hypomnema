@@ -226,7 +226,7 @@ div.hk-row { cursor: default; }
 /* = controls.tsx FIELD: 34px, the 15px type on a 20px line */
 .hk-input { min-width: 0; flex: 1; box-sizing: border-box; font: inherit; font-size: 0.9375rem; line-height: 1.25rem; color: inherit; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: var(--hy-surface-alt, #252526); padding: 0.375rem 0.75rem; outline: none; }
 .hk-input:focus { border-color: var(--hy-accent, #6aa); }
-/* = rows.tsx SelectField: FIELD as a button, the choice and a в–ѕ */
+/* = rows.tsx SelectField: FIELD as a button, the choice and a ▾ */
 .hk-select { display: flex; align-items: center; gap: 0.5rem; text-align: left; cursor: pointer; }
 .hk-select:disabled { opacity: 0.7; cursor: default; }
 .hk-select-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
