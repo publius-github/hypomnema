@@ -207,16 +207,17 @@
    *  app's kit, which has no such setting yet. `parse(text)` returns the value or undefined. */
   const inputRow = ({ label, hint, value, display, type = "text", parse = (t) => t, onChange }) =>
     valueRow({
-      label, hint, value: display === undefined ? String(value) : display,
-      onClick: () => sheet({ title: label }, (close) => inputForm({ label, initial: String(value), type, parse, onSet: (v) => { close(); if (v !== value) onChange(v); } })),
+      label, hint, value: display === undefined ? (value === null || value === undefined ? "Not set" : String(value)) : display,
+      // an unset value opens on an empty field, not on the word "null"
+      onClick: () => sheet({ title: label }, (close) => inputForm({ label, initial: value === null || value === undefined ? "" : String(value), type, parse, onSet: (v) => { close(); if (v !== value) onChange(v); } })),
     });
 
-  /** A form's main action under its rows (Save), at the start of the line; = the phone's
-   *  Save buttons (MobileUpcoming, MobileLock). */
   /** = the phone's plain bordered button, alone on its line (MobileReminders' Add). */
   const secondary = ({ label, icon, onClick }) =>
     h("div", { class: "hk-actions" }, h("button", { type: "button", class: "hk-secondary", onclick: onClick }, icon || null, label));
 
+  /** A form's main action under its rows (Save), at the start of the line; = the phone's
+   *  Save buttons (MobileUpcoming, MobileLock). */
   const primary = ({ label, onClick, disabled }) =>
     h("div", { class: "hk-actions" }, h("button", { type: "button", class: "hk-primary", disabled: !!disabled, text: label, onclick: onClick }));
 

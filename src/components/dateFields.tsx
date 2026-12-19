@@ -103,7 +103,8 @@ export function dayMonth(dateISO: string, year = true): string {
  * A picked date: the field shows it as "10 Dec 2026" and a tap opens the
  * system calendar. The native date input lays over it unseen, since its
  * own text follows the system locale (mm/dd/yyyy on an en-US phone).
- * plugins/_sdk/kit.js mirrors it (hyKit.dateField).
+ * plugins/_sdk/base.css mirrors it (.date-pick, .date-pick-input), as
+ * metric-card.js builds its date field.
  */
 export function DatePick({
   value,
