@@ -3,7 +3,7 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { PromptModal } from "../components/dialogs";
 import type { DirListing } from "../types";
-import { BUTTON_PRIMARY, ROW } from "./controls";
+import { BAR, BUTTON_PRIMARY, ROW } from "./controls";
 
 /**
  * The folder chooser, as a screen of its own.
@@ -94,34 +94,33 @@ export default function MobileVaultFolder({
 
   return (
     <div className="safe-area fixed inset-0 z-30 flex flex-col bg-surface">
-      <header className="shrink-0 border-b border-line px-2 py-3">
-        <div className="flex items-center gap-2">
-          <button onClick={onCancel} className="px-2 py-1 text-content-muted">
-            Cancel
-          </button>
-          <span className="min-w-0 flex-1 truncate text-center font-semibold">
-            Choose a folder
-          </span>
-          <button
-            onClick={() => setNaming(true)}
-            disabled={!listing}
-            className="px-2 py-1 text-accent disabled:opacity-50"
-          >
-            New
-          </button>
-          {naming && (
-            <PromptModal
-              title="New folder name"
-              submitLabel="Create"
-              onSubmit={makeFolder}
-              onCancel={() => setNaming(false)}
-            />
-          )}
-        </div>
-        <p className="mt-1 break-all px-2 font-mono text-xs text-content-muted">
-          {listing?.path ?? "…"}
-        </p>
+      <header className={`flex items-center gap-2 px-2 ${BAR}`}>
+        <button onClick={onCancel} className="px-2 py-1 text-content-muted">
+          Cancel
+        </button>
+        <span className="min-w-0 flex-1 truncate text-center font-semibold">
+          Choose a folder
+        </span>
+        <button
+          onClick={() => setNaming(true)}
+          disabled={!listing}
+          className="px-2 py-1 text-accent disabled:opacity-50"
+        >
+          New
+        </button>
+        {naming && (
+          <PromptModal
+            title="New folder name"
+            submitLabel="Create"
+            onSubmit={makeFolder}
+            onCancel={() => setNaming(false)}
+          />
+        )}
       </header>
+      {/* the path under the bar, not in it: the bar keeps its one height */}
+      <p className="shrink-0 break-all border-b border-line px-4 py-2 font-mono text-xs text-content-muted">
+        {listing?.path ?? "…"}
+      </p>
 
       {access === false && (
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-warn/40 bg-warn/10 px-4 py-3">

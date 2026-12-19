@@ -4,7 +4,7 @@ import { useAppStore } from "../store";
 import { addDaysISO, compareTasks, todayISO } from "../lib/tasks";
 import TaskRow from "./TaskRow";
 import type { OutlookEvent, Task } from "../types";
-import Chevron from "../components/Chevron";
+import { PeriodHeader } from "./DayHeader";
 import { ADD_BUTTON, ADD_FIELD } from "./controls";
 
 function monthStart(iso: string): Date {
@@ -135,32 +135,20 @@ export default function MobileCalendar() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center justify-between gap-2 border-b border-line px-2 py-3">
-        <button
-          onClick={() =>
-            setCursor(new Date(first.getFullYear(), first.getMonth() - 1, 1))
-          }
-          aria-label="Previous month"
-          className="flex items-center justify-center px-3 py-1 text-lg text-content-muted"
-        >
-          <Chevron back />
-        </button>
-        <span className="font-semibold">
-          {first.toLocaleDateString("en-GB", {
-            month: "long",
-            year: "numeric",
-          })}
-        </span>
-        <button
-          onClick={() =>
-            setCursor(new Date(first.getFullYear(), first.getMonth() + 1, 1))
-          }
-          aria-label="Next month"
-          className="flex items-center justify-center px-3 py-1 text-lg text-content-muted"
-        >
-          <Chevron />
-        </button>
-      </header>
+      <PeriodHeader
+        title={first.toLocaleDateString("en-GB", {
+          month: "long",
+          year: "numeric",
+        })}
+        prevLabel="Previous month"
+        nextLabel="Next month"
+        onPrev={() =>
+          setCursor(new Date(first.getFullYear(), first.getMonth() - 1, 1))
+        }
+        onNext={() =>
+          setCursor(new Date(first.getFullYear(), first.getMonth() + 1, 1))
+        }
+      />
 
       <div className="grid grid-cols-7 px-2 pt-2 text-center text-xs text-content-muted">
         {WEEKDAYS.map((day, i) => (

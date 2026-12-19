@@ -147,6 +147,60 @@ export default function DayHeader({
   );
 }
 
+/**
+ * The header of a screen read a month or a week at a time (Calendar,
+ * Review): DayHeader's ‹ › at its 44px with the period's name between
+ * them, and a muted line under it if any, in the one BAR height - so the
+ * hairline under it sits where the Day's does. Mirror: plugins/_sdk/kit.js
+ * dayHeader draws the day's case.
+ */
+export function PeriodHeader({
+  title,
+  sub,
+  onPrev,
+  onNext,
+  prevLabel,
+  nextLabel,
+  nextDisabled = false,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  onPrev: () => void;
+  onNext: () => void;
+  prevLabel: string;
+  nextLabel: string;
+  /** the latest period reached (Review stops at this week) */
+  nextDisabled?: boolean;
+}) {
+  return (
+    <header className={`flex items-center px-1 ${BAR}`}>
+      <button
+        onClick={onPrev}
+        aria-label={prevLabel}
+        className="flex h-11 w-11 shrink-0 items-center justify-center text-content-muted"
+      >
+        <Chevron back />
+      </button>
+      <div className="min-w-0 flex-1 text-center">
+        <div className="truncate font-semibold leading-tight">{title}</div>
+        {sub && (
+          <div className="truncate text-xs leading-tight text-content-muted">
+            {sub}
+          </div>
+        )}
+      </div>
+      <button
+        onClick={onNext}
+        disabled={nextDisabled}
+        aria-label={nextLabel}
+        className="flex h-11 w-11 shrink-0 items-center justify-center text-content-muted disabled:opacity-25"
+      >
+        <Chevron />
+      </button>
+    </header>
+  );
+}
+
 /** A left-slot icon button for `DayHeader`. */
 export function HeaderButton({
   label,

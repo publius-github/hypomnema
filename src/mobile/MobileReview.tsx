@@ -15,7 +15,7 @@ import {
 } from "../lib/tasks";
 import { useMobileNav } from "./nav";
 import TaskRow from "./TaskRow";
-import Chevron from "../components/Chevron";
+import { PeriodHeader } from "./DayHeader";
 
 const ORIGIN_LABELS: Record<string, string> = {
   manual: "manual",
@@ -61,30 +61,15 @@ export default function MobileReview() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center justify-between gap-2 border-b border-line px-2 py-3">
-        <button
-          onClick={() => setOffset((o) => o - 1)}
-          aria-label="Previous week"
-          className="flex items-center justify-center px-3 py-1 text-lg text-content-muted"
-        >
-          <Chevron back />
-        </button>
-        <div className="min-w-0 text-center">
-          <div className="font-semibold">
-            {offset === 0 ? "This week" : `${start} – ${end}`}
-          </div>
-          {focus && (
-            <div className="truncate text-xs text-content-muted">{focus}</div>
-          )}
-        </div>
-        <button
-          onClick={() => setOffset((o) => Math.min(o + 1, 0))}
-          aria-label="Next week"
-          className="flex items-center justify-center px-3 py-1 text-lg text-content-muted"
-        >
-          <Chevron />
-        </button>
-      </header>
+      <PeriodHeader
+        title={offset === 0 ? "This week" : `${start} – ${end}`}
+        sub={focus || undefined}
+        prevLabel="Previous week"
+        nextLabel="Next week"
+        nextDisabled={offset === 0}
+        onPrev={() => setOffset((o) => o - 1)}
+        onNext={() => setOffset((o) => Math.min(o + 1, 0))}
+      />
 
       {/* the figures in a grid of three, so done, every origin and open each
           keep a column of their own however many origins the week has; in
