@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.155.4 - 2026-12-20
+
+Schedules: on the phone the builder's fields and chips are the same size as every other control, the start date reads day first ("10 Dec 2026") instead of following the system's month-first format, and On day / On the is a two-way switch rather than chips that looked like you could pick both.
+
 ## 0.155.3 - 2026-12-20
 
 Phone: a task's list, a list's type and group, and a schedule's repeat are now picked from a sheet at the bottom of the screen, like every other choice on the phone, instead of the system's dropdown.
