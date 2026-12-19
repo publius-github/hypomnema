@@ -1,4 +1,4 @@
-import { CHOICE, choiceTone } from "../mobile/controls";
+import { CHOICE_BUTTON, choiceTone } from "../mobile/controls";
 
 /**
  * The period switch over the Tracker's charts: days, weeks or months as one
@@ -94,7 +94,7 @@ export function SegmentedSwitch<T extends string>({
           aria-pressed={value === o}
           className={
             compact
-              ? `px-3 py-1.5 text-center ${CHOICE} ${choiceTone(value === o)}`
+              ? `text-center ${CHOICE_BUTTON} ${choiceTone(value === o)}`
               : `px-3 py-1 text-center text-xs ${value === o ? "bg-accent-fill text-white" : "text-content-muted"}`
           }
           onClick={() => onSelect(o)}

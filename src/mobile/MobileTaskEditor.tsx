@@ -5,7 +5,7 @@ import { useAppStore } from "../store";
 import { useTaskTextDraft } from "../hooks/useTaskTextDraft";
 import { priorityPatch, sortSubtasks } from "../lib/tasks";
 import { useBackStep } from "./back";
-import { BAR, BUTTON, BUTTON_DANGER, FIELD, Toggle } from "./controls";
+import { BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, FIELD, TEXT, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
 import ColorSwatches from "./ColorSwatches";
 import type { Task, TaskStatus } from "../types";
@@ -125,7 +125,7 @@ export default function MobileTaskEditor({
             onBlur={commit}
             rows={2}
             // grows with the text up to half the screen, then scrolls
-            className="max-h-[50dvh] resize-none overflow-y-auto rounded-lg border border-line bg-surface-alt px-3 py-2 outline-hidden focus:border-accent read-only:opacity-70"
+            className={`max-h-[50dvh] resize-none overflow-y-auto rounded-lg border border-line bg-surface-alt px-3 py-2 outline-hidden focus:border-accent read-only:opacity-70 ${TEXT}`}
           />
         </label>
 
@@ -142,7 +142,7 @@ export default function MobileTaskEditor({
             onBlur={commit}
             rows={4}
             placeholder={generated ? "" : "Markdown"}
-            className="resize-none rounded-lg border border-line bg-surface-alt px-3 py-2 outline-hidden focus:border-accent read-only:opacity-70"
+            className={`resize-none rounded-lg border border-line bg-surface-alt px-3 py-2 outline-hidden focus:border-accent read-only:opacity-70 ${TEXT}`}
           />
         </label>
 
@@ -209,7 +209,7 @@ export default function MobileTaskEditor({
           <span className="text-xs uppercase tracking-wide text-content-muted">
             Status
           </span>
-          <div className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
             {/* checklist lists are a plain todo <-> done toggle; a
                 leftover row in another state keeps its button so it can
                 be reset */}
@@ -222,12 +222,9 @@ export default function MobileTaskEditor({
             ).map((entry) => (
               <button
                 key={entry.id}
+                aria-pressed={task.status === entry.id}
                 onClick={() => void updateTask(task.id, { status: entry.id })}
-                className={`flex-1 rounded-lg border px-2 py-1.5 text-sm leading-5 ${
-                  task.status === entry.id
-                    ? "border-accent text-accent"
-                    : "border-line"
-                }`}
+                className={`flex-1 ${CHOICE_BUTTON} ${choiceTone(task.status === entry.id)}`}
               >
                 {entry.label}
               </button>
@@ -238,7 +235,7 @@ export default function MobileTaskEditor({
         <MetricValues task={task} large />
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-sm">Priority</span>
+          <span className={TEXT}>Priority</span>
           <Toggle
             checked={task.priority}
             onChange={(next) =>

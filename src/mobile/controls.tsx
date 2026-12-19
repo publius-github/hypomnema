@@ -101,11 +101,18 @@ export function SwitchKnob({ checked }: { checked: boolean }) {
  * period switch (PeriodBar) and the plugin kit (.hk-segmented, and .seg on
  * the phone) all wear it.
  */
-// no padding of its own: py-2 in a screen's bar (TabSwitch, as Lists), py-1.5 in
-// the content, where every control is 34px (PeriodBar)
+// no padding of its own: py-2 in a screen's bar (TabSwitch, as Lists), CHOICE_BUTTON
+// in the content
 export const CHOICE = "rounded-lg text-sm font-medium";
 export const choiceTone = (selected: boolean) =>
   selected ? "bg-accent/15 text-accent" : "text-content-muted";
+/**
+ * A choice in a screen's content (PeriodBar, the Lists index's List/Group,
+ * the task editor's Status, the folder picker's shortcuts), at the one 34px
+ * of every content control; with aria-pressed on the chosen one. Mirror:
+ * plugins/_sdk/base.css .hk-segmented and, on the phone, .seg.
+ */
+export const CHOICE_BUTTON = `min-h-[2.125rem] px-3 py-1.5 leading-5 ${CHOICE}`;
 
 /**
  * The tabs at the top of a screen that has a few views (Lists/Checklists,

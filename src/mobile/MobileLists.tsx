@@ -13,7 +13,7 @@ import Sections from "./Sections";
 import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import ListCard from "./ListCards";
 import { useBackStep } from "./back";
-import { ADD_BUTTON, ADD_FIELD, BAR, BUTTON, BUTTON_DANGER, CHOICE, choiceTone, FIELD, ROW, TabSwitch, Toggle } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, FIELD, ROW, TabSwitch, TEXT, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
 import ColorSwatches from "./ColorSwatches";
 import type { List } from "../types";
@@ -587,7 +587,7 @@ export default function MobileLists() {
                 key={kind}
                 aria-pressed={newKind === kind}
                 onClick={() => setNewKind(kind)}
-                className={`px-3 py-1 ${CHOICE} ${choiceTone(newKind === kind)}`}
+                className={`${CHOICE_BUTTON} ${choiceTone(newKind === kind)}`}
               >
                 {kind === "list" ? (scope === "checklist" ? "Checklist" : "List") : "Group"}
               </button>
@@ -597,7 +597,7 @@ export default function MobileLists() {
                 setJumpQuery("");
                 setJumpOpen(true);
               }}
-              className="ml-auto rounded-lg border border-line px-3 py-1 text-sm text-content-muted"
+              className={`ml-auto text-content-muted ${BUTTON}`}
             >
               Go to…
             </button>
@@ -700,7 +700,7 @@ export default function MobileLists() {
                   });
                 }
               }}
-              className="resize-none rounded-lg border border-line bg-surface px-3 py-2"
+              className={`resize-none rounded-lg border border-line bg-surface px-3 py-2 outline-hidden focus:border-accent ${TEXT}`}
             />
           </label>
           <ColorSwatches
@@ -766,7 +766,7 @@ export default function MobileLists() {
             </div>
           )}
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">Favorite</span>
+            <span className={TEXT}>Favorite</span>
             <Toggle
               checked={current.favorite}
               onChange={() => void toggleListFavorite(current.id)}

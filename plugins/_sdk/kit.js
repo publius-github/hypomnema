@@ -347,12 +347,13 @@
   /** = controls.tsx FIELD on bg-surface-alt (the task editor's fields): 34px, 15px type. */
   const input = (props) => h("input", { class: "hk-input", ...props });
 
-  /** = the Lists/Checklists switch (MobileLists): equal buttons, the chosen one bg-accent/15
-   *  text-accent. [{ value, label }]; `onChange(value)`. */
+  /** = controls.tsx CHOICE in a form (SegmentedSwitch on the phone, the Lists index's
+   *  List/Group): equal buttons, the chosen one bg-accent/15 text-accent, aria-pressed as
+   *  the app's and .seg. [{ value, label }]; `onChange(value)`. */
   function segmented({ label, options, value, onChange }) {
-    const box = h("div", { class: "hk-segmented", role: "radiogroup", "aria-label": label });
+    const box = h("div", { class: "hk-segmented", role: "group", "aria-label": label });
     const paint = (current) => box.replaceChildren(...options.map((o) =>
-      h("button", { type: "button", role: "radio", "aria-checked": String(o.value === current), text: o.label,
+      h("button", { type: "button", "aria-pressed": String(o.value === current), text: o.label,
         onclick: () => { if (o.value !== current) { paint(o.value); onChange(o.value); } } })));
     paint(value);
     return box;
