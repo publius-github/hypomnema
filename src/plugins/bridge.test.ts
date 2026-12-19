@@ -113,6 +113,12 @@ describe("plugin bridge", () => {
       ok: false,
       error: "unknown method fs.read",
     });
+    // an Object.prototype name is no method either, and never reaches the Tracker
+    expect(await answer(plugin, request("toString"), d)).toMatchObject({
+      ok: false,
+      error: "unknown method toString",
+    });
+    expect(d.metric).not.toHaveBeenCalled();
     expect(await answer(plugin, request("storage.read", { path: "../x.yml" }), d)).toMatchObject({
       ok: false,
       error: "plugin storage: invalid path",

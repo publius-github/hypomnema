@@ -122,6 +122,10 @@ function PluginPanel({ plugin, nav }: { plugin: PluginInfo; nav?: NavHooks }) {
       sandbox="allow-scripts"
       src={pluginUrl(plugin.id, plugin.entry)}
       onLoad={() => {
+        // a page that (re)loaded holds no back steps yet: a depth left from
+        // the page before would keep the phone's back press on this page
+        setDepth(0);
+        onDepth.current?.(0);
         post({ type: "theme", theme: readTheme() });
         post({ type: "keyboard", inset: keyboard.current });
       }}
