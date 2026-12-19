@@ -17,6 +17,7 @@ import { wikiTargetFromHref, wikiToMarkdownLinks } from "../lib/wiki";
 import type { Task, TaskStatus } from "../types";
 import { pressable } from "../lib/a11y";
 import { useDialogFocus } from "../hooks/useDialogFocus";
+import { SWATCHES } from "../lib/palette";
 
 const TASK_STATUSES: TaskStatus[] = [
   "todo",
@@ -26,14 +27,6 @@ const TASK_STATUSES: TaskStatus[] = [
   "dropped",
 ];
 
-const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
-const COLOR_NAMES: Record<string, string> = {
-  "#ef4444": "red",
-  "#f59e0b": "amber",
-  "#22c55e": "green",
-  "#3b82f6": "blue",
-  "#a855f7": "purple",
-};
 
 const ORIGIN_CONFIG: Record<string, string> = {
   recurring: "recurring.yml",
@@ -336,25 +329,30 @@ export default function TaskModal({
             <span className="text-priority">★</span> Priority
           </label>
           <span className="text-xs text-content-muted">Color</span>
-          {COLORS.map((c) => (
+          {SWATCHES.map(({ hex, name }) => (
             <button
-              key={c}
+              key={hex}
               className={`h-5 w-5 rounded-full border-2 ${
-                task.color === c ? "border-content" : "border-transparent"
+                task.color === hex ? "border-content" : "border-transparent"
               }`}
-              style={{ backgroundColor: c }}
-              title={`Color: ${COLOR_NAMES[c]}`}
-              aria-label={`Color: ${COLOR_NAMES[c]}`}
-              aria-pressed={task.color === c}
-              onClick={() => void updateTask(task.id, { color: c })}
+              style={{ backgroundColor: hex }}
+              title={`Color: ${name}`}
+              aria-label={`Color: ${name}`}
+              aria-pressed={task.color === hex}
+              onClick={() => void updateTask(task.id, { color: hex })}
             />
           ))}
-          <button
-            className="text-xs text-content-muted hover:text-content"
-            onClick={() => void updateTask(task.id, { color: null })}
-          >
-            none
-          </button>
+          {/* = OptionalColorField: "clear" while a color is set, else "none" */}
+          {task.color ? (
+            <button
+              className="text-xs text-content-muted hover:text-content"
+              onClick={() => void updateTask(task.id, { color: null })}
+            >
+              clear
+            </button>
+          ) : (
+            <span className="text-xs text-content-muted">none</span>
+          )}
         </div>
 
         <div className="flex flex-col gap-1">

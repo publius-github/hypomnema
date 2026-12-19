@@ -7,9 +7,9 @@ import { priorityPatch, sortSubtasks } from "../lib/tasks";
 import { useBackStep } from "./back";
 import { BAR, BUTTON, BUTTON_DANGER, FIELD, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
+import ColorSwatches from "./ColorSwatches";
 import type { Task, TaskStatus } from "../types";
 
-const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
 
 const STATUSES: { id: TaskStatus; label: string }[] = [
   { id: "todo", label: "To do" },
@@ -250,28 +250,12 @@ export default function MobileTaskEditor({
 
         <div className="flex flex-col gap-2">
           <span className="text-xs uppercase tracking-wide text-content-muted">
-            Colour
+            Color
           </span>
-          <div className="flex flex-wrap gap-3">
-            <button
-              onClick={() => void updateTask(task.id, { color: null })}
-              className={`h-9 w-9 rounded-full border ${
-                task.color ? "border-line" : "border-accent border-2"
-              }`}
-              aria-label="No colour"
-            />
-            {COLORS.map((color) => (
-              <button
-                key={color}
-                onClick={() => void updateTask(task.id, { color })}
-                style={{ background: color }}
-                className={`h-9 w-9 rounded-full ${
-                  task.color === color ? "ring-2 ring-accent ring-offset-2" : ""
-                }`}
-                aria-label={`Colour ${color}`}
-              />
-            ))}
-          </div>
+          <ColorSwatches
+            value={task.color}
+            onChange={(color) => void updateTask(task.id, { color })}
+          />
         </div>
 
         <div className="flex flex-col gap-2">

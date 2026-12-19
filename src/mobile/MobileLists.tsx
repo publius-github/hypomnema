@@ -15,13 +15,13 @@ import ListCard from "./ListCards";
 import { useBackStep } from "./back";
 import { ADD_BUTTON, ADD_FIELD, BAR, BUTTON, BUTTON_DANGER, CHOICE, choiceTone, FIELD, ROW, TabSwitch, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
+import ColorSwatches from "./ColorSwatches";
 import type { List } from "../types";
 import { readable } from "../lib/color";
 
 const SCOPE_KEY = "hypomnema.lists.scope";
 const CARDS_FOLDED_KEY = "hypomnema.lists.cardsFoldedGroups";
 
-const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
 
 /**
  * Lists, one at a time. The desktop shows them side by side in a paged
@@ -281,38 +281,12 @@ export default function MobileLists() {
                 className={`${FIELD} bg-surface`}
               />
             </label>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                onClick={() =>
-                  void updateGroupMeta(currentGroup.id, {
-                    name: currentGroup.name,
-                    color: null,
-                  })
-                }
-                className={`h-8 w-8 rounded-full border ${
-                  currentGroup.color ? "border-line" : "border-2 border-accent"
-                }`}
-                aria-label="No colour"
-              />
-              {COLORS.map((color) => (
-                <button
-                  key={color}
-                  onClick={() =>
-                    void updateGroupMeta(currentGroup.id, {
-                      name: currentGroup.name,
-                      color,
-                    })
-                  }
-                  style={{ background: color }}
-                  className={`h-8 w-8 rounded-full ${
-                    currentGroup.color === color
-                      ? "ring-2 ring-accent ring-offset-2"
-                      : ""
-                  }`}
-                  aria-label={`Colour ${color}`}
-                />
-              ))}
-            </div>
+            <ColorSwatches
+              value={currentGroup.color}
+              onChange={(color) =>
+                void updateGroupMeta(currentGroup.id, { name: currentGroup.name, color })
+              }
+            />
             <button
               onClick={() => {
                 void deleteGroup(currentGroup.id);
@@ -729,38 +703,12 @@ export default function MobileLists() {
               className="resize-none rounded-lg border border-line bg-surface px-3 py-2"
             />
           </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() =>
-                void updateListMeta(current.id, {
-                  color: null,
-                  description: current.description,
-                })
-              }
-              className={`h-8 w-8 rounded-full border ${
-                current.color ? "border-line" : "border-2 border-accent"
-              }`}
-              aria-label="No colour"
-            />
-            {COLORS.map((color) => (
-              <button
-                key={color}
-                onClick={() =>
-                  void updateListMeta(current.id, {
-                    color,
-                    description: current.description,
-                  })
-                }
-                style={{ background: color }}
-                className={`h-8 w-8 rounded-full ${
-                  current.color === color
-                    ? "ring-2 ring-accent ring-offset-2"
-                    : ""
-                }`}
-                aria-label={`Colour ${color}`}
-              />
-            ))}
-          </div>
+          <ColorSwatches
+            value={current.color}
+            onChange={(color) =>
+              void updateListMeta(current.id, { color, description: current.description })
+            }
+          />
           <div className="flex flex-col gap-1">
             <span className="text-xs uppercase tracking-wide text-content-muted">
               Type
@@ -818,11 +766,11 @@ export default function MobileLists() {
             </div>
           )}
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">Favourite</span>
+            <span className="text-sm">Favorite</span>
             <Toggle
               checked={current.favorite}
               onChange={() => void toggleListFavorite(current.id)}
-              label="Favourite"
+              label="Favorite"
             />
           </div>
           <button
