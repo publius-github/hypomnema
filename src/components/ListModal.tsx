@@ -276,7 +276,7 @@ export default function ListModal({
 
         <div className="flex items-center justify-between pt-1">
           <button
-            className="rounded-md border border-line px-3 py-1.5 text-sm hover:border-accent hover:text-accent"
+            className="btn-ghost"
             title="Copy the backlog as a Markdown checklist"
             onClick={() => void copyTasks()}
           >
@@ -284,7 +284,7 @@ export default function ListModal({
           </button>
           <div className="flex gap-2">
             <button
-              className="rounded-md border border-line px-3 py-1.5 text-sm hover:border-content-muted"
+              className="btn-secondary"
               onClick={onClose}
             >
               Cancel

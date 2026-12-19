@@ -120,7 +120,7 @@ export default function QuickAddModal({ onClose }: { onClose: () => void }) {
           </span>
           <div className="flex gap-2">
             <button
-              className="rounded-md border border-line px-3 py-1.5 text-sm hover:border-content-muted"
+              className="btn-secondary"
               onClick={onClose}
             >
               Close

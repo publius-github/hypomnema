@@ -155,7 +155,7 @@ export default function GroupModal({
           </button>
           <div className="flex gap-2">
             <button
-              className="rounded-md border border-line px-3 py-1.5 text-sm hover:border-content-muted"
+              className="btn-secondary"
               onClick={onClose}
             >
               Cancel

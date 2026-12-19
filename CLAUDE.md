@@ -21,7 +21,7 @@ already there.
    - **Desktop:** `src/components/` (forms in `form.tsx`, dialogs in `dialogs.tsx`, date fields
      in `dateFields.tsx`, row edit buttons in `rowForms.tsx`, settings groups in
      `SettingsGroup.tsx`, `TabBar.tsx`, the Tracker's period switch in `PeriodBar.tsx`, `ScheduleBuilder.tsx`, icons in `icons.tsx`) and the
-     shared utilities in `src/styles.css` (`input`, `btn-primary`, `btn-ghost`, `btn-danger`).
+     shared utilities in `src/styles.css` (`input`, `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-danger`).
    - **Phone:** `src/mobile/controls.tsx` (`BAR`, `ROW`, `TEXT`, `BUTTON`, `BUTTON_PRIMARY`,
      `BUTTON_DANGER`, `FIELD`, `ADD_FIELD`, `ADD_BUTTON`,
      `Toggle`), `src/mobile/settings/rows.tsx` (`Section`, `ValueRow`, `SwitchRow`,
