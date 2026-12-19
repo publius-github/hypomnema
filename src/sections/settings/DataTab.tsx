@@ -46,7 +46,7 @@ function BackupList({
                 {formatSize(entry.size)}
               </span>
               <button
-                className="btn-ghost shrink-0 px-2 py-0.5 text-xs disabled:opacity-50"
+                className="btn-ghost shrink-0 px-2 py-0.5 text-xs"
                 disabled={disabled}
                 onClick={() => onRestore(entry)}
               >

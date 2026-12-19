@@ -531,7 +531,7 @@ function MetricForm({
         )}
       </Field>
       <div className="flex items-center gap-2 border-t border-line pt-3">
-        <button type="submit" className={`btn-primary disabled:opacity-50 ${def ? BTN_SHORT : BTN_LONG}`} disabled={!ok}>
+        <button type="submit" className={`btn-primary ${def ? BTN_SHORT : BTN_LONG}`} disabled={!ok}>
           {def ? "Save" : "Add metric"}
         </button>
         <button type="button" className={`btn-ghost ${BTN_SHORT}`} onClick={() => onDone(false)}>

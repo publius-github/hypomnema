@@ -208,7 +208,7 @@ export default function SyncTab() {
               </p>
             )}
             <button
-              className="btn-primary w-fit px-3 py-1 text-sm disabled:opacity-50"
+              className="btn-primary w-fit"
               disabled={running}
               onClick={() => void syncNow()}
             >
