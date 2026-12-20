@@ -109,7 +109,14 @@ SHOTS_DIR=/some/folder npm run screenshots:phone   # elsewhere, for a look first
 
 They are the phone interface over the e2e fake core with `?demo`, a fuller vault than the tests use (`demoSeed` in `e2e/app/backend.ts`), at the fixed e2e clock, so a rerun redraws the same scenes: a Pixel-sized screen (412x915 at 2.625, 1082x2402 pixels), the dark theme, Roboto (`@fontsource-variable/roboto`, a dev dependency used only here) and Android's status and navigation bars drawn into the safe-area room the demo config leaves. To show a feature, give the demo vault the data that shows it and add a `test` that opens the screen and calls `shoot`; keep each screen full but not crowded (a section running off the foot reads as a day in use). The home-screen widgets live outside the app and stay a capture from a real phone (`android-widgets.jpg`).
 
-**Desktop.** `docs/screenshots/*.png` are captures of the real app on the example vault (the desktop's *Try it with an example*): the window centred on a plain background and cropped to 1330x880, 24px from every edge, the Dashboard also in the light theme (`dashboard-light.png`) for light-theme readers.
+**Desktop.** One command retakes them too (`e2e/tests/screenshots.desktop.spec.ts`, the `screenshots-desktop` Playwright project, never part of `npm run e2e`):
+
+```bash
+npm run screenshots:desktop                      # writes docs/screenshots/*.png
+SHOTS_DIR=/some/folder npm run screenshots:desktop   # elsewhere, for a look first
+```
+
+The desktop interface over the same fake core and `?demo` vault, at the same fixed clock, drawn at the window's inner size (1280x798) and framed as the Windows window - the black title bar with the icon, the name and its three buttons, a 1px edge - centred on a plain grey plate 24px from every edge: 1330x880. The Dashboard is also taken in the light theme (`dashboard-light.png`) for light-theme readers. The demo vault feeds the scenes the README describes (recurring rules of every kind, a note with backlinks); a new desktop scene is a `test` that opens it and calls `shoot`.
 
 ## Version and release
 

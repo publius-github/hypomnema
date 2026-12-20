@@ -29,7 +29,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      testIgnore: /\.(visual|phone)\.spec\.ts$/,
+      testIgnore: /\.(visual|phone|desktop)\.spec\.ts$/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     {
@@ -41,6 +41,11 @@ export default defineConfig({
       // the README's phone screenshots (screenshots.phone.spec.ts), on demand only
       name: "screenshots",
       testMatch: /screenshots\.phone\.spec\.ts$/,
+    },
+    {
+      // the README's desktop screenshots (screenshots.desktop.spec.ts), on demand only
+      name: "screenshots-desktop",
+      testMatch: /screenshots\.desktop\.spec\.ts$/,
     },
   ],
   webServer: {
