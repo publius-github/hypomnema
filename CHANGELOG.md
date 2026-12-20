@@ -4,57 +4,30 @@ Every version of Hypomnema, newest first. Versions before 1.0 are development bu
 
 ## 0.155.10 - 2026-12-20
 
-Building: Tauri 2.13 underneath the desktop and the phone app, with newer CodeMirror for the editors and newer build and test tooling. Nothing changes in use.
+Ten days of work since 0.154.52, released together: mostly making the same control look and behave the same everywhere.
 
-## 0.155.9 - 2026-12-20
+**Desktop.**
+- One date field across the app: the day grid's jump, the Journal, the task dialog and Upcoming show "20 Dec 2026"; a click, Enter or Space opens the calendar.
+- Every dialog dims, closes and stacks the same way; Escape closes only the one on top.
+- Cancel looks the same in every dialog, and a button that cannot be pressed now looks it.
 
-Dates: one date field across the app. The day grid's jump, the Journal, the task dialog and Upcoming's events now show a date as "20 Dec 2026", as the schedule builder, the metrics and the phone already did; a click, Enter or Space opens the calendar, and a year still being typed can no longer land as a date in year 2.
+**Phone.**
+- One Back button on every screen, at a thumb's size with a drawn arrow.
+- Calendar, Review and the folder picker share the top bar of every other screen.
+- Choices (a task's list, a list's type and group, a schedule's repeat) are picked from a sheet, not the system dropdown.
+- Switches, colour dots, empty lists and warning strips look alike everywhere; a desktop custom colour now shows on the phone.
+- The schedule builder's fields match the other controls, and its start date reads day first.
 
-Dialogs: every dialog on the desktop dims, closes and stacks the same way. Escape closes only the dialog on top, so a task opened from a list, or a confirmation over either, goes alone; a value asked for while you check off a task in its dialog now appears over that dialog, not under it.
+**Reminders.** Focus's rotation mode is a two-way switch, and each phrase shows the days it runs.
 
-Upcoming: deleting, renaming or moving a scheduled event or a birthday now takes its open task off the day as well (what was already done stays), and adding the same one back brings it back.
+**Plugins.** A plugin's fields, switches and back button on the phone match the app's; a reloaded page no longer keeps the back press.
 
-Phone: every screen has the same Back button, at a thumb's size with a drawn arrow; empty lists, error and warning strips and the Go to sheet look alike on every screen.
+**Fixes.**
+- Deleting, renaming or moving a scheduled event or a birthday takes its open task off the day too; what was done stays.
+- Numeric settings take the same limits on the desktop, the phone and in app.yml.
+- Tasks that move together every N minutes keep to the clock on the day the clocks change.
 
-Settings: numeric settings take the same limits on the desktop, the phone and in app.yml. Checked tasks that move together every N minutes keep to the clock on the day the clocks change.
-
-Plugins: a plugin's fields on the phone look like the app's, its switches show their new state at once, and its buttons gain a quiet Cancel style.
-
-## 0.155.8 - 2026-12-20
-
-Plugins: on the phone a plugin page that reloads no longer keeps the back button for itself, and a plugin's long text fields read at the app's size. An unset value in a plugin's settings opens on an empty field.
-
-## 0.155.7 - 2026-12-20
-
-Phone: the switches in a screen (List or Group, a task's status, the folder picker's shortcuts, the Tracker's period) all look alike and stand at the one control height, the chosen one tinted. A task's title and notes read at the same size as its other fields, and a list's description no longer flashes the system's bright focus ring.
-
-## 0.155.6 - 2026-12-20
-
-Phone: Calendar, Review and the folder picker have the same top bar as every other screen, so the line under it no longer jumps between tabs. Their arrows are the Day's, at a thumb's size, and Review's next arrow is greyed on this week, where it did nothing.
-
-## 0.155.5 - 2026-12-20
-
-Colors: the phone's color dots are one size in every editor, and the chosen one is marked the same way, "no color" included. A list or group given a custom color on the desktop now keeps it on the phone, shown as a dot of its own, instead of reading as uncolored. The phone says Color and Favorite, as the desktop does.
-
-## 0.155.4 - 2026-12-20
-
-Schedules: on the phone the builder's fields and chips are the same size as every other control, the start date reads day first ("10 Dec 2026") instead of following the system's month-first format, and On day / On the is a two-way switch rather than chips that looked like you could pick both.
-
-## 0.155.3 - 2026-12-20
-
-Phone: a task's list, a list's type and group, and a schedule's repeat are now picked from a sheet at the bottom of the screen, like every other choice on the phone, instead of the system's dropdown.
-
-## 0.155.2 - 2026-12-20
-
-Desktop: Cancel looks and behaves the same in every dialog, and fades when it cannot be pressed.
-
-## 0.155.1 - 2026-12-20
-
-Desktop: a button that cannot be pressed now looks it. A disabled Add, Done or Sync button used to look ready, so a click that did nothing read as a fault.
-
-## 0.155.0 - 2026-12-12
-
-Reminders, Focus: the rotation mode is now a switch with both choices in view, In order and By week of month, the one in use filled, instead of a dropdown that hid which was on. Each phrase in the list shows its days: the current one "now · until 18 Oct", the others the dates they come up next.
+**Building.** Tauri 2.13 on the desktop and the phone, newer CodeMirror, Vite and test tooling; the CI actions updated.
 
 ## 0.154.52 - 2026-12-10
 
