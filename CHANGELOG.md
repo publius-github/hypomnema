@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.155.10 - 2026-12-20
+
+Building: Tauri 2.13 underneath the desktop and the phone app, with newer CodeMirror for the editors and newer build and test tooling. Nothing changes in use.
+
 ## 0.155.9 - 2026-12-20
 
 Dates: one date field across the app. The day grid's jump, the Journal, the task dialog and Upcoming's events now show a date as "20 Dec 2026", as the schedule builder, the metrics and the phone already did; a click, Enter or Space opens the calendar, and a year still being typed can no longer land as a date in year 2.
