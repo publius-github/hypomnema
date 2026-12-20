@@ -13,7 +13,7 @@ import Sections from "./Sections";
 import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import ListCard from "./ListCards";
 import { useBackStep } from "./back";
-import { ADD_BUTTON, ADD_FIELD, BackButton, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, FIELD, ROW, TabSwitch, TEXT, Toggle } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, BackButton, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, CloseIcon, Empty, FIELD, ROW, TabSwitch, TEXT, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
 import ColorSwatches from "./ColorSwatches";
 import type { List } from "../types";
@@ -300,7 +300,7 @@ export default function MobileLists() {
 
         <ul className="min-h-0 flex-1 overflow-auto">
           {members.length === 0 && (
-            <li className="flex flex-col items-center gap-3 px-4 py-8 text-center text-sm text-content-muted">
+            <Empty className="flex flex-col items-center gap-3">
               No {noun}s in this group yet - add one below.
               {/* an empty group's one other use: getting rid of it,
                   without a trip into its settings */}
@@ -314,7 +314,7 @@ export default function MobileLists() {
               >
                 Delete this group
               </button>
-            </li>
+            </Empty>
           )}
           {members.map((list) => listRow(list))}
         </ul>
@@ -495,9 +495,9 @@ export default function MobileLists() {
               <button
                 onClick={() => setJumpOpen(false)}
                 aria-label="Close"
-                className="px-3 py-2 text-content-muted"
+                className="flex h-11 w-11 shrink-0 items-center justify-center text-content-muted"
               >
-                ✕
+                <CloseIcon />
               </button>
             </div>
             <ul className="min-h-0 flex-1 overflow-auto">
@@ -508,7 +508,7 @@ export default function MobileLists() {
                       setJumpOpen(false);
                       setOpenId(list.id);
                     }}
-                    className="flex w-full items-center gap-2 border-b border-line/60 px-4 py-3 text-left"
+                    className={`flex w-full items-center gap-2 border-b border-line/60 text-left ${ROW}`}
                   >
                     {list.color && (
                       <span
@@ -528,9 +528,7 @@ export default function MobileLists() {
                 </li>
               ))}
               {jumpItems.length === 0 && (
-                <li className="px-4 py-8 text-center text-sm text-content-muted">
-                  Nothing matches.
-                </li>
+                <Empty>Nothing matches.</Empty>
               )}
             </ul>
           </div>
@@ -555,11 +553,11 @@ export default function MobileLists() {
             }`}
           >
             {scoped.groups.length === 0 && ungrouped.length === 0 && (
-              <p className="px-2 py-8 text-center text-sm text-content-muted">
+              <Empty as="p">
                 {scope === "checklist"
                   ? "No checklists yet - for things you pack or check again and again."
                   : "No lists yet."}
-              </p>
+              </Empty>
             )}
             {cardGrid(starred, "s")}
             {orderedGroups.filter((g) => !sinksInPanel(g.name)).map(groupCards)}
@@ -783,9 +781,9 @@ export default function MobileLists() {
       )}
 
       {sections.length === 0 ? (
-        <p className="min-h-0 flex-1 px-4 py-8 text-center text-sm text-content-muted">
+        <Empty as="p" className="min-h-0 flex-1">
           {hidingAll ? "Everything is checked." : "This list is empty."}
-        </p>
+        </Empty>
       ) : (
         <Sections
           sections={sections}

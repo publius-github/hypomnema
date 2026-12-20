@@ -4,7 +4,7 @@ import {
   onThisDay as entriesOnThisDay,
   useEntryFolds,
 } from "../sections/journal/entryTree";
-import { ROW, TEXT } from "./controls";
+import { Empty, ROW } from "./controls";
 
 /**
  * The journal's entry browser on the phone: the desktop index's folding
@@ -75,9 +75,7 @@ export default function MobileEntryList({
 
   if (dates.length === 0) {
     return (
-      <p className={`px-4 py-8 text-center text-content-muted ${TEXT}`}>
-        No entries yet.
-      </p>
+      <Empty as="p">No entries yet.</Empty>
     );
   }
 

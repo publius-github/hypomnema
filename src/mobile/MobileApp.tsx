@@ -18,6 +18,7 @@ import { useBackStep } from "./back";
 import { warn } from "../lib/log";
 import { useFocusIfLost } from "../hooks/useFocusIfLost";
 import { trackKeyboard } from "./keyboard";
+import { Banner, BUTTON } from "./controls";
 
 export type MobileTab = "day" | "lists" | "journal" | "notes" | "more";
 
@@ -240,12 +241,16 @@ export default function MobileApp() {
         {/* mounted empty, so what appears in it is announced */}
         <div role="alert" className="shrink-0">
           {error && (
-            <div className="flex items-start justify-between gap-3 border-b border-danger/40 bg-danger/15 px-4 py-2 text-sm text-danger">
-              <span className="min-w-0 wrap-break-word">{error}</span>
-              <button className="shrink-0 font-semibold" onClick={clearError}>
-                Dismiss
-              </button>
-            </div>
+            <Banner
+              tone="danger"
+              action={
+                <button className={BUTTON} onClick={clearError}>
+                  Dismiss
+                </button>
+              }
+            >
+              {error}
+            </Banner>
           )}
         </div>
         <main className="min-h-0 flex-1 overflow-auto">

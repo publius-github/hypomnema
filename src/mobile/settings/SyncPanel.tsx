@@ -166,7 +166,7 @@ export default function SyncPanel({
           <button
             disabled={busy}
             onClick={() => void signIn()}
-            className="rounded-lg border border-warn/60 px-3 py-1.5 text-sm leading-5 disabled:opacity-50"
+            className={BUTTON}
           >
             Sign in again
           </button>

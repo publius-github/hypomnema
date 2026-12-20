@@ -3,7 +3,7 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { PromptModal } from "../components/dialogs";
 import type { DirListing } from "../types";
-import { BAR, BUTTON_PRIMARY, CHOICE_BUTTON, choiceTone, ROW } from "./controls";
+import { Banner, BAR, BUTTON_PRIMARY, CHOICE_BUTTON, choiceTone, Empty, ROW } from "./controls";
 
 /**
  * The folder chooser, as a screen of its own.
@@ -123,22 +123,24 @@ export default function MobileVaultFolder({
       </p>
 
       {access === false && (
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-warn/40 bg-warn/10 px-4 py-3">
-          <span className="min-w-0 text-sm">
-            Android has not given this app access to your files, so only its own
-            folders are shown.
-          </span>
-          <button
-            onClick={() =>
-              void invoke("storage_access_request").catch((e) =>
-                setError(errorMessage(e)),
-              )
-            }
-            className={`${BUTTON_PRIMARY} shrink-0`}
-          >
-            Allow
-          </button>
-        </div>
+        <Banner
+          tone="warn"
+          action={
+            <button
+              onClick={() =>
+                void invoke("storage_access_request").catch((e) =>
+                  setError(errorMessage(e)),
+                )
+              }
+              className={BUTTON_PRIMARY}
+            >
+              Allow
+            </button>
+          }
+        >
+          Android has not given this app access to your files, so only its own
+          folders are shown.
+        </Banner>
       )}
 
       {listing && listing.shortcuts.length > 0 && (
@@ -176,9 +178,7 @@ export default function MobileVaultFolder({
           </li>
         )}
         {listing?.readable && listing.entries.length === 0 && (
-          <li className="px-4 py-8 text-center text-sm text-content-muted">
-            No folders here.
-          </li>
+          <Empty>No folders here.</Empty>
         )}
         {listing?.entries.map((entry) => (
           <li key={entry.path} className="border-b border-line/60">

@@ -32,6 +32,24 @@ export function Chevron({ back }: { back?: boolean }) {
   );
 }
 
+/** The ✕ that closes a sheet or an overlay, drawn as Chevron is. */
+export function CloseIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={22}
+      height={22}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      aria-hidden
+    >
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
 /**
  * The way back at the left of a screen's BAR: the chevron and where it
  * leads ("Back", "More", the list's group), 44px tall like the bar's
@@ -200,12 +218,56 @@ export function TabSwitch<T extends string>({
   );
 }
 
-/** A list's empty line, centered and muted. */
-export function Empty({ children }: { children: ReactNode }) {
+/**
+ * A strip across a screen under its bar: something went wrong (`danger`:
+ * an error, a file that would not load) or wants a look (`warn`: a
+ * folder that is not there, a permission missing). The tone at 10%
+ * behind text in the tone, the body type's small size, and at its right
+ * an optional action at the one 34px (BUTTON, or BUTTON_PRIMARY when it
+ * is the way out).
+ */
+export function Banner({
+  tone,
+  children,
+  action,
+}: {
+  tone: "danger" | "warn";
+  children: ReactNode;
+  action?: ReactNode;
+}) {
   return (
-    <li className="px-4 py-8 text-center text-sm text-content-muted">
+    <div
+      className={`flex shrink-0 items-center gap-3 border-b px-4 py-2 text-sm ${
+        tone === "danger"
+          ? "border-danger/40 bg-danger/10 text-danger"
+          : "border-warn/40 bg-warn/10 text-warn"
+      }`}
+    >
+      <div className="min-w-0 flex-1 wrap-break-word">{children}</div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  );
+}
+
+/**
+ * What a list or a screen says when it has nothing (and while it loads):
+ * centered, muted, the same size and room on every screen. An `li` in a
+ * list, `as="p"` anywhere else; `className` adds layout (flex-1 to hold
+ * the add row at the bottom, a button under the words).
+ */
+export function Empty({
+  children,
+  as: Tag = "li",
+  className = "",
+}: {
+  children: ReactNode;
+  as?: "li" | "p";
+  className?: string;
+}) {
+  return (
+    <Tag className={`px-4 py-8 text-center text-sm text-content-muted ${className}`}>
       {children}
-    </li>
+    </Tag>
   );
 }
 

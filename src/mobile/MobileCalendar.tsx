@@ -5,7 +5,7 @@ import { addDaysISO, compareTasks, todayISO } from "../lib/tasks";
 import TaskRow from "./TaskRow";
 import type { OutlookEvent, Task } from "../types";
 import { PeriodHeader } from "./DayHeader";
-import { ADD_BUTTON, ADD_FIELD } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, Empty } from "./controls";
 
 function monthStart(iso: string): Date {
   const [year, month] = iso.split("-").map(Number);
@@ -192,9 +192,7 @@ export default function MobileCalendar() {
 
       <div className="min-h-0 flex-1 overflow-auto border-t border-line">
         {dayTasks.length === 0 && dayProjections.length === 0 && (
-          <p className="px-4 py-8 text-center text-sm text-content-muted">
-            Nothing on {selected}.
-          </p>
+          <Empty as="p">Nothing on {selected}.</Empty>
         )}
         <ul>
           {dayTasks.map((task) => (
