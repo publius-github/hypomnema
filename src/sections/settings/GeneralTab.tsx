@@ -67,7 +67,8 @@ export default function GeneralTab() {
           <NumberInput
             value={config.ui_font_size}
             min={10}
-            onCommit={(n) => void updateConfig({ ui_font_size: Math.min(28, n) })}
+            max={28}
+            onCommit={(n) => void updateConfig({ ui_font_size: n })}
           />
         </Field>
 
@@ -75,8 +76,9 @@ export default function GeneralTab() {
           <NumberInput
             value={config.editor_font_size}
             min={10}
+            max={28}
             onCommit={(n) =>
-              void updateConfig({ editor_font_size: Math.min(28, n) })
+              void updateConfig({ editor_font_size: n })
             }
           />
         </Field>

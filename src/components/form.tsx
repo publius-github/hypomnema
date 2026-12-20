@@ -36,15 +36,19 @@ const PALETTE = [
  * Commits on blur/Enter only. Retention drives a hard, non-undoable
  * prune on the Rust side, and the config watcher applies a saved value
  * within half a second - committing per keystroke would prune against
- * the "3" of a half-typed "30".
+ * the "3" of a half-typed "30". A value past `max` is held to it: the
+ * same bounds as the phone's NumberRow and the core's
+ * AppConfig::sanitized, so no platform takes a value another refuses.
  */
 export function NumberInput({
   value,
   min,
+  max,
   onCommit,
 }: {
   value: number;
   min: number;
+  max?: number;
   onCommit: (n: number) => void;
 }) {
   const [draft, setDraft] = useState(String(value));
@@ -57,7 +61,7 @@ export function NumberInput({
       cancelled.current = false;
       return;
     }
-    const n = Math.max(min, Number(draft) || 0);
+    const n = Math.min(max ?? Infinity, Math.max(min, Number(draft) || 0));
     if (n !== value) onCommit(n);
   };
 
@@ -66,6 +70,7 @@ export function NumberInput({
       className="input"
       type="number"
       min={min}
+      max={max}
       value={editing ? draft : String(value)}
       onFocus={() => {
         setDraft(String(value));

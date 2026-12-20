@@ -82,8 +82,9 @@ export default function TasksTab() {
               <NumberInput
                 value={config.habit_rate_threshold}
                 min={0}
+                max={100}
                 onCommit={(n) =>
-                  void updateConfig({ habit_rate_threshold: Math.min(100, n) })
+                  void updateConfig({ habit_rate_threshold: n })
                 }
               />
             </Field>
@@ -155,9 +156,10 @@ export default function TasksTab() {
               <NumberInput
                 value={config.done_move_every_minutes}
                 min={1}
+                max={120}
                 onCommit={(n) =>
                   void updateConfig({
-                    done_move_every_minutes: Math.min(120, n),
+                    done_move_every_minutes: n,
                   })
                 }
               />
@@ -167,8 +169,9 @@ export default function TasksTab() {
               <NumberInput
                 value={config.done_hold_seconds}
                 min={0}
+                max={30}
                 onCommit={(n) =>
-                  void updateConfig({ done_hold_seconds: Math.min(30, n) })
+                  void updateConfig({ done_hold_seconds: n })
                 }
               />
             </Field>
@@ -249,8 +252,9 @@ export default function TasksTab() {
           <NumberInput
             value={config.list_task_lines}
             min={1}
+            max={10}
             onCommit={(n) =>
-              void updateConfig({ list_task_lines: Math.min(10, n) })
+              void updateConfig({ list_task_lines: n })
             }
           />
         </Field>
