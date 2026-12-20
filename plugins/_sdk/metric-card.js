@@ -130,7 +130,8 @@ export function mountMetricCard(host, initial) {
   function entryRow(def) {
     // = dateFields.tsx DatePick: the field shows "10 Dec 2026" whatever the system's locale
     // (the native input's own text is mm/dd/yyyy on an en-US phone); the input lies over it unseen
-    dateIn = el("input", { class: "date-pick-input", type: "date", "aria-label": `${metricName(def)} date`, max: todayISO(), value: st.date, onclick: () => { try { dateIn.showPicker && dateIn.showPicker(); } catch { /* opens on the tap */ } } });
+    const openPicker = () => { try { dateIn.showPicker && dateIn.showPicker(); } catch { /* opens on the tap */ } };
+    dateIn = el("input", { class: "date-pick-input", type: "date", "aria-label": `${metricName(def)} date`, min: "1970-01-01", max: todayISO(), value: st.date, onclick: openPicker, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPicker(); } } });
     dateText = el("span", { text: dateLabel(st.date, "day") });
     const datePick = el("label", { class: "input date-pick", style: "width:8rem" }, dateText, dateIn);
     valueIn = el("input", { class: "input", style: "width:6rem", type: "text", inputmode: "decimal", "aria-label": `${metricName(def)} value`, value: st.text });
@@ -140,6 +141,8 @@ export function mountMetricCard(host, initial) {
       afterValue();
     } }, window.hyIcon ? window.hyIcon("trash") : "×");
     dateIn.addEventListener("change", async () => {
+      // = DatePick: a year still being typed (0002-, 0020-) is not a date yet
+      if (dateIn.value && Number(dateIn.value.slice(0, 4)) < 1970) return;
       st.date = dateIn.value || todayISO();
       try { st.existing = await o.api.on(o.id, st.date); } catch (e) { return fail(e); }
       syncEntry();

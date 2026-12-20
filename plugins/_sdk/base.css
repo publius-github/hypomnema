@@ -3,10 +3,11 @@
    A plugin loads it with <link rel="stylesheet" href="/_sdk/base.css"> and
    uses these instead of drawing its own:
      layout   .page .row .grow .stack
-     buttons  .btn (= the app's btn-secondary: a plain outline) + .btn-primary (one per
-              screen: its main action) / .btn-danger / .btn-ghost (quiet, borderless, for
-              row tools - not the app's btn-ghost, which is outlined and lights up in the
-              accent: that one is .btn here) / .btn-icon (an icon alone) / .btn-sm;
+     buttons  .btn (= the app's btn-ghost: an outline that lights up in the accent) +
+              .btn-primary (one per screen: its main action) / .btn-secondary (= the app's
+              btn-secondary: a dialog's way out, Cancel, which does not light up) /
+              .btn-danger / .btn-ghost (quiet, borderless, for row tools - not the app's
+              btn-ghost, which is .btn here) / .btn-icon (an icon alone) / .btn-sm;
               .link (a word that acts); .seg (a switch between views); .chip;
               .period-bar (a .seg of days/weeks/months and a range dropdown, as the Tracker's)
      fields   .input
@@ -43,6 +44,8 @@ h1, h2, h3, p { margin: 0; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn-primary { background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); border-color: transparent; color: #fff; font-weight: var(--hy-w-medium); padding-left: 1rem; padding-right: 1rem; }
 .btn-primary:hover:not(:disabled) { opacity: 0.9; color: #fff; border-color: transparent; }
+/* = btn-secondary: hover:border-content-muted, the text unchanged */
+.btn-secondary:hover:not(:disabled) { border-color: var(--hy-content-muted, #888); color: inherit; }
 .btn-danger { border-color: color-mix(in srgb, var(--hy-danger, #c55) 50%, transparent); color: var(--hy-danger, #c55); }
 .btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--hy-danger, #c55) 10%, transparent); color: var(--hy-danger, #c55); border-color: color-mix(in srgb, var(--hy-danger, #c55) 50%, transparent); }
 .btn-ghost { border-color: transparent; color: var(--hy-content-muted, #888); }
@@ -98,9 +101,14 @@ html[data-compact] .period-bar select.input { flex: 1; width: auto; }
    rounded-lg border bg-surface-alt/50, compact p-3: the 12px inset of the Day's cards) */
 html[data-compact] .card { padding: 0.75rem; background: color-mix(in srgb, var(--hy-surface-alt, #252526) 50%, transparent); }
 /* = controls.tsx BUTTON / FIELD: on the phone every button and one-line field of a plugin
-   stands 34px, the desktop's look kept (the header's small icon buttons aside) */
+   stands 34px (the header's small icon buttons aside); a field in a form wears FIELD itself
+   (the 15px body type, rounded-lg), as the app's phone forms do */
 html[data-compact] :is(.btn:not(.btn-icon), input.input, select.input, .seg button) { box-sizing: border-box; min-height: 2.125rem; font-size: 0.875rem; }
-html[data-compact] .touch-controls .btn-icon { min-height: 2.125rem; min-width: 2.125rem; }
+html[data-compact] input.input:not(.touch-controls *) { font-size: 0.9375rem; border-radius: 0.5rem; }
+/* = styles.css html.mobile .touch-controls: a row of the desktop's small controls (a chart's
+   period, a metric's value row) kept as it is, only at a thumb's size */
+html[data-compact] .touch-controls :is(button, select, input) { min-height: 2.125rem; font-size: 0.875rem; }
+html[data-compact] .touch-controls button { min-width: 2.125rem; }
 /* = Metrics.tsx's ⋯ (btn-ghost min-h-6 min-w-6 px-1 text-sm leading-none text-content-muted) */
 .mc-more { flex: none; min-height: 1.5rem; min-width: 1.5rem; padding: 0 0.25rem; border: 1px solid var(--hy-line, #444); border-radius: 0.375rem; background: none; font: inherit; font-size: 0.875rem; line-height: 1; color: var(--hy-content-muted, #888); cursor: pointer; }
 .mc-more:hover { border-color: var(--hy-accent, #6aa); color: var(--hy-accent, #6aa); }
@@ -298,7 +306,7 @@ button.hk-add-field { color: var(--hy-content-muted, #888); cursor: pointer; ove
      py-1.5 text-sm font-medium at 34px, the chosen one (aria-pressed) bg-accent/15 text-accent, the others
      text-content-muted */
 .hk-segmented { display: flex; gap: 0.25rem; }
-.hk-segmented > button { flex: 1; min-width: 0; min-height: 2.125rem; border-radius: 0.5rem; border: none; background: none; padding: 0.375rem 0.25rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; font-weight: var(--hy-w-medium); color: var(--hy-content-muted, #888); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hk-segmented > button { flex: 1; min-width: 0; min-height: 2.125rem; border-radius: 0.5rem; border: none; background: none; padding: 0.375rem 0.75rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; font-weight: var(--hy-w-medium); color: var(--hy-content-muted, #888); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hk-segmented > button[aria-pressed="true"] { background: color-mix(in srgb, var(--hy-accent, #6aa) 15%, transparent); color: var(--hy-accent, #6aa); }
 /* = controls.tsx BUTTON_DANGER: 34px, a danger outline */
 .hk-danger-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 0.5rem; border: 1px solid color-mix(in srgb, var(--hy-danger, #c55) 50%, transparent); background: none; padding: 0.375rem 0.75rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; color: var(--hy-danger, #c55); cursor: pointer; }
@@ -310,5 +318,5 @@ html[data-compact] .seg button[aria-pressed="true"] { background: color-mix(in s
 /* = the Lists index's foot (kit.js addRow): the switch over the field and Add */
 .hk-add-row { flex-direction: column; }
 .hk-add-row > .hk-segmented { align-self: flex-start; }
-.hk-add-row > .hk-segmented > button { flex: none; padding-left: 0.75rem; padding-right: 0.75rem; }
+.hk-add-row > .hk-segmented > button { flex: none; }
 .hk-add-line { display: flex; gap: 0.5rem; }

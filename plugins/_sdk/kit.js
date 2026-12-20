@@ -70,10 +70,15 @@
       ? h("button", { type: "button", class: "hk-row", onclick: onClick }, rowText(label, hint), h("span", { class: "hk-value", text: value }))
       : h("div", { class: "hk-row" }, rowText(label, hint), h("span", { class: "hk-value hk-value-static", text: value }));
 
-  /** = SwitchRow (SwitchKnob): the whole row is the switch. */
-  const switchRow = ({ label, hint, checked, onChange }) =>
-    h("button", { type: "button", role: "switch", "aria-checked": String(!!checked), "aria-label": label, class: "hk-row", onclick: () => onChange(!checked) },
+  /** = SwitchRow (SwitchKnob): the whole row is the switch. It turns on the tap itself, as
+   *  segmented does, so a page that does not rebuild the row still shows the new state and
+   *  the next tap sends the opposite value, not the same one again. */
+  function switchRow({ label, hint, checked, onChange }) {
+    let on = !!checked;
+    const row = h("button", { type: "button", role: "switch", "aria-checked": String(on), "aria-label": label, class: "hk-row", onclick: () => { on = !on; row.setAttribute("aria-checked", String(on)); onChange(on); } },
       rowText(label, hint), h("span", { class: "hk-switch", "aria-hidden": "true" }));
+    return row;
+  }
 
   /** = ActionRow: a row that opens a screen or does something, rather than holding a value. */
   const actionRow = ({ label, hint, onClick, danger, disabled, trailing = "›" }) =>
