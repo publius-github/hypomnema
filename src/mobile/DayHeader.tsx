@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { addDaysISO } from "../lib/tasks";
-import { BAR } from "./controls";
+import { BAR, Chevron } from "./controls";
 
 export function dayLabel(date: string, today: string): string {
   if (date === today) return "Today";
@@ -22,9 +22,10 @@ function dateLine(date: string): string {
   });
 }
 
-// Drawn rather than glyphs (‹ ⌕ ≡): a glyph's size is the system font's
+// Drawn rather than glyphs (⌕ ≡): a glyph's size is the system font's
 // to decide and came out tiny next to the day's name; strokes in
-// currentColor take the button's tint like the tab bar's icons do.
+// currentColor take the button's tint like the tab bar's icons do. The
+// arrows are controls.tsx Chevron.
 const ICON = {
   viewBox: "0 0 24 24",
   width: 24,
@@ -47,12 +48,6 @@ export const SearchIcon = () => (
 export const MenuIcon = () => (
   <svg {...ICON} width={22} height={22}>
     <path d="M4 6h16M4 12h16M4 18h16" />
-  </svg>
-);
-
-const Chevron = ({ back }: { back?: boolean }) => (
-  <svg {...ICON}>
-    <path d={back ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
   </svg>
 );
 

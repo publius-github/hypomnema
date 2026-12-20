@@ -95,7 +95,7 @@ export default function MobileVaultFolder({
   return (
     <div className="safe-area fixed inset-0 z-30 flex flex-col bg-surface">
       <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-        <button onClick={onCancel} className="px-2 py-1 text-content-muted">
+        <button onClick={onCancel} className="h-11 shrink-0 px-2 text-content-muted">
           Cancel
         </button>
         <span className="min-w-0 flex-1 truncate text-center font-semibold">

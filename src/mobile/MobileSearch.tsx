@@ -9,7 +9,7 @@ import { useEditTask } from "./editing";
 import { useMobileNav } from "./nav";
 import { useBackStep } from "./back";
 import type { Task } from "../types";
-import { BAR, FIELD, ROW } from "./controls";
+import { BackButton, BAR, FIELD, ROW } from "./controls";
 
 const STATUS_GLYPH: Record<string, string> = {
   todo: "○",
@@ -85,9 +85,7 @@ export default function MobileSearch({ onClose }: { onClose: () => void }) {
   return (
     <div className="safe-area fixed inset-0 z-30 flex flex-col bg-surface">
       <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-        <button onClick={onClose} className="px-2 py-1 text-content-muted">
-          ‹ Back
-        </button>
+        <BackButton onClick={onClose} />
         <input
           ref={inputRef}
           value={query}

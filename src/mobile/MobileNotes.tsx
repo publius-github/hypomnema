@@ -26,7 +26,7 @@ import Icon, { type IconName } from "../components/icons";
 import type { BacklinksResult, KbNode, KbSearchHit, KbStatus } from "../types";
 import type { Reveal } from "../lib/reveal";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
-import { BAR, BUTTON, BUTTON_PRIMARY, FIELD, ROW } from "./controls";
+import { BackButton, BAR, BUTTON, BUTTON_PRIMARY, FIELD, ROW } from "./controls";
 
 const MarkdownEditor = lazy(() => import("../components/MarkdownEditor"));
 
@@ -312,12 +312,7 @@ export default function MobileNotes() {
         <>
           {trail.length > 0 && (
             <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-              <button
-                onClick={() => setTrail((t) => t.slice(0, -1))}
-                className="px-2 py-1 text-content-muted"
-              >
-                ‹ Back
-              </button>
+              <BackButton onClick={() => setTrail((t) => t.slice(0, -1))} />
               <span className="min-w-0 truncate font-semibold">
                 {trail.map((node) => node.name).join(" / ")}
               </span>
@@ -598,13 +593,8 @@ function NoteEditor({
   return (
     <div className="flex h-full flex-col">
       <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-        <button
-          // leaving drops the editor and with it a failed, unsaved edit
-          onClick={() => void flush().then((saved) => saved && onClose())}
-          className="px-2 py-1 text-content-muted"
-        >
-          ‹ Back
-        </button>
+        {/* leaving drops the editor and with it a failed, unsaved edit */}
+        <BackButton onClick={() => void flush().then((saved) => saved && onClose())} />
         <span className="min-w-0 flex-1 truncate font-semibold">
           {note.path}
         </span>

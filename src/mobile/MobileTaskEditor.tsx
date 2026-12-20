@@ -5,7 +5,7 @@ import { useAppStore } from "../store";
 import { useTaskTextDraft } from "../hooks/useTaskTextDraft";
 import { priorityPatch, sortSubtasks } from "../lib/tasks";
 import { useBackStep } from "./back";
-import { BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, FIELD, TEXT, Toggle } from "./controls";
+import { BackButton, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, FIELD, TEXT, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
 import ColorSwatches from "./ColorSwatches";
 import type { Task, TaskStatus } from "../types";
@@ -102,9 +102,7 @@ export default function MobileTaskEditor({
     // under the status bar. The wrapper stays put and only the body moves.
     <div className="safe-area fixed inset-0 z-20 flex flex-col bg-surface">
       <header className={`flex items-center justify-between gap-2 bg-surface px-2 ${BAR}`}>
-        <button onClick={close} className="px-2 py-1 text-content-muted">
-          ‹ Back
-        </button>
+        <BackButton onClick={close} />
         <span className="text-sm text-content-muted">
           {generated ? `from ${task.origin}` : "Task"}
         </span>

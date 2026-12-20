@@ -13,7 +13,7 @@ import Sections from "./Sections";
 import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import ListCard from "./ListCards";
 import { useBackStep } from "./back";
-import { ADD_BUTTON, ADD_FIELD, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, FIELD, ROW, TabSwitch, TEXT, Toggle } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, BackButton, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, FIELD, ROW, TabSwitch, TEXT, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
 import ColorSwatches from "./ColorSwatches";
 import type { List } from "../types";
@@ -231,15 +231,13 @@ export default function MobileLists() {
     return (
       <div className="flex h-full flex-col">
         <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-          <button
+          <BackButton
+            label={scopeTitle}
             onClick={() => {
               setGroupId(null);
               setGroupSettings(false);
             }}
-            className="px-2 py-1 text-content-muted"
-          >
-            ‹ {scopeTitle}
-          </button>
+          />
           <span className="flex min-w-0 flex-1 items-center gap-2 truncate font-semibold">
             {currentGroup.color && (
               <span
@@ -641,15 +639,13 @@ export default function MobileLists() {
   return (
     <div className="flex h-full flex-col">
       <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-        <button
+        <BackButton
+          label={currentGroup ? currentGroup.name : scopeTitle}
           onClick={() => {
             setOpenId(null);
             setSettingsOpen(false);
           }}
-          className="px-2 py-1 text-content-muted"
-        >
-          ‹ {currentGroup ? currentGroup.name : scopeTitle}
-        </button>
+        />
         <span className="min-w-0 flex-1 truncate font-semibold">
           {current.name}
         </span>

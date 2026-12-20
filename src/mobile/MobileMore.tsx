@@ -6,7 +6,7 @@ import MobileCalendar from "./MobileCalendar";
 import MobileReview from "./MobileReview";
 import { TrackerView } from "../sections/Tracker";
 import MobileSettings from "./MobileSettings";
-import { BAR, TabSwitch } from "./controls";
+import { BackButton, BAR, TabSwitch } from "./controls";
 import { ActionRow, Section } from "./settings/rows";
 import { useAppStore } from "../store";
 import { PluginPage } from "../plugins/PluginPanel";
@@ -90,12 +90,7 @@ export default function MobileMore() {
     return (
       <div className="flex h-full flex-col">
         <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-          <button
-            onClick={() => setScreen(null)}
-            className="px-2 py-1 text-content-muted"
-          >
-            ‹ More
-          </button>
+          <BackButton label="More" onClick={() => setScreen(null)} />
           <span className="font-semibold">{entry?.label}</span>
           <div ref={setHeaderSlot} className="ml-auto flex items-center" />
         </header>
@@ -181,9 +176,7 @@ function PluginScreen({
         <TabSwitch label={label} tabs={nav.sections} current={nav.current} onSelect={pick} />
       ) : (
         <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-          <button onClick={onBack} className="px-2 py-1 text-content-muted">
-            ‹ More
-          </button>
+          <BackButton label="More" onClick={onBack} />
           <span className="font-semibold">{label}</span>
         </header>
       )}

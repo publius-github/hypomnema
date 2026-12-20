@@ -9,6 +9,57 @@ import { useState, type ReactNode } from "react";
 export const BAR = "h-14 shrink-0 border-b border-line";
 
 /**
+ * The arrow of a way back or forward (the day header's ‹ ›, BackButton),
+ * drawn rather than a glyph: a glyph's size is the system font's to
+ * decide and came out tiny; strokes in currentColor take the button's
+ * tint. Mirror: plugins/_sdk/kit.js CHEVRON.
+ */
+export function Chevron({ back }: { back?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={24}
+      height={24}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d={back ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
+    </svg>
+  );
+}
+
+/**
+ * The way back at the left of a screen's BAR: the chevron and where it
+ * leads ("Back", "More", the list's group), 44px tall like the bar's
+ * other icons, muted. The system back gesture does the same
+ * (useBackStep). Mirror: plugins/_sdk/kit.js screen (.hk-back).
+ */
+export function BackButton({
+  label = "Back",
+  onClick,
+}: {
+  label?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      // "Back to Lists": the bare name would read as the tab of that name
+      aria-label={label === "Back" ? "Back" : `Back to ${label}`}
+      className="flex h-11 min-w-0 max-w-[45%] shrink-0 items-center pr-2 text-content-muted"
+    >
+      <Chevron back />
+      <span className="truncate">{label}</span>
+    </button>
+  );
+}
+
+/**
  * The phone's one control size: every button and one-line field in a
  * screen's content stands 34px (Notes' + Note: a 20px line, 6px over and
  * under, a 1px border), so no screen has a bigger or a smaller one. A

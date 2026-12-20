@@ -268,10 +268,11 @@ button.hk-list-row { cursor: pointer; }
 /* = DayHeader's Today: h-11 px-2 text-sm font-semibold text-accent */
 .hk-today { height: 2.75rem; padding: 0 0.5rem; font: inherit; font-size: 0.875rem; font-weight: var(--hy-w-semibold); color: var(--hy-accent, #6aa); background: none; border: none; cursor: pointer; }
 /* = MobileTaskEditor: fixed inset-0 z-20 flex flex-col bg-surface; its bar flex items-center
-     justify-between gap-2 px-2 (BAR), ‹ Back px-2 py-1 text-content-muted, the label text-sm text-content-muted */
+     justify-between gap-2 px-2 (BAR), controls.tsx BackButton (flex h-11 items-center pr-2
+     text-content-muted, the chevron and the word), the label text-sm text-content-muted */
 .hk-screen { position: fixed; inset: 0; bottom: var(--hy-keyboard, 0px); z-index: 20; display: flex; flex-direction: column; background: var(--hy-surface, #1e1e1e); }
 .hk-screen-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.5rem; }
-.hk-back { font: inherit; font-size: 1rem; padding: 0.25rem 0.5rem; color: var(--hy-content-muted, #888); background: none; border: none; cursor: pointer; }
+.hk-back { display: flex; align-items: center; height: 2.75rem; flex-shrink: 0; font: inherit; font-size: 1rem; padding: 0 0.5rem 0 0; color: var(--hy-content-muted, #888); background: none; border: none; cursor: pointer; }
 .hk-screen-label { font-size: 0.875rem; color: var(--hy-content-muted, #888); padding-right: 0.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hk-screen-body { min-height: 0; flex: 1; overflow: auto; padding-bottom: 1.5rem; }
 html.hk-screen-open body { overflow: hidden; }

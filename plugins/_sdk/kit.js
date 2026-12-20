@@ -261,7 +261,7 @@
         right || null));
   }
 
-  /** = the phone's full-screen editor (MobileTaskEditor): a bar with ‹ Back and a muted
+  /** = the phone's full-screen editor (MobileTaskEditor): a bar with Back and a muted
    *  label at its right over a body that scrolls; back and the phone's back press close it.
    *  `build(close)` gives the body; returns { close, paint } (paint rebuilds the body).
    *  `leave(proceed)`, when given, is asked before Back closes it: it returns false to stay
@@ -290,7 +290,8 @@
     const body = h("div", { class: "hk-screen-body" });
     const box = h("div", { class: "hk-screen", role: "dialog", "aria-modal": "true", "aria-label": label || "Back" },
       h("header", { class: "hk-bar hk-screen-bar" },
-        h("button", { type: "button", class: "hk-back", text: "‹ Back", onclick: () => { drop(); drop = () => {}; tryClose(); } }),
+        // = controls.tsx BackButton: the drawn chevron and the word, 44px tall
+        h("button", { type: "button", class: "hk-back", "aria-label": "Back", onclick: () => { drop(); drop = () => {}; tryClose(); } }, CHEVRON(true), h("span", { text: "Back" })),
         label ? h("span", { class: "hk-screen-label", text: label }) : null),
       body);
     const paint = () => body.replaceChildren(...[build(close)].flat().filter(Boolean));
