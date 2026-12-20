@@ -19,7 +19,7 @@ import {
   parseSchedule,
   type BuilderState,
 } from "../components/ScheduleBuilder";
-import { AddBox, BUTTON_PRIMARY, Empty, FIELD, ROW, TabSwitch } from "./controls";
+import { AddBox, Banner, BUTTON_PRIMARY, Empty, FIELD, ROW, TabSwitch } from "./controls";
 
 type Sub = "scheduled" | "birthdays" | "recurring";
 
@@ -89,9 +89,9 @@ export default function MobileUpcoming() {
       <TabSwitch label="Upcoming" tabs={SUBS} current={sub} onSelect={setSub} />
 
       {errors.length > 0 && (
-        <p className="border-b border-danger/40 bg-danger/10 px-4 py-2 text-sm text-danger">
+        <Banner tone="danger">
           {errors.map((e) => `${e.file}: ${e.message}`).join("; ")}
-        </p>
+        </Banner>
       )}
 
       <div className="min-h-0 flex-1 overflow-auto">

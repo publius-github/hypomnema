@@ -55,3 +55,6 @@ desktop.ini
 # Per-machine notes for Claude Code
 CLAUDE.local.md
 .claude/settings.local.json
+
+# Claude Code session notes
+.claude-context/

@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 import { invoke } from "../lib/ipc";
 import { clampEvery, everyFields, parseEvery, type Every, type EveryUnit } from "../lib/every";
 import { todayISO } from "../lib/tasks";
+import { SelectField, type Choice } from "../mobile/settings/rows";
+import { FIELD } from "../mobile/controls";
+import { DatePick } from "./dateFields";
+import { SegmentedSwitch } from "./PeriodBar";
+
+/** A chip at the phone's one control size: BUTTON's 34px, a 20px line. */
+const TOUCH_CHIP = "rounded-lg px-3 py-1.5 text-sm leading-5";
+const MONTHLY_KINDS = ["monthly", "nth"] as const;
 
 /**
  * The one way a schedule is entered, wherever one is: recurring rules
@@ -241,6 +249,52 @@ function usePreview(s: BuilderState): string[] | null | "invalid" {
   return preview;
 }
 
+/**
+ * A pick among a few words: a select on the desktop, on the phone the
+ * phone's SelectField (a sheet from the bottom, never a dropdown).
+ */
+function ChoiceField<T extends string>({
+  touch,
+  label,
+  width,
+  value,
+  options,
+  onChange,
+}: {
+  touch: boolean;
+  label: string;
+  width: string;
+  value: T;
+  options: Choice<T>[];
+  onChange: (value: T) => void;
+}) {
+  if (touch) {
+    return (
+      <SelectField
+        label={label}
+        value={value}
+        options={options}
+        onChange={onChange}
+        className={`bg-surface-alt text-content ${width}`}
+      />
+    );
+  }
+  return (
+    <select
+      className={`input ${width}`}
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value as T)}
+    >
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 export function ScheduleBuilder({
   state,
   onChange,
@@ -252,8 +306,9 @@ export function ScheduleBuilder({
   size?: "normal" | "touch";
 }) {
   const touch = size === "touch";
-  const chip = touch ? "px-3 py-2 text-sm" : "px-2 py-1 text-xs";
-  const field = touch ? "px-3 py-2 text-sm" : "";
+  // the phone's one control size (controls.tsx): 34px chips and fields
+  const chip = touch ? TOUCH_CHIP : "rounded-md px-2 py-1 text-xs";
+  const field = touch ? FIELD : "";
   const text = touch ? "text-sm" : "text-xs";
   const toggle = (set: Set<number>, n: number) => {
     const next = new Set(set);
@@ -262,7 +317,7 @@ export function ScheduleBuilder({
     return next;
   };
   const chipClass = (on: boolean) =>
-    `rounded-md border ${chip} ${
+    `border ${chip} ${
       on
         ? "border-accent bg-accent/15 text-accent"
         : "border-line text-content-muted hover:text-content"
@@ -295,22 +350,23 @@ export function ScheduleBuilder({
         <>
           <div className="flex flex-wrap items-center gap-2 text-content-muted">
             Repeat
-            <select
-              className={`input w-32 ${field}`}
-              aria-label="Repeat"
+            <ChoiceField
+              touch={touch}
+              label="Repeat"
+              width="w-32"
               value={monthly ? "monthly" : state.frequency}
-              onChange={(e) => {
-                const v = e.target.value;
+              options={[
+                { value: "daily", label: "daily" },
+                { value: "weekly", label: "weekly" },
+                { value: "monthly", label: "monthly" },
+              ]}
+              onChange={(v) => {
                 // Monthly keeps the monthly kind it had (date or weekday)
                 const frequency: Frequency =
                   v === "monthly" ? (state.frequency === "nth" ? "nth" : "monthly") : (v as Frequency);
                 onChange({ ...state, frequency });
               }}
-            >
-              <option value="daily">daily</option>
-              <option value="weekly">weekly</option>
-              <option value="monthly">monthly</option>
-            </select>
+            />
             {state.frequency !== "daily" && (
               <>
                 every
@@ -339,7 +395,7 @@ export function ScheduleBuilder({
                   <button
                     key={label}
                     type="button"
-                    className={`rounded-md ${chip} ${
+                    className={`${chip} ${
                       sameSet(state.weekdays, days)
                         ? "text-accent"
                         : "text-content-muted hover:text-content"
@@ -355,24 +411,16 @@ export function ScheduleBuilder({
 
           {monthly && (
             <div className="flex flex-wrap items-center gap-2 text-content-muted">
-              <span className="flex gap-1" role="group" aria-label="Monthly on">
-                {(
-                  [
-                    ["monthly", "On day"],
-                    ["nth", "On the"],
-                  ] as const
-                ).map(([f, label]) => (
-                  <button
-                    key={f}
-                    type="button"
-                    aria-pressed={state.frequency === f}
-                    className={chipClass(state.frequency === f)}
-                    onClick={() => onChange({ ...state, frequency: f })}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </span>
+              {/* one of two, so the switch of one choice, not chips that
+                  read as "pick any" */}
+              <SegmentedSwitch
+                label="Monthly on"
+                options={MONTHLY_KINDS}
+                value={state.frequency === "nth" ? "nth" : "monthly"}
+                optionLabel={(f) => (f === "nth" ? "On the" : "On day")}
+                onSelect={(frequency) => onChange({ ...state, frequency })}
+                compact={touch}
+              />
               {state.frequency === "monthly" ? (
                 <input
                   className={`input w-16 ${field}`}
@@ -413,17 +461,17 @@ export function ScheduleBuilder({
           )}
 
           {state.frequency !== "daily" && state.every.n > 1 && (
-            <label className="flex flex-wrap items-center gap-2 text-content-muted">
+            <div className="flex flex-wrap items-center gap-2 text-content-muted">
               counting from
-              <input
+              <DatePick
+                aria-label="Counting from"
                 className={`input w-40 ${field}`}
-                type="date"
                 value={state.every.from || todayISO()}
-                onChange={(e) =>
-                  onChange({ ...state, every: { ...state.every, from: e.target.value } })
+                onChange={(from) =>
+                  from && onChange({ ...state, every: { ...state.every, from } })
                 }
               />
-            </label>
+            </div>
           )}
         </>
       ) : (
@@ -513,7 +561,7 @@ export function EveryControl({
   from?: string;
 }) {
   const touch = size === "touch";
-  const field = touch ? "px-3 py-2 text-sm" : "";
+  const field = touch ? FIELD : "";
   return (
     <div
       className={`flex flex-wrap items-center gap-2 text-content-muted ${touch ? "text-sm" : "text-xs"}`}
@@ -532,26 +580,28 @@ export function EveryControl({
       {unit ? (
         <span>{unit === "w" ? "week(s)" : "month(s)"}</span>
       ) : (
-        <select
-          className={`input w-28 ${field}`}
-          aria-label="Every unit"
+        <ChoiceField
+          touch={touch}
+          label="Every unit"
+          width="w-28"
           value={value.unit}
-          onChange={(e) => onChange({ ...value, unit: e.target.value as EveryUnit })}
-        >
-          <option value="w">{value.n === 1 ? "week" : "weeks"}</option>
-          <option value="m">{value.n === 1 ? "month" : "months"}</option>
-        </select>
+          options={[
+            { value: "w", label: value.n === 1 ? "week" : "weeks" },
+            { value: "m", label: value.n === 1 ? "month" : "months" },
+          ]}
+          onChange={(unit) => onChange({ ...value, unit })}
+        />
       )}
       {(from !== undefined || value.n > 1) && (
-        <label className="flex items-center gap-1">
+        <span className="flex items-center gap-1">
           {from ?? "counting from"}
-          <input
+          <DatePick
+            aria-label={from ?? "Counting from"}
             className={`input w-40 ${field}`}
-            type="date"
             value={value.from || todayISO()}
-            onChange={(e) => onChange({ ...value, from: e.target.value })}
+            onChange={(next) => next && onChange({ ...value, from: next })}
           />
-        </label>
+        </span>
       )}
     </div>
   );

@@ -4,6 +4,8 @@ import { useAppStore } from "../store";
 import { parseEvery, type Every } from "../lib/every";
 import { todayISO } from "../lib/tasks";
 import { EveryControl } from "./ScheduleBuilder";
+import { SegmentedSwitch } from "./PeriodBar";
+import type { PhraseSpan } from "../bindings/PhraseSpan";
 
 /** By the week of the month: one phrase for each week, 5 at most
  *  (config_files.rs WEEKS_IN_MONTH). */
@@ -15,6 +17,24 @@ export function phraseLead(rotation: string, index: number): string {
   if (rotation !== "week_of_month") return String(index + 1);
   return index < WEEKS_IN_MONTH ? `Week ${index + 1}` : "unused";
 }
+
+/** "13 Dec" from "2026-12-13". */
+function dayMonth(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+}
+
+/** When a phrase holds the focus, as its row says it: the current one
+ *  "until 13 Dec", a coming one "14 Dec – 27 Dec"; null when it never
+ *  comes up. `today` is ISO, as the overview gives it. */
+export function spanText(span: PhraseSpan | null | undefined, today: string): string | null {
+  if (!span) return null;
+  if (span.start <= today) return `until ${dayMonth(span.end)}`;
+  return `${dayMonth(span.start)} – ${dayMonth(span.end)}`;
+}
+
+const MODES = ["cycle", "week_of_month"] as const;
+const MODE_LABEL = { cycle: "In order", week_of_month: "By week of month" } as const;
 
 /**
  * How the focus moves through its phrases: one per week in order
@@ -41,7 +61,6 @@ export default function FocusRotation({
   );
   const [step, setStep] = useState<Every>(() => parseEvery(every, from));
   const touch = size === "touch";
-  const field = touch ? "px-3 py-2 text-sm" : "";
 
   // a change is written at once, as a setting is: no Apply to forget. A
   // refused one (more phrases than weeks) puts the control back.
@@ -72,15 +91,17 @@ export default function FocusRotation({
   const hint = `text-content-muted ${touch ? "text-sm" : "text-xs"}`;
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
-      <select
-        className={`input w-64 ${field}`}
-        aria-label="Rotation"
-        value={mode}
-        onChange={(e) => void save(e.target.value as typeof mode, step)}
-      >
-        <option value="cycle">In order, each phrase lasts…</option>
-        <option value="week_of_month">By week of the month</option>
-      </select>
+      {/* both modes in view, the one in use filled: a dropdown hid which it was */}
+      <div className={touch ? "flex flex-col" : "flex"}>
+        <SegmentedSwitch
+          label="Rotation"
+          options={MODES}
+          value={mode}
+          optionLabel={(m) => MODE_LABEL[m]}
+          onSelect={(m) => m !== mode && void save(m, step)}
+          compact={touch}
+        />
+      </div>
       {mode === "cycle" ? (
         <>
           <EveryControl

@@ -1156,6 +1156,8 @@ impl AppConfig {
         self.undo_toast_seconds = self.undo_toast_seconds.min(30);
         self.notify_snooze_minutes = self.notify_snooze_minutes.clamp(1, 180);
         self.notify_lead_minutes = self.notify_lead_minutes.min(240);
+        // a percentage: past 100 every rule would sit under its alert
+        self.habit_rate_threshold = self.habit_rate_threshold.min(100);
         self.streak_strip_days = self.streak_strip_days.min(180);
         self.notify_toast_seconds = self.notify_toast_seconds.clamp(3, 600);
         self.backup_keep = self.backup_keep.min(365);

@@ -37,6 +37,44 @@ function isoDate(offsetDays: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+const DOW: Record<string, number> = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 };
+
+/** Whether one cron field ("*", "1,15", "1-5", "MON-FRI", "*\/2") holds `value`. */
+function cronField(field: string, value: number, names: Record<string, number> = {}): boolean {
+  const num = (s: string) => names[s.toUpperCase()] ?? Number(s);
+  return field.split(",").some((part) => {
+    const [range, step] = part.split("/");
+    const by = step ? Number(step) : 1;
+    if (range === "*") return value % by === 0;
+    const [a, b] = range.split("-");
+    const lo = num(a);
+    const hi = b === undefined ? lo : num(b);
+    return value >= lo && value <= hi && (value - lo) % by === 0;
+  });
+}
+
+/**
+ * The core's schedule_preview by the day, enough for the builders' "Next"
+ * line: the day-of-month, month and weekday fields of a five-field cron
+ * (cron's either-or when both day fields are set), the thinning by
+ * every/from left out. Throws on what is not five fields, as the core does.
+ */
+function schedulePreview(schedule: string, count: number): string[] {
+  const f = schedule.trim().split(/\s+/);
+  if (f.length !== 5) throw new Error(`invalid cron '${schedule}'`);
+  const [, , dom, mon, dow] = f;
+  const out: string[] = [];
+  for (let i = 0; i < 731 && out.length < count; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const domOk = cronField(dom, d.getDate());
+    const dowOk = cronField(dow, d.getDay(), DOW) || (d.getDay() === 0 && cronField(dow, 7));
+    const dayOk = dom !== "*" && dow !== "*" ? domOk || dowOk : domOk && dowOk;
+    if (dayOk && cronField(mon, d.getMonth() + 1)) out.push(isoDate(i));
+  }
+  return out;
+}
+
 const state = {
   vault: params.has("novault") ? null : VAULT,
   config: {
@@ -278,6 +316,30 @@ function kbTree(): KbNode[] {
 }
 
 const noErrors = { errors: [] };
+
+/** `?demo`: recurring.yml as the example vault has it, every kind of schedule once. */
+function demoRules() {
+  const rule = (schedule: string, description: string, items: string[], patch: object = {}) => ({
+    schedule,
+    every: null,
+    from: null,
+    description,
+    items,
+    threshold: null,
+    id: null,
+    metrics: [],
+    source: "recurring.yml",
+    next_occurrence: schedulePreview(schedule, 1)[0] ? `${schedulePreview(schedule, 1)[0]} 00:00` : null,
+    ...patch,
+  });
+  return [
+    rule("0 0 * * *", "Every morning", ["Water the plants", "Drink a glass of water", "{Health} Stretch for ten minutes"], { threshold: 80 }),
+    rule("0 0 * * 1", "Weekly review", ["Plan the week", "{Home} Take out the recycling"]),
+    rule("0 0 * * 2,4", "Training", ["{Health} Go for a run"], { metrics: ["weight"] }),
+    rule("0 0 1 * *", "Start of the month", ["{Finance} Pay the bills"]),
+    rule("0 0 * * 6", "Garden", ["{Garden} Mow the lawn"], { every: "2w", from: isoDate(-3) }),
+  ];
+}
 
 /** `?demo`: the day's schedule blocks. */
 const DEMO_BLOCKS = [
@@ -555,8 +617,9 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
   // the edit itself is the core's (config_files.rs tests); the window's
   // part is sending the row it opened, checked through __e2eCalls
   recurring_edit: () => undefined,
+  schedule_preview: (a) => schedulePreview(String(a.schedule), Number(a.count)),
   recurring_list: () => ({
-    rules: [
+    rules: DEMO ? demoRules() : [
       {
         schedule: "0 0 * * *",
         every: null,
@@ -599,6 +662,11 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
             "Say no to one meeting a day",
             "Leave the desk at six",
           ],
+          // one week each, the 2nd phrase this week: the 3rd and 4th next, the 1st after them
+          phrase_spans: [3, 0, 1, 2].map((weeks) => {
+            const monday = -((new Date().getDay() + 6) % 7) + weeks * 7;
+            return { start: isoDate(monday), end: isoDate(monday + 6) };
+          }),
           reminders: [
             { schedule: "0 0 * * 1-5", text: "Step away from the screen for a walk" },
             { schedule: "0 0 * * 1", text: "Plan the week before opening mail" },
@@ -616,6 +684,7 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
           every: null,
           from: null,
           phrases: ["Ship the open-source release"],
+          phrase_spans: [null],
           reminders: [{ day_type: "workday", text: "Plan the first hour before opening mail" }],
           blocks: [{ from: "09:00", to: "10:00", label: "Deep work" }],
           today: isoDate(0),
@@ -643,7 +712,17 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
     state.notes.set(String(a.path), "");
     return String(a.path);
   },
-  kb_backlinks: () => ({ links: [], mentions: [], journal: [], tasks: [] }),
+  // ?demo: Welcome.md links Ideas, and the journal mentions it, so the
+  // note's backlinks panel shows what it does
+  kb_backlinks: (a) =>
+    DEMO && String(a.path).endsWith("Ideas.md")
+      ? {
+          links: [{ path: `${VAULT}\\Welcome.md`, name: "Welcome.md", line: 10, preview: "- Link notes with [[Ideas]] and [[Reading notes]]" }],
+          mentions: [],
+          journal: [{ date: isoDate(-2), line: 3, preview: "Two new [[Ideas]] on the walk: a calmer weekly review, one focus phrase per week", is_link: true }],
+          tasks: [],
+        }
+      : { links: [], mentions: [], journal: [], tasks: [] },
   // the core's search: the first matching line of each note
   kb_search: (a) => {
     const query = String(a.query).trim().toLowerCase();

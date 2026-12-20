@@ -6,7 +6,7 @@ import DayHeader, { HeaderButton, MenuIcon } from "./DayHeader";
 import { settleSave } from "../sections/kb/util";
 import SaveIndicator from "../components/SaveIndicator";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
-import { BAR } from "./controls";
+import { BackButton, BAR } from "./controls";
 import MobileEntryList from "./MobileEntryList";
 
 /**
@@ -140,12 +140,7 @@ export default function MobileJournal() {
     return (
       <div className="flex h-full flex-col">
         <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-          <button
-            onClick={() => setBrowsing(false)}
-            className="px-2 py-1 text-content-muted"
-          >
-            ‹ Back
-          </button>
+          <BackButton onClick={() => setBrowsing(false)} />
           <span className="font-semibold">Entries</span>
         </header>
         <div className="min-h-0 flex-1 overflow-auto">

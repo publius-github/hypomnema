@@ -26,7 +26,7 @@ import Icon, { type IconName } from "../components/icons";
 import type { BacklinksResult, KbNode, KbSearchHit, KbStatus } from "../types";
 import type { Reveal } from "../lib/reveal";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
-import { BAR, BUTTON, BUTTON_PRIMARY, FIELD, ROW } from "./controls";
+import { BackButton, Banner, BAR, BUTTON, BUTTON_PRIMARY, Empty, FIELD, ROW } from "./controls";
 
 const MarkdownEditor = lazy(() => import("../components/MarkdownEditor"));
 
@@ -261,33 +261,33 @@ export default function MobileNotes() {
           adopts the vault for good on this device and retires the banner
           without touching the desktop's setting. */}
       {status?.unreachable && (
-        <div className="flex items-center gap-3 border-b border-warn/40 bg-warn/10 px-4 py-2 text-xs text-warn">
-          <span className="min-w-0 flex-1">
-            Notes are being read from the vault: the configured folder (
-            {status.configured}) does not exist on this device.
-          </span>
-          <button
-            className="shrink-0 rounded-sm border border-warn/50 px-2 py-1 font-medium"
-            onClick={() => {
-              void useAppStore
-                .getState()
-                .updateConfig({ kb_path: "" })
-                .then(() =>
-                  invoke("kb_status").then(setStatus),
-                );
-            }}
-          >
-            Use the vault
-          </button>
-        </div>
+        <Banner
+          tone="warn"
+          action={
+            <button
+              className={BUTTON}
+              onClick={() => {
+                void useAppStore
+                  .getState()
+                  .updateConfig({ kb_path: "" })
+                  .then(() =>
+                    invoke("kb_status").then(setStatus),
+                  );
+              }}
+            >
+              Use the vault
+            </button>
+          }
+        >
+          Notes are being read from the vault: the configured folder (
+          {status.configured}) does not exist on this device.
+        </Banner>
       )}
 
       {hits ? (
         <ul className="min-h-0 flex-1 overflow-auto">
           {hits.length === 0 && (
-            <li className="px-4 py-8 text-center text-sm text-content-muted">
-              Nothing matches.
-            </li>
+            <Empty>Nothing matches.</Empty>
           )}
           {hits.map((hit, index) => (
             <li
@@ -312,12 +312,7 @@ export default function MobileNotes() {
         <>
           {trail.length > 0 && (
             <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-              <button
-                onClick={() => setTrail((t) => t.slice(0, -1))}
-                className="px-2 py-1 text-content-muted"
-              >
-                ‹ Back
-              </button>
+              <BackButton onClick={() => setTrail((t) => t.slice(0, -1))} />
               <span className="min-w-0 truncate font-semibold">
                 {trail.map((node) => node.name).join(" / ")}
               </span>
@@ -342,9 +337,7 @@ export default function MobileNotes() {
               />
             )}
             {(trail.length > 0 || groups.notes) && here.length === 0 && (
-              <li className="px-4 py-8 text-center text-sm text-content-muted">
-                Nothing here.
-              </li>
+              <Empty>Nothing here.</Empty>
             )}
             {(trail.length > 0 || groups.notes) && here.map((node) => (
               <li key={node.path} className="border-b border-line/60">
@@ -598,13 +591,8 @@ function NoteEditor({
   return (
     <div className="flex h-full flex-col">
       <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-        <button
-          // leaving drops the editor and with it a failed, unsaved edit
-          onClick={() => void flush().then((saved) => saved && onClose())}
-          className="px-2 py-1 text-content-muted"
-        >
-          ‹ Back
-        </button>
+        {/* leaving drops the editor and with it a failed, unsaved edit */}
+        <BackButton onClick={() => void flush().then((saved) => saved && onClose())} />
         <span className="min-w-0 flex-1 truncate font-semibold">
           {note.path}
         </span>
@@ -625,14 +613,14 @@ function NoteEditor({
       </header>
 
       {configErrors.length > 0 && (
-        <div className="border-b border-warn/40 bg-warn/10 px-4 py-2 text-xs text-warn">
+        <Banner tone="warn">
           {configErrors.map((err, i) => (
             <p key={i}>
               {err.line !== null && `line ${err.line}: `}
               {err.message}
             </p>
           ))}
-        </div>
+        </Banner>
       )}
 
       {editing ? (

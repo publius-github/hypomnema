@@ -1,4 +1,5 @@
 import MetricValues from "./MetricValues";
+import { Backdrop } from "./dialogs";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
 // react-markdown (and its remark/rehype tree) only renders the preview
@@ -6,6 +7,7 @@ const ReactMarkdown = lazy(() => import("react-markdown"));
 import { useAppStore } from "../store";
 import { useTaskTextDraft } from "../hooks/useTaskTextDraft";
 import { GrowingTextarea } from "./form";
+import { DatePick } from "./dateFields";
 import {
   priorityPatch,
   sortSubtasks,
@@ -16,7 +18,7 @@ import { isExternalUrl } from "../lib/links";
 import { wikiTargetFromHref, wikiToMarkdownLinks } from "../lib/wiki";
 import type { Task, TaskStatus } from "../types";
 import { pressable } from "../lib/a11y";
-import { useDialogFocus } from "../hooks/useDialogFocus";
+import { SWATCHES } from "../lib/palette";
 
 const TASK_STATUSES: TaskStatus[] = [
   "todo",
@@ -26,14 +28,6 @@ const TASK_STATUSES: TaskStatus[] = [
   "dropped",
 ];
 
-const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
-const COLOR_NAMES: Record<string, string> = {
-  "#ef4444": "red",
-  "#f59e0b": "amber",
-  "#22c55e": "green",
-  "#3b82f6": "blue",
-  "#a855f7": "purple",
-};
 
 const ORIGIN_CONFIG: Record<string, string> = {
   recurring: "recurring.yml",
@@ -48,7 +42,6 @@ export default function TaskModal({
   task: Task;
   onClose: () => void;
 }) {
-  const dialogRef = useDialogFocus();
   const lists = useAppStore((s) => s.lists);
   const config = useAppStore((s) => s.config);
   const updateTask = useAppStore((s) => s.updateTask);
@@ -78,17 +71,12 @@ export default function TaskModal({
     generated || task.description_md.length > 0,
   );
   const [subtaskTitle, setSubtaskTitle] = useState("");
-  // Date/time are drafts, not directly bound to the task: committing
-  // every change reset the store row to null on a half-typed date, and
-  // the re-render wiped the segments mid-typing (the "year eats six
-  // digits then the fields clear" bug). A complete plausible value
-  // commits immediately (so the calendar picker still applies at
-  // once); clearing commits on blur.
-  const [dateDraft, setDateDraft] = useState(task.scheduled_date ?? "");
+  // The time is a draft, not directly bound to the task: committing
+  // every change reset the store row on a half-typed value and the
+  // re-render wiped the segments mid-typing. A complete value commits
+  // at once; clearing commits on blur. The date is the app's DatePick,
+  // which hands over only whole dates.
   const [timeDraft, setTimeDraft] = useState(task.time ?? "");
-  useEffect(() => {
-    setDateDraft(task.scheduled_date ?? "");
-  }, [task.scheduled_date]);
   useEffect(() => {
     setTimeDraft(task.time ?? "");
   }, [task.time]);
@@ -123,289 +111,243 @@ export default function TaskModal({
     onClose();
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      // a subtask field handles its own Escape (cancel the edit) and
-      // marks the event; that keystroke must not also close the dialog
-      if (e.key === "Escape" && !e.defaultPrevented) commitAndClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, description]);
-
   return (
-    <div
-      role="presentation"
-      className="fixed inset-0 z-10 flex items-center justify-center bg-black/40 p-6"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) commitAndClose();
-      }}
+    <Backdrop
+      label="Task"
+      onCancel={commitAndClose}
+      className="max-h-full w-[560px] max-w-full gap-4 overflow-y-auto p-5"
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-label="Task"
-        aria-modal="true"
-        className="flex max-h-full w-[560px] flex-col gap-4 overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-xl"
-      >
-        <div className="flex items-start gap-3">
-          {/* the title is one logical line, but long ones wrap here so
-              the whole text is visible; Enter commits and closes the
-              dialog instead of inserting a newline */}
-          <textarea
-            ref={titleRef}
-            rows={1}
-            aria-label="Title"
-            className={`input flex-1 resize-none overflow-hidden text-base font-medium ${
-              generated ? "opacity-70" : ""
-            }`}
-            value={title}
-            readOnly={generated}
-            onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                commitAndClose();
-              }
-            }}
-            onBlur={commitTitle}
-          />
+      <div className="flex items-start gap-3">
+        {/* the title is one logical line, but long ones wrap here so
+            the whole text is visible; Enter commits and closes the
+            dialog instead of inserting a newline */}
+        <textarea
+          ref={titleRef}
+          rows={1}
+          aria-label="Title"
+          className={`input flex-1 resize-none overflow-hidden text-base font-medium ${
+            generated ? "opacity-70" : ""
+          }`}
+          value={title}
+          readOnly={generated}
+          onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              commitAndClose();
+            }
+          }}
+          onBlur={commitTitle}
+        />
+        <button
+          aria-label="Close"
+          className="text-lg text-content-muted hover:text-content"
+          onClick={commitAndClose}
+        >
+          ×
+        </button>
+      </div>
+
+      {generated && (
+        <div className="rounded-md border border-info/40 bg-info/10 px-3 py-2 text-xs text-info">
+          Generated from{" "}
           <button
-            aria-label="Close"
-            className="text-lg text-content-muted hover:text-content"
-            onClick={commitAndClose}
+            className="font-medium underline"
+            onClick={() => {
+              discard();
+              onClose();
+              useAppStore
+                .getState()
+                .openConfigFile(ORIGIN_CONFIG[task.origin] ?? "recurring.yml");
+            }}
           >
-            ×
+            {ORIGIN_CONFIG[task.origin] ?? "config"}
           </button>
-        </div>
-
-        {generated && (
-          <div className="rounded-md border border-info/40 bg-info/10 px-3 py-2 text-xs text-info">
-            Generated from{" "}
-            <button
-              className="font-medium underline"
-              onClick={() => {
-                discard();
-                onClose();
-                useAppStore
-                  .getState()
-                  .openConfigFile(ORIGIN_CONFIG[task.origin] ?? "recurring.yml");
-              }}
-            >
-              {ORIGIN_CONFIG[task.origin] ?? "config"}
-            </button>
-            . Title, text, date and list follow the config; edit it there.
-            <div className="mt-1 select-text text-[0.6875rem] text-info/70">
-              origin {task.origin}
-              {task.cadence ? ` · cadence ${task.cadence}` : ""}
-              {task.dow_label ? ` · day ${task.dow_label}` : ""}
-              {task.rule_key ? ` · rule ${task.rule_key.slice(0, 8)}` : ""}
-              {task.period_key ? ` · period ${task.period_key}` : ""}
-            </div>
+          . Title, text, date and list follow the config; edit it there.
+          <div className="mt-1 select-text text-[0.6875rem] text-info/70">
+            origin {task.origin}
+            {task.cadence ? ` · cadence ${task.cadence}` : ""}
+            {task.dow_label ? ` · day ${task.dow_label}` : ""}
+            {task.rule_key ? ` · rule ${task.rule_key.slice(0, 8)}` : ""}
+            {task.period_key ? ` · period ${task.period_key}` : ""}
           </div>
-        )}
+        </div>
+      )}
 
-        <MetricValues task={task} />
+      <MetricValues task={task} />
 
-        <div className="grid grid-cols-2 gap-3 text-sm">
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-content-muted">Status</span>
-            <select
-              className="input"
-              value={task.status}
-              onChange={(e) =>
-                void updateTask(task.id, {
-                  status: e.target.value as TaskStatus,
-                })
-              }
-            >
-              {/* a checklist is a plain todo <-> done toggle; a leftover
-                  row in another state keeps its option so it can be reset */}
-              {TASK_STATUSES.filter(
-                (status) =>
-                  !checklist ||
-                  status === "todo" ||
-                  status === "done" ||
-                  status === task.status,
-              ).map((status) => (
-                <option key={status} value={status}>
-                  {STATUS_LABEL[status]}
+      <div className="grid grid-cols-2 gap-3 text-sm">
+        <label className="flex flex-col gap-1">
+          <span className="text-xs text-content-muted">Status</span>
+          <select
+            className="input"
+            value={task.status}
+            onChange={(e) =>
+              void updateTask(task.id, {
+                status: e.target.value as TaskStatus,
+              })
+            }
+          >
+            {/* a checklist is a plain todo <-> done toggle; a leftover
+                row in another state keeps its option so it can be reset */}
+            {TASK_STATUSES.filter(
+              (status) =>
+                !checklist ||
+                status === "todo" ||
+                status === "done" ||
+                status === task.status,
+            ).map((status) => (
+              <option key={status} value={status}>
+                {STATUS_LABEL[status]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="text-xs text-content-muted">List</span>
+          <select
+            className="input"
+            value={task.list_id ?? ""}
+            disabled={generated}
+            onChange={(e) =>
+              void updateTask(task.id, {
+                list_id: e.target.value === "" ? null : Number(e.target.value),
+              })
+            }
+          >
+            <option value="">No list</option>
+            {lists
+              // engine-created lists ({List} YAML prefixes, Birthdays)
+              // are not assignment targets; keep the current one so
+              // the value still renders on generated tasks
+              .filter((l) => !l.auto || l.id === task.list_id)
+              .sort((a, b) =>
+                a.name.localeCompare(b.name, undefined, {
+                  sensitivity: "base",
+                  numeric: true,
+                }),
+              )
+              .map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-content-muted">List</span>
-            <select
-              className="input"
-              value={task.list_id ?? ""}
-              disabled={generated}
-              onChange={(e) =>
-                void updateTask(task.id, {
-                  list_id: e.target.value === "" ? null : Number(e.target.value),
-                })
-              }
-            >
-              <option value="">No list</option>
-              {lists
-                // engine-created lists ({List} YAML prefixes, Birthdays)
-                // are not assignment targets; keep the current one so
-                // the value still renders on generated tasks
-                .filter((l) => !l.auto || l.id === task.list_id)
-                .sort((a, b) =>
-                  a.name.localeCompare(b.name, undefined, {
-                    sensitivity: "base",
-                    numeric: true,
-                  }),
-                )
-                .map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-content-muted">Date</span>
-            <input
-              className="input"
-              type="date"
-              // the max caps the year segment at 4 digits
-              min="1970-01-01"
-              max="9999-12-31"
-              value={dateDraft}
-              disabled={generated}
-              onChange={(e) => {
-                const v = e.target.value;
-                setDateDraft(v);
-                // mid-typing the year passes through 0002-.., 0020-..:
-                // only a believable complete date commits on change
-                if (v && Number(v.slice(0, 4)) >= 1970) {
-                  void updateTask(task.id, { scheduled_date: v });
-                }
-              }}
-              onBlur={() => {
-                if (!dateDraft && task.scheduled_date !== null) {
-                  void updateTask(task.id, { scheduled_date: null });
-                }
-              }}
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            <span className="text-xs text-content-muted">Time</span>
-            <input
-              className="input"
-              type="time"
-              value={timeDraft}
-              disabled={generated}
-              onChange={(e) => {
-                const v = e.target.value;
-                setTimeDraft(v);
-                if (v) void updateTask(task.id, { time: v });
-              }}
-              onBlur={() => {
-                if (!timeDraft && task.time !== null) {
-                  void updateTask(task.id, { time: null });
-                }
-              }}
-            />
-          </label>
+          </select>
+        </label>
+        {/* a div: DatePick is a label of its own */}
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-content-muted">Date</span>
+          <DatePick
+            className="input"
+            aria-label="Date"
+            placeholder="No date"
+            value={task.scheduled_date ?? ""}
+            disabled={generated}
+            onChange={(v) =>
+              void updateTask(task.id, { scheduled_date: v || null })
+            }
+          />
         </div>
-
-        <div className="flex items-center gap-4">
-          {/* priority is instance-local, so generated tasks take it too */}
-          <label
-            className="flex items-center gap-1.5 text-sm"
-            title="Priority pins the task to today's column"
-          >
-            <input
-              type="checkbox"
-              checked={task.priority}
-              onChange={(e) =>
-                void updateTask(
-                  task.id,
-                  priorityPatch(
-                    task,
-                    e.target.checked,
-                    useAppStore.getState().today,
-                  ),
-                )
+        <label className="flex flex-col gap-1">
+          <span className="text-xs text-content-muted">Time</span>
+          <input
+            className="input"
+            type="time"
+            value={timeDraft}
+            disabled={generated}
+            onChange={(e) => {
+              const v = e.target.value;
+              setTimeDraft(v);
+              if (v) void updateTask(task.id, { time: v });
+            }}
+            onBlur={() => {
+              if (!timeDraft && task.time !== null) {
+                void updateTask(task.id, { time: null });
               }
-            />
-            <span className="text-priority">★</span> Priority
-          </label>
-          <span className="text-xs text-content-muted">Color</span>
-          {COLORS.map((c) => (
-            <button
-              key={c}
-              className={`h-5 w-5 rounded-full border-2 ${
-                task.color === c ? "border-content" : "border-transparent"
-              }`}
-              style={{ backgroundColor: c }}
-              title={`Color: ${COLOR_NAMES[c]}`}
-              aria-label={`Color: ${COLOR_NAMES[c]}`}
-              aria-pressed={task.color === c}
-              onClick={() => void updateTask(task.id, { color: c })}
-            />
-          ))}
+            }}
+          />
+        </label>
+      </div>
+
+      <div className="flex items-center gap-4">
+        {/* priority is instance-local, so generated tasks take it too */}
+        <label
+          className="flex items-center gap-1.5 text-sm"
+          title="Priority pins the task to today's column"
+        >
+          <input
+            type="checkbox"
+            checked={task.priority}
+            onChange={(e) =>
+              void updateTask(
+                task.id,
+                priorityPatch(
+                  task,
+                  e.target.checked,
+                  useAppStore.getState().today,
+                ),
+              )
+            }
+          />
+          <span className="text-priority">★</span> Priority
+        </label>
+        <span className="text-xs text-content-muted">Color</span>
+        {SWATCHES.map(({ hex, name }) => (
+          <button
+            key={hex}
+            className={`h-5 w-5 rounded-full border-2 ${
+              task.color === hex ? "border-content" : "border-transparent"
+            }`}
+            style={{ backgroundColor: hex }}
+            title={`Color: ${name}`}
+            aria-label={`Color: ${name}`}
+            aria-pressed={task.color === hex}
+            onClick={() => void updateTask(task.id, { color: hex })}
+          />
+        ))}
+        {/* = OptionalColorField: "clear" while a color is set, else "none" */}
+        {task.color ? (
           <button
             className="text-xs text-content-muted hover:text-content"
             onClick={() => void updateTask(task.id, { color: null })}
           >
-            none
+            clear
           </button>
-        </div>
+        ) : (
+          <span className="text-xs text-content-muted">none</span>
+        )}
+      </div>
 
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-content-muted">
-              Description (Markdown)
-            </span>
-            {!generated && (
-              <button
-                className="text-xs text-accent"
-                onClick={() => {
-                  if (!preview) commitDescription();
-                  setPreview((v) => !v);
-                }}
-              >
-                {preview ? "Edit" : "Preview"}
-              </button>
-            )}
-          </div>
-          {preview ? (
-            <div
-              className="prose-sm min-h-[80px] max-w-none select-text rounded-md border border-line bg-surface-alt px-3 py-2 text-sm [&_a]:text-accent [&_code]:rounded-sm [&_code]:bg-line/50 [&_code]:px-1 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_li]:ml-4 [&_ol_li]:list-decimal [&_p]:my-1 [&_ul_li]:list-disc"
-              onDoubleClick={() => !generated && setPreview(false)}
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-content-muted">
+            Description (Markdown)
+          </span>
+          {!generated && (
+            <button
+              className="text-xs text-accent"
+              onClick={() => {
+                if (!preview) commitDescription();
+                setPreview((v) => !v);
+              }}
             >
-              <Suspense fallback={null}>
-                <ReactMarkdown
-                  components={{
-                    // [[note]] links jump to the note; the modal closes
-                    // (committing pending edits) since Notes takes over
-                    a: ({ href, children }) => {
-                      const wiki = href ? wikiTargetFromHref(href) : null;
-                      if (wiki) {
-                        return (
-                          <a
-                            href={href}
-                            className="text-accent underline"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              commitAndClose();
-                              void useAppStore
-                                .getState()
-                                .openKbNoteByName(wiki);
-                            }}
-                          >
-                            {children}
-                          </a>
-                        );
-                      }
-                      // a plain web link must leave the app: navigating
-                      // the webview would replace the app itself
+              {preview ? "Edit" : "Preview"}
+            </button>
+          )}
+        </div>
+        {preview ? (
+          <div
+            className="prose-sm min-h-[80px] max-w-none select-text rounded-md border border-line bg-surface-alt px-3 py-2 text-sm [&_a]:text-accent [&_code]:rounded-sm [&_code]:bg-line/50 [&_code]:px-1 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_li]:ml-4 [&_ol_li]:list-decimal [&_p]:my-1 [&_ul_li]:list-disc"
+            onDoubleClick={() => !generated && setPreview(false)}
+          >
+            <Suspense fallback={null}>
+              <ReactMarkdown
+                components={{
+                  // [[note]] links jump to the note; the modal closes
+                  // (committing pending edits) since Notes takes over
+                  a: ({ href, children }) => {
+                    const wiki = href ? wikiTargetFromHref(href) : null;
+                    if (wiki) {
                       return (
                         <a
                           href={href}
@@ -413,99 +355,117 @@ export default function TaskModal({
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
-                            if (href && isExternalUrl(href)) {
-                              void useAppStore.getState().openExternal(href);
-                            }
+                            commitAndClose();
+                            void useAppStore
+                              .getState()
+                              .openKbNoteByName(wiki);
                           }}
                         >
                           {children}
                         </a>
                       );
-                    },
-                  }}
-                >
-                  {wikiToMarkdownLinks(description || "*No description*")}
-                </ReactMarkdown>
-              </Suspense>
-            </div>
-          ) : (
-            <textarea
-              aria-label="Description (Markdown)"
-              className="input min-h-[80px] resize-y font-mono text-xs"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              onBlur={commitDescription}
-            />
-          )}
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-content-muted">Subtasks</span>
-            {/* clears a worked-through step list; Undo brings it back */}
-            {subtasks.some((s) => s.status === "done") && (
-              <button
-                className="text-xs text-content-muted hover:text-danger"
-                title="Delete the checked subtasks (Undo brings them back)"
-                onClick={() =>
-                  void useAppStore.getState().deleteDoneSubtasks(task.id)
-                }
+                    }
+                    // a plain web link must leave the app: navigating
+                    // the webview would replace the app itself
+                    return (
+                      <a
+                        href={href}
+                        className="text-accent underline"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          if (href && isExternalUrl(href)) {
+                            void useAppStore.getState().openExternal(href);
+                          }
+                        }}
+                      >
+                        {children}
+                      </a>
+                    );
+                  },
+                }}
               >
-                Delete checked
-              </button>
-            )}
+                {wikiToMarkdownLinks(description || "*No description*")}
+              </ReactMarkdown>
+            </Suspense>
           </div>
-          {/* the add field sits above the rows: with a long subtask
-              list it stays in view instead of scrolling away. It grows
-              with the text, so a long subtask is written in full view
-              instead of scrolling inside a one-line box. */}
-          <GrowingTextarea
-            className="input w-full text-xs"
-            placeholder="+ Add subtask"
-            value={subtaskTitle}
-            commitOnBlur={false}
-            onChange={setSubtaskTitle}
-            onCancel={() => setSubtaskTitle("")}
-            onCommit={() => {
-              if (!subtaskTitle.trim()) return;
-              void createTask({
-                title: subtaskTitle.trim(),
-                parent_task_id: task.id,
-              });
-              setSubtaskTitle("");
-            }}
+        ) : (
+          <textarea
+            aria-label="Description (Markdown)"
+            className="input min-h-[80px] resize-y font-mono text-xs"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            onBlur={commitDescription}
           />
-          {/* rows are separated by a rule in the border color: a long
-              list of wrapped subtasks otherwise reads as one block */}
-          {subtasks.length > 0 && (
-            <div className="divide-y divide-line rounded-md border border-line">
-              {subtasks.map((sub) => (
-                <SubtaskRow key={sub.id} sub={sub} checklist={checklist} />
-              ))}
-            </div>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-content-muted">Subtasks</span>
+          {/* clears a worked-through step list; Undo brings it back */}
+          {subtasks.some((s) => s.status === "done") && (
+            <button
+              className="text-xs text-content-muted hover:text-danger"
+              title="Delete the checked subtasks (Undo brings them back)"
+              onClick={() =>
+                void useAppStore.getState().deleteDoneSubtasks(task.id)
+              }
+            >
+              Delete checked
+            </button>
           )}
         </div>
-
-        <div className="flex justify-between border-t border-line pt-3">
-          <button
-            className="text-sm text-danger hover:underline"
-            onClick={() => {
-              discard();
-              void deleteTask(task.id);
-              onClose();
-            }}
-          >
-            Delete task
-          </button>
-          <button
-            className="btn-primary"
-            onClick={commitAndClose}
-          >
-            Close
-          </button>
-        </div>
+        {/* the add field sits above the rows: with a long subtask
+            list it stays in view instead of scrolling away. It grows
+            with the text, so a long subtask is written in full view
+            instead of scrolling inside a one-line box. */}
+        <GrowingTextarea
+          className="input w-full text-xs"
+          placeholder="+ Add subtask"
+          value={subtaskTitle}
+          commitOnBlur={false}
+          onChange={setSubtaskTitle}
+          onCancel={() => setSubtaskTitle("")}
+          onCommit={() => {
+            if (!subtaskTitle.trim()) return;
+            void createTask({
+              title: subtaskTitle.trim(),
+              parent_task_id: task.id,
+            });
+            setSubtaskTitle("");
+          }}
+        />
+        {/* rows are separated by a rule in the border color: a long
+            list of wrapped subtasks otherwise reads as one block */}
+        {subtasks.length > 0 && (
+          <div className="divide-y divide-line rounded-md border border-line">
+            {subtasks.map((sub) => (
+              <SubtaskRow key={sub.id} sub={sub} checklist={checklist} />
+            ))}
+          </div>
+        )}
       </div>
-    </div>
+
+      <div className="flex justify-between border-t border-line pt-3">
+        <button
+          className="text-sm text-danger hover:underline"
+          onClick={() => {
+            discard();
+            void deleteTask(task.id);
+            onClose();
+          }}
+        >
+          Delete task
+        </button>
+        <button
+          className="btn-primary"
+          onClick={commitAndClose}
+        >
+          Close
+        </button>
+      </div>
+    </Backdrop>
   );
 }
 

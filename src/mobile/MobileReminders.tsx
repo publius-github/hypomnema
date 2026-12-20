@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { AddBox, BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, Empty, FIELD, ROW, TabSwitch } from "./controls";
+import { AddBox, Banner, BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, Empty, FIELD, ROW, TabSwitch } from "./controls";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { currentAndNextBlock } from "../lib/tasks";
 import type { DayReminder, RemindersOverview, ScheduleBlock } from "../types";
-import FocusRotation, { phraseLead } from "../components/FocusRotation";
+import FocusRotation, { phraseLead, spanText } from "../components/FocusRotation";
 import { ScheduleBuilder } from "../components/ScheduleBuilder";
 import { NEW_REMINDER, reminderOf, reminderState, reminderWhen } from "../lib/reminderSchedule";
 
@@ -57,13 +57,13 @@ export default function MobileReminders() {
     <div className="flex h-full flex-col">
       <TabSwitch label="Reminders" tabs={TABS} current={tab} onSelect={setTab} />
       {overview && overview.errors.length > 0 && (
-        <p className="border-b border-danger/40 bg-danger/10 px-4 py-2 text-sm text-danger">
+        <Banner tone="danger">
           {overview.errors.map((e) => `${e.file}: ${e.message}`).join("; ")}
-        </p>
+        </Banner>
       )}
       <div className="min-h-0 flex-1 overflow-auto">
         {!overview ? (
-          <p className="px-4 py-8 text-sm text-content-muted">Loading…</p>
+          <Empty as="p">Loading...</Empty>
         ) : tab === "focus" ? (
           <Focus overview={overview} act={act} onSaved={load} />
         ) : tab === "reminders" ? (
@@ -162,7 +162,13 @@ function Focus({ overview, act, onSaved }: { overview: RemindersOverview; act: A
             sub={
               <>
                 {phraseLead(overview.rotation, index)}
-                {text === overview.focus && <span className="text-accent"> · this week</span>}
+                {(() => {
+                  const span = overview.phrase_spans[index];
+                  const when = spanText(span, overview.today);
+                  if (!when) return null;
+                  const now = text === overview.focus && span!.start <= overview.today;
+                  return <span className={now ? "text-accent" : undefined}> · {now ? `now, ${when}` : when}</span>;
+                })()}
               </>
             }
             open={open === index}

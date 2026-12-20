@@ -80,11 +80,11 @@ test("phone: a note whose save keeps failing is not left for another note", asyn
   await page.keyboard.type("Not lost.");
   await expect(page.getByText("e2e: kb_write refused (io)").first()).toBeVisible();
   // leaving tries the save again, it fails again: the editor stays open
-  await page.getByRole("button", { name: "‹ Back" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(editor).toHaveValue(/Not lost\./);
 
   // the third try goes through, and then the list is back
-  await page.getByRole("button", { name: "‹ Back" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByRole("button", { name: "Welcome.md" })).toBeVisible();
   await page.getByRole("button", { name: "Welcome.md" }).click();
   await expect(page.getByText("Not lost.")).toBeVisible();

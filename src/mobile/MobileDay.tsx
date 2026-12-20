@@ -13,7 +13,7 @@ import { useSyncButton } from "./sync";
 import { useDaySections } from "../hooks/useColumnSections";
 import { useMobileNav } from "./nav";
 import Sections from "./Sections";
-import { ADD_BUTTON, ADD_FIELD } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, Empty } from "./controls";
 
 /**
  * The phone's main screen: one day at a time, swipeable by buttons and a
@@ -116,9 +116,9 @@ export default function MobileDay() {
         // flex-1 keeps the add row pinned to the bottom, where it sits
         // whenever the day has tasks - an input that jumps to mid-screen
         // on an empty day moves the one control this screen always has
-        <p className="min-h-0 flex-1 px-4 py-8 text-center text-sm text-content-muted">
+        <Empty as="p" className="min-h-0 flex-1">
           Nothing scheduled.
-        </p>
+        </Empty>
       ) : (
         <Sections sections={sections} />
       )}

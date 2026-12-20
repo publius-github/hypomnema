@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Backdrop } from "./dialogs";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "../lib/ipc";
 import { COPYRIGHT, DONATE_URL, LICENSE_URL, SOURCE_URL } from "../lib/legal";
@@ -6,65 +7,45 @@ import { SHORTCUTS } from "../lib/shortcuts";
 import { useAppStore } from "../store";
 import AppLogo from "./AppLogo";
 import ProblemReport from "./ProblemReport";
-import { useDialogFocus } from "../hooks/useDialogFocus";
 
 export default function AboutModal({ onClose }: { onClose: () => void }) {
-  const dialogRef = useDialogFocus();
   const capture = useAppStore((s) => s.config?.capture_shortcut ?? "");
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   return (
-    <div
-      role="presentation"
-      className="fixed inset-0 z-30 flex items-center justify-center bg-black/50 p-6"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <Backdrop
+      label="About Hypomnema"
+      onCancel={onClose}
+      className="max-h-full w-[40rem] max-w-full overflow-y-auto p-6"
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label="About Hypomnema"
-        className="max-h-full w-[40rem] max-w-full overflow-y-auto rounded-xl border border-line bg-surface-alt p-6 shadow-xl"
+      <AboutContent />
+      {/* desktop only: the phone's About (Settings) has no keyboard */}
+      <details className="mt-4 text-xs">
+        <summary className="cursor-pointer text-content-muted hover:text-content">
+          Keyboard shortcuts
+        </summary>
+        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          {capture && (
+            <>
+              <dt className="whitespace-nowrap font-mono">{capture}</dt>
+              <dd className="text-content-muted">
+                Quick capture from anywhere in Windows (Settings)
+              </dd>
+            </>
+          )}
+          {SHORTCUTS.map((s) => (
+            <div key={s.keys} className="contents">
+              <dt className="whitespace-nowrap font-mono">{s.keys}</dt>
+              <dd className="text-content-muted">{s.action}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
+      <button
+        className="btn-primary mt-4 w-full"
+        onClick={onClose}
       >
-        <AboutContent />
-        {/* desktop only: the phone's About (Settings) has no keyboard */}
-        <details className="mt-4 text-xs">
-          <summary className="cursor-pointer text-content-muted hover:text-content">
-            Keyboard shortcuts
-          </summary>
-          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-            {capture && (
-              <>
-                <dt className="whitespace-nowrap font-mono">{capture}</dt>
-                <dd className="text-content-muted">
-                  Quick capture from anywhere in Windows (Settings)
-                </dd>
-              </>
-            )}
-            {SHORTCUTS.map((s) => (
-              <div key={s.keys} className="contents">
-                <dt className="whitespace-nowrap font-mono">{s.keys}</dt>
-                <dd className="text-content-muted">{s.action}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-        <button
-          className="btn-primary mt-4 w-full"
-          onClick={onClose}
-        >
-          Close
-        </button>
-      </div>
-    </div>
+        Close
+      </button>
+    </Backdrop>
   );
 }
 

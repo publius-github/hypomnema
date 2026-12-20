@@ -13,14 +13,15 @@ import Sections from "./Sections";
 import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import ListCard from "./ListCards";
 import { useBackStep } from "./back";
-import { ADD_BUTTON, ADD_FIELD, BAR, BUTTON, BUTTON_DANGER, CHOICE, choiceTone, FIELD, ROW, TabSwitch, Toggle } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, BackButton, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, CloseIcon, Empty, FIELD, ROW, TabSwitch, TEXT, Toggle } from "./controls";
+import { SelectField } from "./settings/rows";
+import ColorSwatches from "./ColorSwatches";
 import type { List } from "../types";
 import { readable } from "../lib/color";
 
 const SCOPE_KEY = "hypomnema.lists.scope";
 const CARDS_FOLDED_KEY = "hypomnema.lists.cardsFoldedGroups";
 
-const COLORS = ["#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"];
 
 /**
  * Lists, one at a time. The desktop shows them side by side in a paged
@@ -230,15 +231,13 @@ export default function MobileLists() {
     return (
       <div className="flex h-full flex-col">
         <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-          <button
+          <BackButton
+            label={scopeTitle}
             onClick={() => {
               setGroupId(null);
               setGroupSettings(false);
             }}
-            className="px-2 py-1 text-content-muted"
-          >
-            ‹ {scopeTitle}
-          </button>
+          />
           <span className="flex min-w-0 flex-1 items-center gap-2 truncate font-semibold">
             {currentGroup.color && (
               <span
@@ -280,38 +279,12 @@ export default function MobileLists() {
                 className={`${FIELD} bg-surface`}
               />
             </label>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                onClick={() =>
-                  void updateGroupMeta(currentGroup.id, {
-                    name: currentGroup.name,
-                    color: null,
-                  })
-                }
-                className={`h-8 w-8 rounded-full border ${
-                  currentGroup.color ? "border-line" : "border-2 border-accent"
-                }`}
-                aria-label="No colour"
-              />
-              {COLORS.map((color) => (
-                <button
-                  key={color}
-                  onClick={() =>
-                    void updateGroupMeta(currentGroup.id, {
-                      name: currentGroup.name,
-                      color,
-                    })
-                  }
-                  style={{ background: color }}
-                  className={`h-8 w-8 rounded-full ${
-                    currentGroup.color === color
-                      ? "ring-2 ring-accent ring-offset-2"
-                      : ""
-                  }`}
-                  aria-label={`Colour ${color}`}
-                />
-              ))}
-            </div>
+            <ColorSwatches
+              value={currentGroup.color}
+              onChange={(color) =>
+                void updateGroupMeta(currentGroup.id, { name: currentGroup.name, color })
+              }
+            />
             <button
               onClick={() => {
                 void deleteGroup(currentGroup.id);
@@ -327,7 +300,7 @@ export default function MobileLists() {
 
         <ul className="min-h-0 flex-1 overflow-auto">
           {members.length === 0 && (
-            <li className="flex flex-col items-center gap-3 px-4 py-8 text-center text-sm text-content-muted">
+            <Empty className="flex flex-col items-center gap-3">
               No {noun}s in this group yet - add one below.
               {/* an empty group's one other use: getting rid of it,
                   without a trip into its settings */}
@@ -341,7 +314,7 @@ export default function MobileLists() {
               >
                 Delete this group
               </button>
-            </li>
+            </Empty>
           )}
           {members.map((list) => listRow(list))}
         </ul>
@@ -377,22 +350,18 @@ export default function MobileLists() {
             </button>
           </div>
           {outsiders.length > 0 && (
-            <select
-              value=""
-              onChange={(e) => {
-                if (!e.target.value) return;
-                void setListGroup(Number(e.target.value), currentGroup.id);
-              }}
-              className={`${FIELD} bg-surface-alt`}
-            >
-              <option value="">Move an existing list in…</option>
-              {outsiders.map((list) => (
-                <option key={list.id} value={list.id}>
-                  {list.name}
-                  {list.group_id !== null ? " (in another group)" : ""}
-                </option>
-              ))}
-            </select>
+            <SelectField
+              label={`Move a ${noun} into ${currentGroup.name}`}
+              value={null}
+              placeholder="Move an existing list in…"
+              options={outsiders.map((list) => ({
+                value: String(list.id),
+                label: list.name,
+                hint: list.group_id !== null ? "In another group" : undefined,
+              }))}
+              onChange={(v) => void setListGroup(Number(v), currentGroup.id)}
+              className="bg-surface-alt"
+            />
           )}
         </div>
       </div>
@@ -526,9 +495,9 @@ export default function MobileLists() {
               <button
                 onClick={() => setJumpOpen(false)}
                 aria-label="Close"
-                className="px-3 py-2 text-content-muted"
+                className="flex h-11 w-11 shrink-0 items-center justify-center text-content-muted"
               >
-                ✕
+                <CloseIcon />
               </button>
             </div>
             <ul className="min-h-0 flex-1 overflow-auto">
@@ -539,7 +508,7 @@ export default function MobileLists() {
                       setJumpOpen(false);
                       setOpenId(list.id);
                     }}
-                    className="flex w-full items-center gap-2 border-b border-line/60 px-4 py-3 text-left"
+                    className={`flex w-full items-center gap-2 border-b border-line/60 text-left ${ROW}`}
                   >
                     {list.color && (
                       <span
@@ -559,9 +528,7 @@ export default function MobileLists() {
                 </li>
               ))}
               {jumpItems.length === 0 && (
-                <li className="px-4 py-8 text-center text-sm text-content-muted">
-                  Nothing matches.
-                </li>
+                <Empty>Nothing matches.</Empty>
               )}
             </ul>
           </div>
@@ -586,11 +553,11 @@ export default function MobileLists() {
             }`}
           >
             {scoped.groups.length === 0 && ungrouped.length === 0 && (
-              <p className="px-2 py-8 text-center text-sm text-content-muted">
+              <Empty as="p">
                 {scope === "checklist"
                   ? "No checklists yet - for things you pack or check again and again."
                   : "No lists yet."}
-              </p>
+              </Empty>
             )}
             {cardGrid(starred, "s")}
             {orderedGroups.filter((g) => !sinksInPanel(g.name)).map(groupCards)}
@@ -616,7 +583,7 @@ export default function MobileLists() {
                 key={kind}
                 aria-pressed={newKind === kind}
                 onClick={() => setNewKind(kind)}
-                className={`px-3 py-1 ${CHOICE} ${choiceTone(newKind === kind)}`}
+                className={`${CHOICE_BUTTON} ${choiceTone(newKind === kind)}`}
               >
                 {kind === "list" ? (scope === "checklist" ? "Checklist" : "List") : "Group"}
               </button>
@@ -626,7 +593,7 @@ export default function MobileLists() {
                 setJumpQuery("");
                 setJumpOpen(true);
               }}
-              className="ml-auto rounded-lg border border-line px-3 py-1 text-sm text-content-muted"
+              className={`ml-auto text-content-muted ${BUTTON}`}
             >
               Go to…
             </button>
@@ -670,15 +637,13 @@ export default function MobileLists() {
   return (
     <div className="flex h-full flex-col">
       <header className={`flex items-center gap-2 px-2 ${BAR}`}>
-        <button
+        <BackButton
+          label={currentGroup ? currentGroup.name : scopeTitle}
           onClick={() => {
             setOpenId(null);
             setSettingsOpen(false);
           }}
-          className="px-2 py-1 text-content-muted"
-        >
-          ‹ {currentGroup ? currentGroup.name : scopeTitle}
-        </button>
+        />
         <span className="min-w-0 flex-1 truncate font-semibold">
           {current.name}
         </span>
@@ -729,60 +694,36 @@ export default function MobileLists() {
                   });
                 }
               }}
-              className="resize-none rounded-lg border border-line bg-surface px-3 py-2"
+              className={`resize-none rounded-lg border border-line bg-surface px-3 py-2 outline-hidden focus:border-accent ${TEXT}`}
             />
           </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() =>
-                void updateListMeta(current.id, {
-                  color: null,
-                  description: current.description,
-                })
-              }
-              className={`h-8 w-8 rounded-full border ${
-                current.color ? "border-line" : "border-2 border-accent"
-              }`}
-              aria-label="No colour"
-            />
-            {COLORS.map((color) => (
-              <button
-                key={color}
-                onClick={() =>
-                  void updateListMeta(current.id, {
-                    color,
-                    description: current.description,
-                  })
-                }
-                style={{ background: color }}
-                className={`h-8 w-8 rounded-full ${
-                  current.color === color
-                    ? "ring-2 ring-accent ring-offset-2"
-                    : ""
-                }`}
-                aria-label={`Colour ${color}`}
-              />
-            ))}
-          </div>
-          <label className="flex flex-col gap-1">
+          <ColorSwatches
+            value={current.color}
+            onChange={(color) =>
+              void updateListMeta(current.id, { color, description: current.description })
+            }
+          />
+          <div className="flex flex-col gap-1">
             <span className="text-xs uppercase tracking-wide text-content-muted">
               Type
             </span>
-            <select
+            <SelectField
+              label="Type"
               value={current.kind}
-              onChange={(e) =>
+              options={[
+                { value: "todo", label: "Todo", hint: "Done clears overnight" },
+                { value: "checklist", label: "Checklist", hint: "Checked items stay" },
+              ]}
+              onChange={(kind: List["kind"]) =>
                 void updateListMeta(current.id, {
                   color: current.color,
                   description: current.description,
-                  kind: e.target.value as List["kind"],
+                  kind,
                 })
               }
-              className={`${FIELD} bg-surface`}
-            >
-              <option value="todo">Todo (done clears overnight)</option>
-              <option value="checklist">Checklist (checked items stay)</option>
-            </select>
-          </label>
+              className="bg-surface"
+            />
+          </div>
           {current.kind === "checklist" && (
             <div className="flex gap-2">
               <button
@@ -800,35 +741,30 @@ export default function MobileLists() {
             </div>
           )}
           {groups.length > 0 && (
-            <label className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1">
               <span className="text-xs uppercase tracking-wide text-content-muted">
                 Group
               </span>
-              <select
-                value={current.group_id ?? ""}
-                onChange={(e) =>
-                  void setListGroup(
-                    current.id,
-                    e.target.value === "" ? null : Number(e.target.value),
-                  )
+              <SelectField
+                label="Group"
+                value={current.group_id === null ? "" : String(current.group_id)}
+                options={[
+                  { value: "", label: "No group" },
+                  ...groups.map((g) => ({ value: String(g.id), label: g.name })),
+                ]}
+                onChange={(v) =>
+                  void setListGroup(current.id, v === "" ? null : Number(v))
                 }
-                className={`${FIELD} bg-surface`}
-              >
-                <option value="">No group</option>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                className="bg-surface"
+              />
+            </div>
           )}
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm">Favourite</span>
+            <span className={TEXT}>Favorite</span>
             <Toggle
               checked={current.favorite}
               onChange={() => void toggleListFavorite(current.id)}
-              label="Favourite"
+              label="Favorite"
             />
           </div>
           <button
@@ -845,9 +781,9 @@ export default function MobileLists() {
       )}
 
       {sections.length === 0 ? (
-        <p className="min-h-0 flex-1 px-4 py-8 text-center text-sm text-content-muted">
+        <Empty as="p" className="min-h-0 flex-1">
           {hidingAll ? "Everything is checked." : "This list is empty."}
-        </p>
+        </Empty>
       ) : (
         <Sections
           sections={sections}

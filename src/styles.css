@@ -99,14 +99,21 @@
 @utility input {
   @apply rounded-md border border-line bg-surface-alt px-3 py-1.5 text-sm text-content outline-hidden focus:border-accent;
 }
+/* disabled: faded and without the hover, as the phone's BUTTON_PRIMARY and
+   the plugins' .btn:disabled - a refused button must not read as one to press */
 @utility btn-primary {
-  @apply rounded-md bg-accent-fill px-4 py-1.5 text-sm font-medium text-white hover:opacity-90;
+  @apply rounded-md bg-accent-fill px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50 disabled:hover:opacity-50;
 }
 @utility btn-ghost {
-  @apply rounded-md border border-line px-3 py-1.5 text-sm hover:border-accent hover:text-accent;
+  @apply rounded-md border border-line px-3 py-1.5 text-sm hover:border-accent hover:text-accent disabled:opacity-50 disabled:hover:border-line disabled:hover:text-current;
+}
+/* a dialog's way out (Cancel, Keep the file): a plain outline that does not
+   light up in the accent like btn-ghost, so it never reads as the action */
+@utility btn-secondary {
+  @apply rounded-md border border-line px-3 py-1.5 text-sm hover:border-content-muted disabled:opacity-50 disabled:hover:border-line;
 }
 @utility btn-danger {
-  @apply rounded-md border border-danger/50 px-3 py-1.5 text-sm text-danger hover:bg-danger/10;
+  @apply rounded-md border border-danger/50 px-3 py-1.5 text-sm text-danger hover:bg-danger/10 disabled:opacity-50 disabled:hover:bg-transparent;
 }
 
 /* "Sign in with Google" (components/GoogleSignInButton.tsx) in Google's

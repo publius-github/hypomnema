@@ -70,10 +70,15 @@
       ? h("button", { type: "button", class: "hk-row", onclick: onClick }, rowText(label, hint), h("span", { class: "hk-value", text: value }))
       : h("div", { class: "hk-row" }, rowText(label, hint), h("span", { class: "hk-value hk-value-static", text: value }));
 
-  /** = SwitchRow (SwitchKnob): the whole row is the switch. */
-  const switchRow = ({ label, hint, checked, onChange }) =>
-    h("button", { type: "button", role: "switch", "aria-checked": String(!!checked), "aria-label": label, class: "hk-row", onclick: () => onChange(!checked) },
+  /** = SwitchRow (SwitchKnob): the whole row is the switch. It turns on the tap itself, as
+   *  segmented does, so a page that does not rebuild the row still shows the new state and
+   *  the next tap sends the opposite value, not the same one again. */
+  function switchRow({ label, hint, checked, onChange }) {
+    let on = !!checked;
+    const row = h("button", { type: "button", role: "switch", "aria-checked": String(on), "aria-label": label, class: "hk-row", onclick: () => { on = !on; row.setAttribute("aria-checked", String(on)); onChange(on); } },
       rowText(label, hint), h("span", { class: "hk-switch", "aria-hidden": "true" }));
+    return row;
+  }
 
   /** = ActionRow: a row that opens a screen or does something, rather than holding a value. */
   const actionRow = ({ label, hint, onClick, danger, disabled, trailing = "›" }) =>
@@ -120,6 +125,21 @@
         h("div", { role: "radiogroup", "aria-label": label }, options.map((o) =>
           optionRow({ label: o.label, hint: o.hint, selected: o.value === value, onClick: () => { close(); if (o.value !== value) onChange(o.value); } })))),
     });
+  }
+
+  /** = SelectField: a choice inside a form, a 34px field showing the current one that opens
+   *  the choices' sheet (never a native dropdown). [{ value, label, hint? }]; with `value`
+   *  null it shows `placeholder`. Returns the field; `onChange(value)`. */
+  function selectField({ label, value, options, onChange, placeholder, disabled }) {
+    const current = options.find((o) => o.value === value);
+    return h("button", {
+      type: "button", class: "hk-input hk-select", "aria-label": label, "aria-haspopup": "dialog", disabled: !!disabled,
+      onclick: () => sheet({ title: label }, (close) =>
+        h("div", { role: "radiogroup", "aria-label": label }, options.map((o) =>
+          optionRow({ label: o.label, hint: o.hint, selected: o.value === value, onClick: () => { close(); if (o.value !== value) onChange(o.value); } })))),
+    },
+      h("span", { class: "hk-select-text" + (current ? "" : " hk-select-empty"), text: current ? current.label : placeholder || "" }),
+      h("span", { class: "hk-trailing", "aria-hidden": "true", text: "▾" }));
   }
 
   /** The field and Set button at the foot of a sheet, for a value typed in. */
@@ -192,16 +212,17 @@
    *  app's kit, which has no such setting yet. `parse(text)` returns the value or undefined. */
   const inputRow = ({ label, hint, value, display, type = "text", parse = (t) => t, onChange }) =>
     valueRow({
-      label, hint, value: display === undefined ? String(value) : display,
-      onClick: () => sheet({ title: label }, (close) => inputForm({ label, initial: String(value), type, parse, onSet: (v) => { close(); if (v !== value) onChange(v); } })),
+      label, hint, value: display === undefined ? (value === null || value === undefined ? "Not set" : String(value)) : display,
+      // an unset value opens on an empty field, not on the word "null"
+      onClick: () => sheet({ title: label }, (close) => inputForm({ label, initial: value === null || value === undefined ? "" : String(value), type, parse, onSet: (v) => { close(); if (v !== value) onChange(v); } })),
     });
 
-  /** A form's main action under its rows (Save), at the start of the line; = the phone's
-   *  Save buttons (MobileUpcoming, MobileLock). */
   /** = the phone's plain bordered button, alone on its line (MobileReminders' Add). */
   const secondary = ({ label, icon, onClick }) =>
     h("div", { class: "hk-actions" }, h("button", { type: "button", class: "hk-secondary", onclick: onClick }, icon || null, label));
 
+  /** A form's main action under its rows (Save), at the start of the line; = the phone's
+   *  Save buttons (MobileUpcoming, MobileLock). */
   const primary = ({ label, onClick, disabled }) =>
     h("div", { class: "hk-actions" }, h("button", { type: "button", class: "hk-primary", disabled: !!disabled, text: label, onclick: onClick }));
 
@@ -245,7 +266,7 @@
         right || null));
   }
 
-  /** = the phone's full-screen editor (MobileTaskEditor): a bar with ‹ Back and a muted
+  /** = the phone's full-screen editor (MobileTaskEditor): a bar with Back and a muted
    *  label at its right over a body that scrolls; back and the phone's back press close it.
    *  `build(close)` gives the body; returns { close, paint } (paint rebuilds the body).
    *  `leave(proceed)`, when given, is asked before Back closes it: it returns false to stay
@@ -274,7 +295,8 @@
     const body = h("div", { class: "hk-screen-body" });
     const box = h("div", { class: "hk-screen", role: "dialog", "aria-modal": "true", "aria-label": label || "Back" },
       h("header", { class: "hk-bar hk-screen-bar" },
-        h("button", { type: "button", class: "hk-back", text: "‹ Back", onclick: () => { drop(); drop = () => {}; tryClose(); } }),
+        // = controls.tsx BackButton: the drawn chevron and the word, 44px tall
+        h("button", { type: "button", class: "hk-back", "aria-label": "Back", onclick: () => { drop(); drop = () => {}; tryClose(); } }, CHEVRON(true), h("span", { text: "Back" })),
         label ? h("span", { class: "hk-screen-label", text: label }) : null),
       body);
     const paint = () => body.replaceChildren(...[build(close)].flat().filter(Boolean));
@@ -332,16 +354,17 @@
   /** = controls.tsx FIELD on bg-surface-alt (the task editor's fields): 34px, 15px type. */
   const input = (props) => h("input", { class: "hk-input", ...props });
 
-  /** = the Lists/Checklists switch (MobileLists): equal buttons, the chosen one bg-accent/15
-   *  text-accent. [{ value, label }]; `onChange(value)`. */
+  /** = controls.tsx CHOICE in a form (SegmentedSwitch on the phone, the Lists index's
+   *  List/Group): equal buttons, the chosen one bg-accent/15 text-accent, aria-pressed as
+   *  the app's and .seg. [{ value, label }]; `onChange(value)`. */
   function segmented({ label, options, value, onChange }) {
-    const box = h("div", { class: "hk-segmented", role: "radiogroup", "aria-label": label });
+    const box = h("div", { class: "hk-segmented", role: "group", "aria-label": label });
     const paint = (current) => box.replaceChildren(...options.map((o) =>
-      h("button", { type: "button", role: "radio", "aria-checked": String(o.value === current), text: o.label,
+      h("button", { type: "button", "aria-pressed": String(o.value === current), text: o.label,
         onclick: () => { if (o.value !== current) { paint(o.value); onChange(o.value); } } })));
     paint(value);
     return box;
   }
 
-  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, numberRow, inputRow, askNumber, inputForm, primary, secondary, dayHeader, screen, addBar, addRow, field, textarea, block, dayLabel, labeled, input, segmented };
+  window.hyKit = { h, section, listRow, valueRow, switchRow, actionRow, sheet, optionRow, choiceRow, selectField, numberRow, inputRow, askNumber, inputForm, primary, secondary, dayHeader, screen, addBar, addRow, field, textarea, block, dayLabel, labeled, input, segmented };
 })();

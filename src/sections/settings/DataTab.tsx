@@ -46,7 +46,7 @@ function BackupList({
                 {formatSize(entry.size)}
               </span>
               <button
-                className="btn-ghost shrink-0 px-2 py-0.5 text-xs disabled:opacity-50"
+                className="btn-ghost shrink-0 px-2 py-0.5 text-xs"
                 disabled={disabled}
                 onClick={() => onRestore(entry)}
               >
@@ -277,6 +277,7 @@ export default function DataTab() {
           <NumberInput
             value={config.backup_keep}
             min={0}
+            max={365}
             onCommit={(n) => void updateConfig({ backup_keep: n })}
           />
         </Field>
@@ -311,6 +312,7 @@ export default function DataTab() {
           <NumberInput
             value={config.retention_days}
             min={0}
+            max={36500}
             onCommit={(n) => void updateConfig({ retention_days: n })}
           />
         </Field>

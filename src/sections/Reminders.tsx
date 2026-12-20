@@ -6,7 +6,8 @@ import { ConfirmModal } from "../components/dialogs";
 import { DeleteRowButton, EditFormButtons, MoveButtons } from "../components/rowForms";
 import type { DayReminder, RemindersOverview, ScheduleBlock } from "../types";
 import { pressable } from "../lib/a11y";
-import FocusRotation, { WEEKS_IN_MONTH, phraseLead } from "../components/FocusRotation";
+import FocusRotation, { WEEKS_IN_MONTH, phraseLead, spanText } from "../components/FocusRotation";
+import type { PhraseSpan } from "../bindings/PhraseSpan";
 import { ScheduleBuilder, type BuilderState } from "../components/ScheduleBuilder";
 import { NEW_REMINDER, reminderOf, reminderState, reminderWhen } from "../lib/reminderSchedule";
 
@@ -18,6 +19,7 @@ const EMPTY: RemindersOverview = {
   every: null,
   from: null,
   phrases: [],
+  phrase_spans: [],
   reminders: [],
   blocks: [],
   today: "",
@@ -129,6 +131,8 @@ export default function Reminders() {
 
       {tab === "focus" && (
         <FocusTab
+          spans={data.phrase_spans}
+          today={data.today}
           phrases={data.phrases}
           rotation={data.rotation}
           every={data.every}
@@ -256,6 +260,8 @@ function RowListEditor<T>({
 }
 
 function FocusTab({
+  spans,
+  today,
   phrases,
   rotation,
   every,
@@ -263,6 +269,8 @@ function FocusTab({
   current,
   onWrite,
 }: {
+  spans: (PhraseSpan | null)[];
+  today: string;
   phrases: string[];
   rotation: string;
   every: string | null;
@@ -278,9 +286,8 @@ function FocusTab({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <p className="text-xs text-content-muted">
-        The week's phrase, picked by the rotation below: in list order from
-        a start day, each lasting the weeks or months set there, or one for
-        each week of the month.
+        The week's phrase, picked by the rotation below. Each phrase shows
+        the days it holds the focus, now or next.
       </p>
       <FocusRotation
         rotation={rotation}
@@ -325,10 +332,14 @@ function FocusTab({
         text={(text) => text}
         trail={(text, i) => (
           <>
-            {text === current && (
+            {spans[i]?.start && spans[i]!.start <= today && text === current ? (
               <span className="shrink-0 rounded-sm bg-accent/15 px-1.5 py-0.5 text-[0.6875rem] text-accent">
-                this week
+                now · {spanText(spans[i], today)}
               </span>
+            ) : (
+              spanText(spans[i], today) && (
+                <span className="shrink-0 text-xs text-content-muted">{spanText(spans[i], today)}</span>
+              )
             )}
             <MoveButtons
               index={i}

@@ -9,10 +9,81 @@ import { useState, type ReactNode } from "react";
 export const BAR = "h-14 shrink-0 border-b border-line";
 
 /**
+ * The arrow of a way back or forward (the day header's ‹ ›, BackButton),
+ * drawn rather than a glyph: a glyph's size is the system font's to
+ * decide and came out tiny; strokes in currentColor take the button's
+ * tint. Mirror: plugins/_sdk/kit.js CHEVRON.
+ */
+export function Chevron({ back }: { back?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={24}
+      height={24}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d={back ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
+    </svg>
+  );
+}
+
+/** The ✕ that closes a sheet or an overlay, drawn as Chevron is. */
+export function CloseIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={22}
+      height={22}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      aria-hidden
+    >
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
+/**
+ * The way back at the left of a screen's BAR: the chevron and where it
+ * leads ("Back", "More", the list's group), 44px tall like the bar's
+ * other icons, muted. The system back gesture does the same
+ * (useBackStep). Mirror: plugins/_sdk/kit.js screen (.hk-back).
+ */
+export function BackButton({
+  label = "Back",
+  onClick,
+}: {
+  label?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      // "Back to Lists": the bare name would read as the tab of that name
+      aria-label={label === "Back" ? "Back" : `Back to ${label}`}
+      className="flex h-11 min-w-0 max-w-[45%] shrink-0 items-center pr-2 text-content-muted"
+    >
+      <Chevron back />
+      <span className="truncate">{label}</span>
+    </button>
+  );
+}
+
+/**
  * The phone's one control size: every button and one-line field in a
  * screen's content stands 34px (Notes' + Note: a 20px line, 6px over and
- * under, a 1px border), so no screen has a bigger or a smaller one. Rows
- * stay 44px - the whole row is the target - and so do the bar's icons.
+ * under, a 1px border), so no screen has a bigger or a smaller one. A
+ * list's rows stay 44px (ROW) - the whole row is the target - and so do
+ * the bar's icons; a settings row (settings/rows.tsx) stands at least
+ * 48px, the Android settings height.
  * plugins/_sdk/base.css mirrors these (.hk-add-*, .hk-set, .hk-primary,
  * .hk-secondary, .touch-controls).
  */
@@ -101,11 +172,18 @@ export function SwitchKnob({ checked }: { checked: boolean }) {
  * period switch (PeriodBar) and the plugin kit (.hk-segmented, and .seg on
  * the phone) all wear it.
  */
-// no padding of its own: py-2 in a screen's bar (TabSwitch, as Lists), py-1.5 in
-// the content, where every control is 34px (PeriodBar)
+// no padding of its own: py-2 in a screen's bar (TabSwitch, as Lists), CHOICE_BUTTON
+// in the content
 export const CHOICE = "rounded-lg text-sm font-medium";
 export const choiceTone = (selected: boolean) =>
   selected ? "bg-accent/15 text-accent" : "text-content-muted";
+/**
+ * A choice in a screen's content (PeriodBar, the Lists index's List/Group,
+ * the task editor's Status, the folder picker's shortcuts), at the one 34px
+ * of every content control; with aria-pressed on the chosen one. Mirror:
+ * plugins/_sdk/base.css .hk-segmented and, on the phone, .seg.
+ */
+export const CHOICE_BUTTON = `min-h-[2.125rem] px-3 py-1.5 leading-5 ${CHOICE}`;
 
 /**
  * The tabs at the top of a screen that has a few views (Lists/Checklists,
@@ -140,12 +218,56 @@ export function TabSwitch<T extends string>({
   );
 }
 
-/** A list's empty line, centered and muted. */
-export function Empty({ children }: { children: ReactNode }) {
+/**
+ * A strip across a screen under its bar: something went wrong (`danger`:
+ * an error, a file that would not load) or wants a look (`warn`: a
+ * folder that is not there, a permission missing). The tone at 10%
+ * behind text in the tone, the body type's small size, and at its right
+ * an optional action at the one 34px (BUTTON, or BUTTON_PRIMARY when it
+ * is the way out).
+ */
+export function Banner({
+  tone,
+  children,
+  action,
+}: {
+  tone: "danger" | "warn";
+  children: ReactNode;
+  action?: ReactNode;
+}) {
   return (
-    <li className="px-4 py-8 text-center text-sm text-content-muted">
+    <div
+      className={`flex shrink-0 items-center gap-3 border-b px-4 py-2 text-sm ${
+        tone === "danger"
+          ? "border-danger/40 bg-danger/10 text-danger"
+          : "border-warn/40 bg-warn/10 text-warn"
+      }`}
+    >
+      <div className="min-w-0 flex-1 wrap-break-word">{children}</div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  );
+}
+
+/**
+ * What a list or a screen says when it has nothing (and while it loads):
+ * centered, muted, the same size and room on every screen. An `li` in a
+ * list, `as="p"` anywhere else; `className` adds layout (flex-1 to hold
+ * the add row at the bottom, a button under the words).
+ */
+export function Empty({
+  children,
+  as: Tag = "li",
+  className = "",
+}: {
+  children: ReactNode;
+  as?: "li" | "p";
+  className?: string;
+}) {
+  return (
+    <Tag className={`px-4 py-8 text-center text-sm text-content-muted ${className}`}>
       {children}
-    </li>
+    </Tag>
   );
 }
 

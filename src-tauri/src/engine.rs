@@ -213,6 +213,22 @@ fn repair_orphaned_period(conn: &Connection, task: &GeneratedTask) -> Result<boo
     Ok(true)
 }
 
+/// A root config file that is missing or holds only comments and
+/// whitespace: what a truncate-then-write save or a sync client shows
+/// for a moment. Generation may read it as empty; a reconcile must not,
+/// or it would delete every instance the file still means to keep. An
+/// unreadable file is not transient: load_yaml reports it.
+fn root_is_transient(dir: &Path, file: &str) -> bool {
+    let path = dir.join(file);
+    match std::fs::read_to_string(&path) {
+        Ok(raw) => raw.lines().all(|line| {
+            let trimmed = line.trim();
+            trimmed.is_empty() || trimmed.starts_with('#')
+        }),
+        Err(_) => !path.exists(),
+    }
+}
+
 /// Loads recurring.yml plus the subfolder packs that merge into it.
 /// Editors often save truncate-then-write, and sync clients can make
 /// the file vanish for a moment; reconciling against a momentarily
@@ -226,19 +242,7 @@ fn load_recurring_sources(
     dir: &Path,
     errors: &mut Vec<ConfigError>,
 ) -> (bool, Option<Vec<(String, RecurringFile)>>) {
-    let path = dir.join("recurring.yml");
-    let mut root_transient = false;
-    match std::fs::read_to_string(&path) {
-        Ok(raw) => {
-            root_transient = raw.lines().all(|line| {
-                let trimmed = line.trim();
-                trimmed.is_empty() || trimmed.starts_with('#')
-            });
-        }
-        Err(_) if !path.exists() => root_transient = true,
-        // exists but unreadable: fall through, load_yaml reports it
-        Err(_) => {}
-    }
+    let root_transient = root_is_transient(dir, "recurring.yml");
     let root = if root_transient {
         RecurringFile::default()
     } else {
@@ -635,6 +639,53 @@ fn label_series(conn: &Connection, sources: &[(String, RecurringFile)]) -> Resul
     Ok(())
 }
 
+/// Removes the open instances of scheduled events and birthdays that no
+/// longer stand in their files: an entry deleted, or renamed or moved to
+/// another date (its key is its title and date), used to leave its old
+/// task on the day for good. What was acted on (done, dropped, waiting)
+/// stays as history. The ledger rows of the removed instances go with
+/// them, so the same entry added back is generated again. Called only
+/// after a clean load: a broken or momentarily empty file says nothing
+/// about which entries were removed.
+fn reconcile_dated(
+    conn: &Connection,
+    origin: &str,
+    active: &std::collections::HashSet<String>,
+    outcome: &mut EngineOutcome,
+) -> Result<()> {
+    let existing: Vec<String> = {
+        let mut stmt = conn.prepare(
+            "SELECT DISTINCT rule_key FROM tasks
+             WHERE origin = ?1 AND rule_key IS NOT NULL AND archived_at IS NULL
+               AND status NOT IN ('done', 'dropped', 'waiting')",
+        )?;
+        let keys = stmt.query_map([origin], |row| row.get(0))?;
+        keys.collect::<std::result::Result<_, _>>()?
+    };
+    const DOOMED: &str = "origin = ?1 AND rule_key = ?2 AND archived_at IS NULL
+                          AND status NOT IN ('done', 'dropped', 'waiting')";
+    for key in existing.iter().filter(|key| !active.contains(*key)) {
+        conn.execute(
+            &format!(
+                "DELETE FROM rule_runs WHERE rule_key = ?2
+                 AND period_key IN (SELECT period_key FROM tasks WHERE {DOOMED})"
+            ),
+            (origin, key),
+        )?;
+        // subtasks hung on a doomed instance go first, or they would
+        // linger as orphan rows
+        conn.execute(
+            &format!(
+                "DELETE FROM tasks WHERE parent_task_id IN (SELECT id FROM tasks WHERE {DOOMED})"
+            ),
+            (origin, key),
+        )?;
+        outcome.removed +=
+            conn.execute(&format!("DELETE FROM tasks WHERE {DOOMED}"), (origin, key))?;
+    }
+    Ok(())
+}
+
 fn run_scheduled(
     conn: &Connection,
     dir: &Path,
@@ -642,6 +693,8 @@ fn run_scheduled(
     now: DateTime<Local>,
     outcome: &mut EngineOutcome,
 ) -> Result<()> {
+    let errors_before = outcome.errors.len();
+    let root_transient = root_is_transient(dir, "scheduled.yml");
     let Some(root) = load_yaml::<ScheduledFile>(dir, "scheduled.yml", &mut outcome.errors) else {
         return Ok(());
     };
@@ -728,7 +781,14 @@ fn run_scheduled(
             )?;
         }
     }
-    Ok(())
+    if root_transient || outcome.errors.len() > errors_before {
+        return Ok(());
+    }
+    let active = sources
+        .iter()
+        .flat_map(|(_, file)| file.events.iter().map(scheduled_rule_key))
+        .collect();
+    reconcile_dated(conn, "scheduled", &active, outcome)
 }
 
 fn run_birthdays(
@@ -739,6 +799,8 @@ fn run_birthdays(
     now: DateTime<Local>,
     outcome: &mut EngineOutcome,
 ) -> Result<()> {
+    let errors_before = outcome.errors.len();
+    let root_transient = root_is_transient(dir, "birthdays.yml");
     let Some(root) = load_yaml::<BirthdaysFile>(dir, "birthdays.yml", &mut outcome.errors) else {
         return Ok(());
     };
@@ -795,7 +857,7 @@ fn run_birthdays(
             }
             let title = crate::config_files::birthday_title(&entry.name, entry.year, year);
             let generated = GeneratedTask {
-                rule_key: fnv1a64(&format!("birthday|{}|{}", entry.name, entry.date)),
+                rule_key: birthday_rule_key(entry),
                 period_key: year.to_string(),
                 title,
                 list_name: Some("Birthdays".into()),
@@ -821,7 +883,18 @@ fn run_birthdays(
             }
         }
     }
-    Ok(())
+    if root_transient || outcome.errors.len() > errors_before {
+        return Ok(());
+    }
+    let active = sources
+        .iter()
+        .flat_map(|(_, file)| file.birthdays.iter().map(birthday_rule_key))
+        .collect();
+    reconcile_dated(conn, "birthday", &active, outcome)
+}
+
+fn birthday_rule_key(entry: &crate::config_files::BirthdayEntry) -> String {
+    fnv1a64(&format!("birthday|{}|{}", entry.name, entry.date))
 }
 
 /// Safety nets against duplicate generated instances: (a) the same

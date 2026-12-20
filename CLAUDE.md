@@ -21,11 +21,11 @@ already there.
    - **Desktop:** `src/components/` (forms in `form.tsx`, dialogs in `dialogs.tsx`, date fields
      in `dateFields.tsx`, row edit buttons in `rowForms.tsx`, settings groups in
      `SettingsGroup.tsx`, `TabBar.tsx`, the Tracker's period switch in `PeriodBar.tsx`, `ScheduleBuilder.tsx`, icons in `icons.tsx`) and the
-     shared utilities in `src/styles.css` (`input`, `btn-primary`, `btn-ghost`, `btn-danger`).
+     shared utilities in `src/styles.css` (`input`, `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-danger`).
    - **Phone:** `src/mobile/controls.tsx` (`BAR`, `ROW`, `TEXT`, `BUTTON`, `BUTTON_PRIMARY`,
-     `BUTTON_DANGER`, `FIELD`, `ADD_FIELD`, `ADD_BUTTON`,
+     `BUTTON_DANGER`, `FIELD`, `ADD_FIELD`, `ADD_BUTTON`, `CHOICE_BUTTON` (one choice of a few, in the content),
      `Toggle`), `src/mobile/settings/rows.tsx` (`Section`, `ValueRow`, `SwitchRow`,
-     `NumberRow`, `ChoiceRow`, `ActionRow`, `Sheet`), `src/mobile/DayHeader.tsx` (the day
+     `NumberRow`, `ChoiceRow`, `ActionRow`, `Sheet`, `SelectField` for a choice inside a form), `src/mobile/DayHeader.tsx` (the day
      navigator), the Lists/Checklists tab switch in `src/mobile/MobileLists.tsx`.
    - **Plugins:** `plugins/_sdk/base.css` and the SDK modules (`chart.js`, `metric-card.js`,
      `icons.js`); on the phone (`html[data-compact]`) `kit.js` (`hyKit`), the mirror of the
@@ -50,8 +50,9 @@ the other way round.
 
 - **Phone:** one control size: every button and one-line field in a screen's content is 34px
   (`BUTTON`, `BUTTON_PRIMARY`, `BUTTON_DANGER`, `FIELD`; in plugins the kit's buttons and, on
-  the phone, `.btn` / `.input`), never a bigger or smaller one; rows and the bar's icons stay
-  44px; one spacing: blocks stand 8px from the screen's edges and from each other (the Day's
+  the phone, `.btn` / `.input`), never a bigger or smaller one; a list's rows (`ROW`) and the
+  bar's icons stay 44px, a settings row (`rows.tsx`, `.hk-row`) at least 48px, the Android
+  settings height; one spacing: blocks stand 8px from the screen's edges and from each other (the Day's
   cards: `p-2`, `mb-2`), a card's content 12px inside it (`p-3`; in plugins `.page`, `.stack`
   and `.card` do this on the phone); the body type is `TEXT` (15px); a whole row is the
   touch target; a value or a choice is picked in a `Sheet` from the bottom, not edited inline

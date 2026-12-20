@@ -295,7 +295,7 @@ describe("MobileApp smoke", () => {
 
     // a tap on the card opens the list screen
     fireEvent.click(screen.getByText("errand 0"));
-    expect(await screen.findByText("‹ Lists")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Back to Lists" })).toBeTruthy();
   });
 
   it("jumps to a list by name from the Go to sheet", async () => {
@@ -335,7 +335,7 @@ describe("MobileApp smoke", () => {
     });
     // the sheet lies over the index, so its entry is the first match
     fireEvent.click((await screen.findAllByText(list.name))[0]);
-    expect(await screen.findByText("‹ Lists")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Back to Lists" })).toBeTruthy();
   });
 
   it("reaches Upcoming through the More tab and adds a birthday", async () => {

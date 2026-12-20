@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ChoiceRow, NumberRow, SwitchRow } from "./rows";
+import { ChoiceRow, NumberRow, SelectField, SwitchRow } from "./rows";
 
 describe("settings rows", () => {
   it("a switch row toggles from anywhere on the row", () => {
@@ -29,6 +29,27 @@ describe("settings rows", () => {
     fireEvent.click(screen.getByText("In place"));
     fireEvent.click(screen.getByRole("radio", { name: "Own sections" }));
     expect(onChange).toHaveBeenCalledWith("separate");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a select field shows its placeholder and picks in a sheet", () => {
+    const onChange = vi.fn();
+    render(
+      <SelectField
+        label="Move a list"
+        value={null}
+        placeholder="Move an existing list inвЂ¦"
+        options={[
+          { value: "1", label: "Home" },
+          { value: "2", label: "Work", hint: "In another group" },
+        ]}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Move a list" }));
+    expect(screen.getByRole("dialog", { name: "Move a list" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /Work/ }));
+    expect(onChange).toHaveBeenCalledWith("2");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

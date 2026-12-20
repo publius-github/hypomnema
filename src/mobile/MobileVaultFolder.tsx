@@ -3,7 +3,7 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { PromptModal } from "../components/dialogs";
 import type { DirListing } from "../types";
-import { BUTTON_PRIMARY, ROW } from "./controls";
+import { Banner, BAR, BUTTON_PRIMARY, CHOICE_BUTTON, choiceTone, Empty, ROW } from "./controls";
 
 /**
  * The folder chooser, as a screen of its own.
@@ -94,52 +94,53 @@ export default function MobileVaultFolder({
 
   return (
     <div className="safe-area fixed inset-0 z-30 flex flex-col bg-surface">
-      <header className="shrink-0 border-b border-line px-2 py-3">
-        <div className="flex items-center gap-2">
-          <button onClick={onCancel} className="px-2 py-1 text-content-muted">
-            Cancel
-          </button>
-          <span className="min-w-0 flex-1 truncate text-center font-semibold">
-            Choose a folder
-          </span>
-          <button
-            onClick={() => setNaming(true)}
-            disabled={!listing}
-            className="px-2 py-1 text-accent disabled:opacity-50"
-          >
-            New
-          </button>
-          {naming && (
-            <PromptModal
-              title="New folder name"
-              submitLabel="Create"
-              onSubmit={makeFolder}
-              onCancel={() => setNaming(false)}
-            />
-          )}
-        </div>
-        <p className="mt-1 break-all px-2 font-mono text-xs text-content-muted">
-          {listing?.path ?? "…"}
-        </p>
+      <header className={`flex items-center gap-2 px-2 ${BAR}`}>
+        <button onClick={onCancel} className="h-11 shrink-0 px-2 text-content-muted">
+          Cancel
+        </button>
+        <span className="min-w-0 flex-1 truncate text-center font-semibold">
+          Choose a folder
+        </span>
+        <button
+          onClick={() => setNaming(true)}
+          disabled={!listing}
+          className="px-2 py-1 text-accent disabled:opacity-50"
+        >
+          New
+        </button>
+        {naming && (
+          <PromptModal
+            title="New folder name"
+            submitLabel="Create"
+            onSubmit={makeFolder}
+            onCancel={() => setNaming(false)}
+          />
+        )}
       </header>
+      {/* the path under the bar, not in it: the bar keeps its one height */}
+      <p className="shrink-0 break-all border-b border-line px-4 py-2 font-mono text-xs text-content-muted">
+        {listing?.path ?? "…"}
+      </p>
 
       {access === false && (
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-warn/40 bg-warn/10 px-4 py-3">
-          <span className="min-w-0 text-sm">
-            Android has not given this app access to your files, so only its own
-            folders are shown.
-          </span>
-          <button
-            onClick={() =>
-              void invoke("storage_access_request").catch((e) =>
-                setError(errorMessage(e)),
-              )
-            }
-            className={`${BUTTON_PRIMARY} shrink-0`}
-          >
-            Allow
-          </button>
-        </div>
+        <Banner
+          tone="warn"
+          action={
+            <button
+              onClick={() =>
+                void invoke("storage_access_request").catch((e) =>
+                  setError(errorMessage(e)),
+                )
+              }
+              className={BUTTON_PRIMARY}
+            >
+              Allow
+            </button>
+          }
+        >
+          Android has not given this app access to your files, so only its own
+          folders are shown.
+        </Banner>
       )}
 
       {listing && listing.shortcuts.length > 0 && (
@@ -147,12 +148,9 @@ export default function MobileVaultFolder({
           {listing.shortcuts.map((shortcut) => (
             <button
               key={shortcut.path}
+              aria-pressed={shortcut.path === listing.path}
               onClick={() => go(shortcut.path)}
-              className={`shrink-0 rounded-lg border px-3 py-1.5 text-sm ${
-                shortcut.path === listing.path
-                  ? "border-accent text-accent"
-                  : "border-line text-content-muted"
-              }`}
+              className={`shrink-0 ${CHOICE_BUTTON} ${choiceTone(shortcut.path === listing.path)}`}
             >
               {shortcut.label}
             </button>
@@ -180,9 +178,7 @@ export default function MobileVaultFolder({
           </li>
         )}
         {listing?.readable && listing.entries.length === 0 && (
-          <li className="px-4 py-8 text-center text-sm text-content-muted">
-            No folders here.
-          </li>
+          <Empty>No folders here.</Empty>
         )}
         {listing?.entries.map((entry) => (
           <li key={entry.path} className="border-b border-line/60">

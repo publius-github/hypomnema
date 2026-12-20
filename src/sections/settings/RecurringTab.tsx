@@ -54,6 +54,7 @@ export default function RecurringTab() {
           <NumberInput
             value={config.catchup_days}
             min={1}
+            max={365}
             onCommit={(n) => void updateConfig({ catchup_days: n })}
           />
         </Field>
@@ -76,6 +77,7 @@ export default function RecurringTab() {
           <NumberInput
             value={config.calendar_daily_days}
             min={0}
+            max={366}
             onCommit={(n) => void updateConfig({ calendar_daily_days: n })}
           />
         </Field>
@@ -83,6 +85,7 @@ export default function RecurringTab() {
           <NumberInput
             value={config.calendar_weekly_weeks}
             min={0}
+            max={52}
             onCommit={(n) => void updateConfig({ calendar_weekly_weeks: n })}
           />
         </Field>
@@ -90,6 +93,7 @@ export default function RecurringTab() {
           <NumberInput
             value={config.calendar_monthly_months}
             min={0}
+            max={24}
             onCommit={(n) => void updateConfig({ calendar_monthly_months: n })}
           />
         </Field>
@@ -97,6 +101,7 @@ export default function RecurringTab() {
           <NumberInput
             value={config.calendar_yearly_years}
             min={0}
+            max={5}
             onCommit={(n) => void updateConfig({ calendar_yearly_years: n })}
           />
         </Field>
@@ -104,6 +109,7 @@ export default function RecurringTab() {
           <NumberInput
             value={config.calendar_dates_years}
             min={0}
+            max={5}
             onCommit={(n) => void updateConfig({ calendar_dates_years: n })}
           />
         </Field>

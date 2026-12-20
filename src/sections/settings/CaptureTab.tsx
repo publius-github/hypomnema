@@ -62,9 +62,10 @@ export default function CaptureTab() {
           <NumberInput
             value={config.notify_lead_minutes}
             min={0}
+            max={240}
             onCommit={(n) =>
               void updateConfig({
-                notify_lead_minutes: Math.min(240, Math.max(0, n)),
+                notify_lead_minutes: n,
               })
             }
           />

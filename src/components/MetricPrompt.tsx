@@ -81,13 +81,13 @@ function PromptDialog() {
           </label>
         ))}
         <div className="flex flex-wrap justify-end gap-2 pt-1">
-          <button type="button" className="btn-ghost px-3 py-1.5 text-sm" onClick={() => void resolve(null)}>
+          <button type="button" className="btn-ghost" onClick={() => void resolve(null)}>
             Cancel
           </button>
-          <button type="button" className="btn-ghost px-3 py-1.5 text-sm" onClick={() => void resolve({})}>
+          <button type="button" className="btn-ghost" onClick={() => void resolve({})}>
             Done without value
           </button>
-          <button type="submit" className="btn-primary px-3 py-1.5 text-sm" disabled={invalid}>
+          <button type="submit" className="btn-primary px-3" disabled={invalid}>
             Done
           </button>
         </div>

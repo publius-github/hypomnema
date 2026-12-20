@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { addDaysISO } from "../lib/tasks";
-import { BAR } from "./controls";
+import { BAR, Chevron } from "./controls";
 
 export function dayLabel(date: string, today: string): string {
   if (date === today) return "Today";
@@ -22,9 +22,10 @@ function dateLine(date: string): string {
   });
 }
 
-// Drawn rather than glyphs (‹ ⌕ ≡): a glyph's size is the system font's
+// Drawn rather than glyphs (⌕ ≡): a glyph's size is the system font's
 // to decide and came out tiny next to the day's name; strokes in
-// currentColor take the button's tint like the tab bar's icons do.
+// currentColor take the button's tint like the tab bar's icons do. The
+// arrows are controls.tsx Chevron.
 const ICON = {
   viewBox: "0 0 24 24",
   width: 24,
@@ -47,12 +48,6 @@ export const SearchIcon = () => (
 export const MenuIcon = () => (
   <svg {...ICON} width={22} height={22}>
     <path d="M4 6h16M4 12h16M4 18h16" />
-  </svg>
-);
-
-const Chevron = ({ back }: { back?: boolean }) => (
-  <svg {...ICON}>
-    <path d={back ? "m15 18-6-6 6-6" : "m9 18 6-6-6-6"} />
   </svg>
 );
 
@@ -143,6 +138,60 @@ export default function DayHeader({
         )}
         {right}
       </div>
+    </header>
+  );
+}
+
+/**
+ * The header of a screen read a month or a week at a time (Calendar,
+ * Review): DayHeader's ‹ › at its 44px with the period's name between
+ * them, and a muted line under it if any, in the one BAR height - so the
+ * hairline under it sits where the Day's does. Mirror: plugins/_sdk/kit.js
+ * dayHeader draws the day's case.
+ */
+export function PeriodHeader({
+  title,
+  sub,
+  onPrev,
+  onNext,
+  prevLabel,
+  nextLabel,
+  nextDisabled = false,
+}: {
+  title: ReactNode;
+  sub?: ReactNode;
+  onPrev: () => void;
+  onNext: () => void;
+  prevLabel: string;
+  nextLabel: string;
+  /** the latest period reached (Review stops at this week) */
+  nextDisabled?: boolean;
+}) {
+  return (
+    <header className={`flex items-center px-1 ${BAR}`}>
+      <button
+        onClick={onPrev}
+        aria-label={prevLabel}
+        className="flex h-11 w-11 shrink-0 items-center justify-center text-content-muted"
+      >
+        <Chevron back />
+      </button>
+      <div className="min-w-0 flex-1 text-center">
+        <div className="truncate font-semibold leading-tight">{title}</div>
+        {sub && (
+          <div className="truncate text-xs leading-tight text-content-muted">
+            {sub}
+          </div>
+        )}
+      </div>
+      <button
+        onClick={onNext}
+        disabled={nextDisabled}
+        aria-label={nextLabel}
+        className="flex h-11 w-11 shrink-0 items-center justify-center text-content-muted disabled:opacity-25"
+      >
+        <Chevron />
+      </button>
     </header>
   );
 }

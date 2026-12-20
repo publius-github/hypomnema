@@ -150,7 +150,8 @@ export async function answer(
         result = { apiVersion: API_VERSION, locale: navigator.language };
         break;
       default: {
-        const metric = METRICS[m.method];
+        // own keys only: "toString" and the like are not methods
+        const metric = Object.hasOwn(METRICS, m.method) ? METRICS[m.method] : undefined;
         if (!metric) throw new Error(`unknown method ${m.method}`);
         result = await deps.metric(metric[0], metric[1](args));
       }

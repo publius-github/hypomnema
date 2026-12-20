@@ -147,12 +147,16 @@ let flushTimer: ReturnType<typeof setTimeout> | null = null;
  * not divide the day, the last stretch before midnight is shorter.
  */
 export function msToNextMark(now: Date, minutes: number): number {
-  const midnight = new Date(now);
-  midnight.setHours(0, 0, 0, 0);
-  const elapsed = now.getTime() - midnight.getTime();
-  const step = minutes * 60_000;
-  const next = Math.min((Math.floor(elapsed / step) + 1) * step, 86_400_000);
-  return next - elapsed;
+  // counted on the wall clock, not in milliseconds since midnight: on a
+  // day the clocks change that count runs an hour off the clock (and
+  // past 24 hours on the long day, which gave a negative delay)
+  const clock =
+    now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60 + now.getMilliseconds() / 60_000;
+  const mark = Math.min((Math.floor(clock / minutes) + 1) * minutes, 24 * 60);
+  const next = new Date(now);
+  // minutes past 59 roll over into hours, 1440 into the next midnight
+  next.setHours(0, mark, 0, 0);
+  return Math.max(0, next.getTime() - now.getTime());
 }
 
 let refreshSeq = 0;

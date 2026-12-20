@@ -109,7 +109,14 @@ SHOTS_DIR=/some/folder npm run screenshots:phone   # elsewhere, for a look first
 
 They are the phone interface over the e2e fake core with `?demo`, a fuller vault than the tests use (`demoSeed` in `e2e/app/backend.ts`), at the fixed e2e clock, so a rerun redraws the same scenes: a Pixel-sized screen (412x915 at 2.625, 1082x2402 pixels), the dark theme, Roboto (`@fontsource-variable/roboto`, a dev dependency used only here) and Android's status and navigation bars drawn into the safe-area room the demo config leaves. To show a feature, give the demo vault the data that shows it and add a `test` that opens the screen and calls `shoot`; keep each screen full but not crowded (a section running off the foot reads as a day in use). The home-screen widgets live outside the app and stay a capture from a real phone (`android-widgets.jpg`).
 
-**Desktop.** `docs/screenshots/*.png` are captures of the real app on the example vault (the desktop's *Try it with an example*): the window centred on a plain background and cropped to 1330x880, 24px from every edge, the Dashboard also in the light theme (`dashboard-light.png`) for light-theme readers.
+**Desktop.** One command retakes them too (`e2e/tests/screenshots.desktop.spec.ts`, the `screenshots-desktop` Playwright project, never part of `npm run e2e`):
+
+```bash
+npm run screenshots:desktop                      # writes docs/screenshots/*.png
+SHOTS_DIR=/some/folder npm run screenshots:desktop   # elsewhere, for a look first
+```
+
+The desktop interface over the same fake core and `?demo` vault, at the same fixed clock, drawn at the window's inner size (1280x798) and framed as the Windows window - the black title bar with the icon, the name and its three buttons, a 1px edge - centred on a plain grey plate 24px from every edge: 1330x880. The Dashboard is also taken in the light theme (`dashboard-light.png`) for light-theme readers. The demo vault feeds the scenes the README describes (recurring rules of every kind, a note with backlinks); a new desktop scene is a `test` that opens it and calls `shoot`.
 
 ## Version and release
 
@@ -124,6 +131,8 @@ The `VERSION` file at the root is the single source of truth for the version; ne
 ```
 
 A release ships the version already in `VERSION`: bump with `bump.sh`, add its `## <version> - <date>` entry to `CHANGELOG.md`, commit, then run `release.ps1`. It refuses a dirty tree, manifests out of step with `VERSION`, a missing CHANGELOG entry, a branch behind `origin` and an existing tag.
+
+Development builds bump the patch version on nearly every change, so many small entries pile up between two releases. Before tagging, fold every entry since the last release into the release's own entry: a short summary by theme (what is new, what changed, fixes, security), with no list of each build. The release notes and the updater show that one entry; the step-by-step history stays in git.
 
 The `release.yml` workflow, on a `v*` tag, first checks the tag against `VERSION` and takes the CHANGELOG entry as the release notes, then builds the Windows installer with `tauri-action` and the Android APK with `scripts/android/build.sh` (signed with the `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASS` secrets, see [docs/android](android/ARCHITECTURE.md#release)) and attaches both to a draft GitHub Release. CI (`ci.yml`) runs lint/typecheck/test/build for the frontend, fmt/clippy/test for the Rust core on Linux and clippy/test again on Windows (the shipped platform), plus an audit job: `cargo-deny` (advisories and licenses, policy in `src-tauri/deny.toml`), `npm audit` of the runtime dependencies and a `gitleaks` secret scan, on pull requests, pushes to `main` and `development` and once a week; it also fails when the committed TypeScript bindings or `THIRD_PARTY_LICENSES.txt` are stale. `release.yml` runs the same gates on the tagged commit before it builds anything. Third-party actions and the Rust toolchain are pinned to exact commits and versions; Dependabot proposes the updates (to `development`, a week after a version is published).
 

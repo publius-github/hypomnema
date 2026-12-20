@@ -9,7 +9,8 @@ import { settleSave } from "./kb/util";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
 import { lazy, Suspense } from "react";
 import NavArrow from "../components/NavArrow";
-import { DatePick } from "../components/DateJump";
+import { DATE_JUMP_FIELD } from "../components/DateJump";
+import { DatePick } from "../components/dateFields";
 
 // CodeMirror and its language packs are the biggest thing in the bundle
 // and only two sections need them; the chunk loads on first use
@@ -192,8 +193,10 @@ export default function Journal() {
                   onClick={() => void openEntry(addDaysISO(doc.date, 1))}
                 />
                 <DatePick
+                  className={DATE_JUMP_FIELD}
+                  title="Jump to a date"
                   value={doc.date}
-                  onPick={(date) => void openEntry(date)}
+                  onChange={(date) => date && void openEntry(date)}
                 />
                 {doc.date !== today && (
                   <button

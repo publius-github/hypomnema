@@ -2181,3 +2181,78 @@ fn carry_over_keeps_the_merge_stamp_of_the_rows_it_moves() {
         .unwrap();
     assert_ne!(stamp, "2026-12-05T09:48:14.203Z");
 }
+
+fn open_titles(conn: &Connection) -> Vec<String> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT title FROM tasks WHERE status = 'todo' AND archived_at IS NULL ORDER BY title",
+        )
+        .unwrap();
+    stmt.query_map([], |r| r.get(0))
+        .unwrap()
+        .map(|t| t.unwrap())
+        .collect()
+}
+
+#[test]
+fn a_renamed_birthday_leaves_no_stale_instance_behind() {
+    let (conn, dir) = setup("birthday-rename");
+    let cfg = config(7, 7, 0);
+    let now = at("2026-08-28", "12:00:00");
+    fs::write(
+        dir.join("birthdays.yml"),
+        "birthdays:\n  - name: \"Jon\"\n    date: \"08-30\"\n",
+    )
+    .unwrap();
+    run(&conn, &dir, &cfg, now).unwrap();
+    fs::write(
+        dir.join("birthdays.yml"),
+        "birthdays:\n  - name: \"John\"\n    date: \"08-30\"\n",
+    )
+    .unwrap();
+    let outcome = run(&conn, &dir, &cfg, now).unwrap();
+    assert_eq!(outcome.removed, 1);
+    assert_eq!(open_titles(&conn), vec!["Birthday: John".to_string()]);
+}
+
+#[test]
+fn a_removed_event_goes_and_comes_back_when_added_again_but_its_history_stays() {
+    let (conn, dir) = setup("scheduled-remove");
+    let cfg = config(7, 7, 0);
+    let now = at("2026-09-07", "12:00:00");
+    let both = "events:\n  - date: 2026-09-07\n    title: \"done one\"\n  - date: 2026-09-08\n    title: \"dentist\"\n";
+    fs::write(dir.join("scheduled.yml"), both).unwrap();
+    run(&conn, &dir, &cfg, now).unwrap();
+    conn.execute(
+        "UPDATE tasks SET status = 'done' WHERE title = 'done one'",
+        [],
+    )
+    .unwrap();
+
+    // a save caught mid-flight removes nothing
+    fs::write(dir.join("scheduled.yml"), "# saving\n").unwrap();
+    assert_eq!(run(&conn, &dir, &cfg, now).unwrap().removed, 0);
+    // a broken file removes nothing either
+    fs::write(
+        dir.join("scheduled.yml"),
+        "events:\n  - date: nope\n    title: x\n",
+    )
+    .unwrap();
+    assert_eq!(run(&conn, &dir, &cfg, now).unwrap().removed, 0);
+
+    fs::write(dir.join("scheduled.yml"), "events: []\n").unwrap();
+    assert_eq!(run(&conn, &dir, &cfg, now).unwrap().removed, 1);
+    assert!(open_titles(&conn).is_empty());
+    let done: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM tasks WHERE title = 'done one'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(done, 1);
+
+    fs::write(dir.join("scheduled.yml"), both).unwrap();
+    assert_eq!(run(&conn, &dir, &cfg, now).unwrap().generated, 1);
+    assert_eq!(open_titles(&conn), vec!["dentist".to_string()]);
+}
