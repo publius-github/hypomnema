@@ -1,36 +1,10 @@
 import { useAppStore } from "../store";
 import { addDaysISO, daysBetweenISO } from "../lib/tasks";
+import { DatePick } from "./dateFields";
 
-/**
- * The date picker beside the ‹ / › arrows: shows `value` and calls
- * `onPick` with a date picked or typed. One control for every page
- * that steps through days (the day grid, the Journal).
- */
-export function DatePick({
-  value,
-  onPick,
-}: {
-  value: string;
-  onPick: (date: string) => void;
-}) {
-  return (
-    <input
-      type="date"
-      className="input px-1.5 py-0.5 text-xs"
-      title="Jump to a date"
-      aria-label="Jump to a date"
-      min="1970-01-01"
-      max="9999-12-31"
-      value={value}
-      onChange={(e) => {
-        // typing a year fires onChange on every partial value
-        // (0002-, 0020-, 0202-); each one would start a fetch
-        const v = e.target.value;
-        if (v && Number(v.slice(0, 4)) >= 1970) onPick(v);
-      }}
-    />
-  );
-}
+/** The date field beside the ‹ / › arrows of a page that steps through
+ *  days (the day grid, the Journal): the app's one DatePick, small. */
+export const DATE_JUMP_FIELD = "input w-28 px-1.5 py-0.5 text-xs";
 
 /**
  * Date picker in the grid header (Dashboard and Days): picking a date
@@ -44,8 +18,10 @@ export default function DateJump() {
 
   return (
     <DatePick
+      className={DATE_JUMP_FIELD}
+      title="Jump to a date"
       value={addDaysISO(today, gridOffset)}
-      onPick={(date) => setGridOffset(daysBetweenISO(today, date))}
+      onChange={(date) => date && setGridOffset(daysBetweenISO(today, date))}
     />
   );
 }

@@ -6,6 +6,7 @@ const ReactMarkdown = lazy(() => import("react-markdown"));
 import { useAppStore } from "../store";
 import { useTaskTextDraft } from "../hooks/useTaskTextDraft";
 import { GrowingTextarea } from "./form";
+import { DatePick } from "./dateFields";
 import {
   priorityPatch,
   sortSubtasks,
@@ -71,17 +72,12 @@ export default function TaskModal({
     generated || task.description_md.length > 0,
   );
   const [subtaskTitle, setSubtaskTitle] = useState("");
-  // Date/time are drafts, not directly bound to the task: committing
-  // every change reset the store row to null on a half-typed date, and
-  // the re-render wiped the segments mid-typing (the "year eats six
-  // digits then the fields clear" bug). A complete plausible value
-  // commits immediately (so the calendar picker still applies at
-  // once); clearing commits on blur.
-  const [dateDraft, setDateDraft] = useState(task.scheduled_date ?? "");
+  // The time is a draft, not directly bound to the task: committing
+  // every change reset the store row on a half-typed value and the
+  // re-render wiped the segments mid-typing. A complete value commits
+  // at once; clearing commits on blur. The date is the app's DatePick,
+  // which hands over only whole dates.
   const [timeDraft, setTimeDraft] = useState(task.time ?? "");
-  useEffect(() => {
-    setDateDraft(task.scheduled_date ?? "");
-  }, [task.scheduled_date]);
   useEffect(() => {
     setTimeDraft(task.time ?? "");
   }, [task.time]);
@@ -259,32 +255,20 @@ export default function TaskModal({
                 ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1">
+          {/* a div: DatePick is a label of its own */}
+          <div className="flex flex-col gap-1">
             <span className="text-xs text-content-muted">Date</span>
-            <input
+            <DatePick
               className="input"
-              type="date"
-              // the max caps the year segment at 4 digits
-              min="1970-01-01"
-              max="9999-12-31"
-              value={dateDraft}
+              aria-label="Date"
+              placeholder="No date"
+              value={task.scheduled_date ?? ""}
               disabled={generated}
-              onChange={(e) => {
-                const v = e.target.value;
-                setDateDraft(v);
-                // mid-typing the year passes through 0002-.., 0020-..:
-                // only a believable complete date commits on change
-                if (v && Number(v.slice(0, 4)) >= 1970) {
-                  void updateTask(task.id, { scheduled_date: v });
-                }
-              }}
-              onBlur={() => {
-                if (!dateDraft && task.scheduled_date !== null) {
-                  void updateTask(task.id, { scheduled_date: null });
-                }
-              }}
+              onChange={(v) =>
+                void updateTask(task.id, { scheduled_date: v || null })
+              }
             />
-          </label>
+          </div>
           <label className="flex flex-col gap-1">
             <span className="text-xs text-content-muted">Time</span>
             <input

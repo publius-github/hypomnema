@@ -66,16 +66,6 @@ function MaskedDateInput({
   );
 }
 
-/** YYYY-MM-DD */
-export function DateInput(props: {
-  value: string;
-  onChange: (value: string) => void;
-  className?: string;
-  required?: boolean;
-}) {
-  return <MaskedDateInput groups={[4, 2, 2]} placeholder="YYYY-MM-DD" {...props} />;
-}
-
 /** MM-DD */
 export function MonthDayInput(props: {
   value: string;
@@ -104,15 +94,23 @@ export function dayMonth(dateISO: string, year = true): string {
  * system calendar. The native date input lays over it unseen, since its
  * own text follows the system locale (mm/dd/yyyy on an en-US phone).
  * plugins/_sdk/base.css mirrors it (.date-pick, .date-pick-input), as
- * metric-card.js builds its date field.
+ * metric-card.js builds its date field. The one date field of the app,
+ * desktop and phone: the day grid's jump, the Journal, the task dialog,
+ * Upcoming, the schedule builder, a metric's day.
+ *
+ * `onChange` gets a whole date or "" (cleared), never a year still being
+ * typed: a key pressed in the unseen field passes through 0002-, 0020-,
+ * 0202-, each of which would land as a date. Enter or Space opens the
+ * calendar, as a click does.
  */
 export function DatePick({
   value,
   onChange,
   className = "",
-  max,
+  max = "9999-12-31",
   disabled = false,
   placeholder = "Date",
+  title,
   "aria-label": ariaLabel,
 }: {
   value: string;
@@ -121,25 +119,41 @@ export function DatePick({
   max?: string;
   disabled?: boolean;
   placeholder?: string;
+  title?: string;
   "aria-label"?: string;
 }) {
+  const open = (input: HTMLInputElement) => {
+    try {
+      input.showPicker?.();
+    } catch {
+      // an older WebView opens it on the tap itself
+    }
+  };
   return (
-    <label className={`relative flex items-center ${className}`}>
+    <label
+      title={title}
+      className={`relative flex items-center focus-within:border-accent ${className}`}
+    >
       <span className={`truncate ${value ? "" : "text-content-muted"}`}>
         {value ? dayMonth(value) : placeholder}
       </span>
       <input
         type="date"
         value={value}
+        // the bounds cap the year segment at 4 digits
+        min="1970-01-01"
         max={max}
         disabled={disabled}
-        aria-label={ariaLabel}
-        onChange={(e) => onChange(e.target.value)}
-        onClick={(e) => {
-          try {
-            e.currentTarget.showPicker?.();
-          } catch {
-            // an older WebView opens it on the tap itself
+        aria-label={ariaLabel ?? title}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v === "" || Number(v.slice(0, 4)) >= 1970) onChange(v);
+        }}
+        onClick={(e) => open(e.currentTarget)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            open(e.currentTarget);
           }
         }}
         className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-default"

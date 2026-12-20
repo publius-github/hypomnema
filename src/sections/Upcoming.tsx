@@ -3,7 +3,7 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { ConfirmModal } from "../components/dialogs";
 import { DeleteRowButton, EditFormButtons } from "../components/rowForms";
-import { DateInput, MonthDayInput } from "../components/dateFields";
+import { DatePick, MonthDayInput } from "../components/dateFields";
 import Recurring from "./Recurring";
 import type { BirthdayView, ConfigError, UpcomingEvent } from "../types";
 import { pressable } from "../lib/a11y";
@@ -161,9 +161,9 @@ function ScheduledTab({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       <form className="flex gap-2" onSubmit={add}>
-        <DateInput
-          className="w-36"
-          required
+        <DatePick
+          className="input w-36 shrink-0"
+          aria-label="Event date"
           value={date}
           onChange={setDate}
         />
@@ -279,9 +279,9 @@ function EventEditRow({
         onSave({ date, title: title.trim(), time: time || null });
       }}
     >
-      <DateInput
-        className="w-36"
-        required
+      <DatePick
+        className="input w-36 shrink-0"
+        aria-label="Event date"
         value={date}
         onChange={setDate}
       />
