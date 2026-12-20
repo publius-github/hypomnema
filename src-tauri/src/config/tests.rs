@@ -488,7 +488,9 @@ fn a_plugin_has_its_left_bar_entry_only_while_it_is_on() {
 
 #[test]
 fn a_hand_edited_rate_threshold_is_held_to_a_percentage() {
-    let mut config = AppConfig::default();
-    config.habit_rate_threshold = 250;
+    let config = AppConfig {
+        habit_rate_threshold: 250,
+        ..AppConfig::default()
+    };
     assert_eq!(config.sanitized().habit_rate_threshold, 100);
 }
