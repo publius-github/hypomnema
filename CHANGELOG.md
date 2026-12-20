@@ -2,6 +2,20 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.155.9 - 2026-12-20
+
+Dates: one date field across the app. The day grid's jump, the Journal, the task dialog and Upcoming's events now show a date as "20 Dec 2026", as the schedule builder, the metrics and the phone already did; a click, Enter or Space opens the calendar, and a year still being typed can no longer land as a date in year 2.
+
+Dialogs: every dialog on the desktop dims, closes and stacks the same way. Escape closes only the dialog on top, so a task opened from a list, or a confirmation over either, goes alone; a value asked for while you check off a task in its dialog now appears over that dialog, not under it.
+
+Upcoming: deleting, renaming or moving a scheduled event or a birthday now takes its open task off the day as well (what was already done stays), and adding the same one back brings it back.
+
+Phone: every screen has the same Back button, at a thumb's size with a drawn arrow; empty lists, error and warning strips and the Go to sheet look alike on every screen.
+
+Settings: numeric settings take the same limits on the desktop, the phone and in app.yml. Checked tasks that move together every N minutes keep to the clock on the day the clocks change.
+
+Plugins: a plugin's fields on the phone look like the app's, its switches show their new state at once, and its buttons gain a quiet Cancel style.
+
 ## 0.155.8 - 2026-12-20
 
 Plugins: on the phone a plugin page that reloads no longer keeps the back button for itself, and a plugin's long text fields read at the app's size. An unset value in a plugin's settings opens on an empty field.
