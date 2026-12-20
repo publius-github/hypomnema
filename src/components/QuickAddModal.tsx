@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { Backdrop } from "./dialogs";
 import { useAppStore } from "../store";
 import { addDaysISO, dayLabel, gridDates } from "../lib/tasks";
-import { useDialogFocus } from "../hooks/useDialogFocus";
 
 /**
  * Global quick-add from the dashboard header: one input plus a
@@ -9,7 +9,6 @@ import { useDialogFocus } from "../hooks/useDialogFocus";
  * the task and keeps the dialog open for the next one; Escape closes.
  */
 export default function QuickAddModal({ onClose }: { onClose: () => void }) {
-  const dialogRef = useDialogFocus();
   const createTask = useAppStore((s) => s.createTask);
   const lists = useAppStore((s) => s.lists);
   const config = useAppStore((s) => s.config);
@@ -20,17 +19,6 @@ export default function QuickAddModal({ onClose }: { onClose: () => void }) {
   // "list:<id>" drops into a list backlog
   const [target, setTarget] = useState(`day:${today}`);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
 
   if (!config) return null;
   const columns = config.dashboard_today_only ? 1 : config.grid_columns;
@@ -61,76 +49,67 @@ export default function QuickAddModal({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div
-      role="presentation"
-      className="fixed inset-0 z-30 flex items-start justify-center bg-black/40 p-6 pt-24"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <Backdrop
+      label="Quick add"
+      onCancel={onClose}
+      className="w-[440px] max-w-full gap-3 p-5"
+      placement="top"
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-label="Quick add"
-        aria-modal="true"
-        className="flex w-[440px] flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-xl"
+      <span className="text-sm font-semibold">Add task</span>
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
       >
-        <span className="text-sm font-semibold">Add task</span>
-        <form
-          className="flex flex-col gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
+        <input
+          ref={inputRef}
+          className="input w-full"
+          placeholder="Task title, or {Category} title"
+          value={title}
+          autoFocus
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <select
+          className="input w-full"
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
         >
-          <input
-            ref={inputRef}
-            className="input w-full"
-            placeholder="Task title, or {Category} title"
-            value={title}
-            autoFocus
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <select
-            className="input w-full"
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-          >
-            <optgroup label="Days">
-              {dates.map((date) => (
-                <option key={date} value={`day:${date}`}>
-                  {dayLabel(date, today)}
+          <optgroup label="Days">
+            {dates.map((date) => (
+              <option key={date} value={`day:${date}`}>
+                {dayLabel(date, today)}
+              </option>
+            ))}
+          </optgroup>
+          {targetLists.length > 0 && (
+            <optgroup label="Lists">
+              {targetLists.map((list) => (
+                <option key={list.id} value={`list:${list.id}`}>
+                  {list.name}
                 </option>
               ))}
             </optgroup>
-            {targetLists.length > 0 && (
-              <optgroup label="Lists">
-                {targetLists.map((list) => (
-                  <option key={list.id} value={`list:${list.id}`}>
-                    {list.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-        </form>
-        <div className="flex items-center justify-between pt-1">
-          <span className="text-xs text-content-muted">
-            Enter adds and keeps the dialog open
-          </span>
-          <div className="flex gap-2">
-            <button
-              className="btn-secondary"
-              onClick={onClose}
-            >
-              Close
-            </button>
-            <button className="btn-primary px-3" onClick={submit}>
-              Add
-            </button>
-          </div>
+          )}
+        </select>
+      </form>
+      <div className="flex items-center justify-between pt-1">
+        <span className="text-xs text-content-muted">
+          Enter adds and keeps the dialog open
+        </span>
+        <div className="flex gap-2">
+          <button
+            className="btn-secondary"
+            onClick={onClose}
+          >
+            Close
+          </button>
+          <button className="btn-primary px-3" onClick={submit}>
+            Add
+          </button>
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }

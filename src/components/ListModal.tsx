@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { Backdrop } from "./dialogs";
 import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "../store";
 import {
@@ -18,7 +19,6 @@ import type { List, Task } from "../types";
 import Icon from "./icons";
 import { StatusIcon, statusBoxClass, statusBoxStyle } from "./StatusMark";
 import { errorMessage } from "../lib/ipc";
-import { useDialogFocus } from "../hooks/useDialogFocus";
 
 /**
  * List dialog: rename, favorite, color (used as the card stripe of the
@@ -36,7 +36,6 @@ export default function ListModal({
   list: List;
   onClose: () => void;
 }) {
-  const dialogRef = useDialogFocus();
   const renameList = useAppStore((s) => s.renameList);
   const updateListMeta = useAppStore((s) => s.updateListMeta);
   const toggleListFavorite = useAppStore((s) => s.toggleListFavorite);
@@ -89,19 +88,6 @@ export default function ListModal({
   });
   const openTask = sorted.find((t) => t.id === openTaskId) ?? null;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      // with the task dialog open on top, Escape belongs to it: let the
-      // event through to its own listener and keep this dialog up
-      if (openTaskId !== null) return;
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose, openTaskId]);
-
   const save = () => {
     if (name.trim() && name.trim() !== list.name) {
       void renameList(list.id, name.trim());
@@ -143,19 +129,11 @@ export default function ListModal({
   };
 
   return (
-    <div
-      role="presentation"
-      className="fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-6"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-label="List"
-        aria-modal="true"
-        className="flex max-h-full w-[560px] flex-col gap-3 overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-xl"
+    <>
+      <Backdrop
+        label="List"
+        onCancel={onClose}
+        className="max-h-full w-[560px] max-w-full gap-3 overflow-y-auto p-5"
       >
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold">List</span>
@@ -294,11 +272,11 @@ export default function ListModal({
             </button>
           </div>
         </div>
-      </div>
+      </Backdrop>
       {openTask && (
         <TaskModal task={openTask} onClose={() => setOpenTaskId(null)} />
       )}
-    </div>
+    </>
   );
 }
 

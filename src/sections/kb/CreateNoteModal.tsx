@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useDialogFocus } from "../../hooks/useDialogFocus";
+import { Backdrop } from "../../components/dialogs";
 
 /**
  * New-note dialog with an explicit extension completion: a name typed
@@ -16,7 +16,6 @@ export default function CreateNoteModal({
   onSubmit: (name: string) => void;
   onCancel: () => void;
 }) {
-  const dialogRef = useDialogFocus();
   const [value, setValue] = useState(initialDir ? `${initialDir}/` : "");
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -35,69 +34,58 @@ export default function CreateNoteModal({
   };
 
   return (
-    <div
-      role="presentation"
-      className="fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-6"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onCancel();
-      }}
+    <Backdrop
+      label="New note"
+      onCancel={onCancel}
+      className="w-[400px] max-w-full gap-3 p-5"
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-label="New note"
-        aria-modal="true"
-        className="flex w-[400px] flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-xl"
+      <span className="text-sm font-semibold">New note</span>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
       >
-        <span className="text-sm font-semibold">New note</span>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
+        <input
+          ref={inputRef}
+          className="input w-full"
+          placeholder="Path, e.g. ideas/note"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Tab" && suggestion) {
+              e.preventDefault();
+              setValue(suggestion);
+            }
           }}
+        />
+      </form>
+      {suggestion ? (
+        <button
+          className="self-start rounded-sm bg-accent/15 px-2 py-0.5 text-xs text-accent hover:bg-accent/25"
+          title="Tab or click to accept"
+          onClick={() => setValue(suggestion)}
         >
-          <input
-            ref={inputRef}
-            className="input w-full"
-            placeholder="Path, e.g. ideas/note"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") onCancel();
-              if (e.key === "Tab" && suggestion) {
-                e.preventDefault();
-                setValue(suggestion);
-              }
-            }}
-          />
-        </form>
-        {suggestion ? (
-          <button
-            className="self-start rounded-sm bg-accent/15 px-2 py-0.5 text-xs text-accent hover:bg-accent/25"
-            title="Tab or click to accept"
-            onClick={() => setValue(suggestion)}
-          >
-            {suggestion}
-          </button>
-        ) : (
-          <span className="text-xs text-content-muted">
-            {hasExtension
-              ? `Creates ${trimmed}`
-              : "Type a name; Tab completes the .md extension"}
-          </span>
-        )}
-        <div className="flex justify-end gap-2 pt-1">
-          <button
-            className="btn-secondary"
-            onClick={onCancel}
-          >
-            Cancel
-          </button>
-          <button className="btn-primary px-3" onClick={submit}>
-            Create
-          </button>
-        </div>
+          {suggestion}
+        </button>
+      ) : (
+        <span className="text-xs text-content-muted">
+          {hasExtension
+            ? `Creates ${trimmed}`
+            : "Type a name; Tab completes the .md extension"}
+        </span>
+      )}
+      <div className="flex justify-end gap-2 pt-1">
+        <button
+          className="btn-secondary"
+          onClick={onCancel}
+        >
+          Cancel
+        </button>
+        <button className="btn-primary px-3" onClick={submit}>
+          Create
+        </button>
       </div>
-    </div>
+    </Backdrop>
   );
 }

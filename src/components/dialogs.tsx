@@ -4,32 +4,64 @@ import { useDialogFocus } from "../hooks/useDialogFocus";
 // In-app replacements for window.confirm/prompt: native dialogs clash
 // with the app styling and window.prompt is unreliable in WebView2.
 
+/** The open dialogs, oldest first: only the top one answers Escape, and
+ *  each stands over the ones under it. */
+const openDialogs: symbol[] = [];
+
+/**
+ * The shell of every desktop dialog: the dimmed backdrop (a mousedown
+ * on it cancels), the panel (rounded-xl border bg-surface shadow-xl),
+ * keyboard focus held inside (useDialogFocus) and Escape. Escape is
+ * heard after the dialog's own fields have had it - a field that uses
+ * it (a subtask edit cancelling) marks it handled and the dialog stays -
+ * and only by the topmost dialog, so a task dialog over a list dialog,
+ * or a confirmation over either, closes alone.
+ */
 export function Backdrop({
   label,
   onCancel,
   children,
+  className = "max-h-full w-[400px] max-w-full gap-3 p-5",
+  placement = "center",
 }: {
   label: string;
   onCancel: () => void;
   children: React.ReactNode;
+  /** the panel's size (width, max-width, max-height), padding, gap and overflow */
+  className?: string;
+  /** "top": under the top edge, where a palette or a quick add sits */
+  placement?: "center" | "top";
 }) {
   const dialogRef = useDialogFocus();
+  // how many dialogs stand under this one, read once as it opens
+  const [depth] = useState(() => openDialogs.length);
+  const cancel = useRef(onCancel);
+  cancel.current = onCancel;
   useEffect(() => {
+    const id = Symbol(label);
+    openDialogs.push(id);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        onCancel();
-      }
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (openDialogs[openDialogs.length - 1] !== id) return;
+      e.preventDefault();
+      cancel.current();
     };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onCancel]);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      openDialogs.splice(openDialogs.indexOf(id), 1);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     // the backdrop is a mouse convenience; Escape is the keyboard's way out
     <div
       role="presentation"
-      className="fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-6"
+      className={`fixed inset-0 flex justify-center bg-black/40 p-3 sm:p-6 ${
+        placement === "top" ? "items-start pt-24 sm:pt-24" : "items-center"
+      }`}
+      style={{ zIndex: 30 + depth }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -39,7 +71,7 @@ export function Backdrop({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="flex w-[400px] max-w-full flex-col gap-3 rounded-xl border border-line bg-surface p-5 shadow-xl"
+        className={`flex flex-col rounded-xl border border-line bg-surface shadow-xl ${className}`}
       >
         {children}
       </div>

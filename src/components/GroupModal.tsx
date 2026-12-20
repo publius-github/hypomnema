@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAppStore } from "../store";
 import { OptionalColorField } from "./form";
-import { ConfirmModal } from "./dialogs";
+import { Backdrop, ConfirmModal } from "./dialogs";
 import type { List, ListGroup } from "../types";
-import { useDialogFocus } from "../hooks/useDialogFocus";
 
 /**
  * Group dialog: rename, color (a dot on the group tile), membership -
@@ -26,7 +25,6 @@ export default function GroupModal({
   kind?: List["kind"];
   onClose: () => void;
 }) {
-  const dialogRef = useDialogFocus();
   const updateGroupMeta = useAppStore((s) => s.updateGroupMeta);
   const deleteGroup = useAppStore((s) => s.deleteGroup);
   const setListGroup = useAppStore((s) => s.setListGroup);
@@ -34,16 +32,6 @@ export default function GroupModal({
   const [name, setName] = useState(group.name);
   const [color, setColor] = useState(group.color);
   const [confirmDelete, setConfirmDelete] = useState(false);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      onClose();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose]);
 
   const save = () => {
     if (
@@ -75,19 +63,11 @@ export default function GroupModal({
   ).length;
 
   return (
-    <div
-      role="presentation"
-      className="fixed inset-0 z-30 flex items-center justify-center bg-black/40 p-6"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-label="List group"
-        aria-modal="true"
-        className="flex max-h-full w-[480px] flex-col gap-3 overflow-y-auto rounded-xl border border-line bg-surface p-5 shadow-xl"
+    <>
+      <Backdrop
+        label="List group"
+        onCancel={onClose}
+        className="max-h-full w-[480px] max-w-full gap-3 overflow-y-auto p-5"
       >
         <span className="text-sm font-semibold">Group</span>
         <label className="flex flex-col gap-1">
@@ -165,7 +145,7 @@ export default function GroupModal({
             </button>
           </div>
         </div>
-      </div>
+      </Backdrop>
       {confirmDelete && (
         <ConfirmModal
           title={`Delete group "${group.name}"?`}
@@ -178,6 +158,6 @@ export default function GroupModal({
           onCancel={() => setConfirmDelete(false)}
         />
       )}
-    </div>
+    </>
   );
 }

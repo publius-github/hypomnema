@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Backdrop } from "./dialogs";
 import { invoke } from "../lib/ipc";
 import { useSearch } from "../hooks/useSearch";
 import { useAppStore } from "../store";
@@ -6,7 +7,6 @@ import type { JournalSearchHit, KbSearchHit, Task } from "../types";
 import TaskModal from "./TaskModal";
 import Icon from "./icons";
 import { isClosed } from "../lib/tasks";
-import { useDialogFocus } from "../hooks/useDialogFocus";
 
 const STATUS_GLYPH: Record<string, string> = {
   todo: "○",
@@ -24,7 +24,6 @@ type Row =
   | { kind: "journal"; hit: JournalSearchHit };
 
 export default function SearchPalette({ onClose }: { onClose: () => void }) {
-  const dialogRef = useDialogFocus();
   const [selected, setSelected] = useState<Task | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const storeTasks = useAppStore((s) => s.tasks);
@@ -60,14 +59,6 @@ export default function SearchPalette({ onClose }: { onClose: () => void }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storeTasks]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !selected) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [selected, onClose]);
 
   const listName = (id: number | null) =>
     id === null ? null : (lists.find((l) => l.id === id)?.name ?? null);
@@ -119,19 +110,12 @@ export default function SearchPalette({ onClose }: { onClose: () => void }) {
   let cursor = 0;
 
   return (
-    <div
-      role="presentation"
-      className="fixed inset-0 z-20 flex justify-center bg-black/40 p-6 pt-24"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-label="Search"
-        aria-modal="true"
-        className="flex h-fit max-h-[70vh] w-[560px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-xl"
+    <>
+      <Backdrop
+        label="Search"
+        onCancel={onClose}
+        className="h-fit max-h-[70vh] w-[560px] max-w-full overflow-hidden"
+        placement="top"
       >
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <Icon name="search" className="h-4 w-4 text-content-muted" />
@@ -236,7 +220,7 @@ export default function SearchPalette({ onClose }: { onClose: () => void }) {
             </div>
           )}
         </div>
-      </div>
+      </Backdrop>
       {selected && (
         <TaskModal
           task={selected}
@@ -246,6 +230,6 @@ export default function SearchPalette({ onClose }: { onClose: () => void }) {
           }}
         />
       )}
-    </div>
+    </>
   );
 }
