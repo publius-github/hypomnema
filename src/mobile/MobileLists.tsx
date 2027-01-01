@@ -284,6 +284,20 @@ export default function MobileLists() {
                 void updateGroupMeta(currentGroup.id, { name: currentGroup.name, color })
               }
             />
+            {outsiders.length > 0 && (
+              <SelectField
+                label={`Move a ${noun} into ${currentGroup.name}`}
+                value={null}
+                placeholder={`Move an existing ${noun} in…`}
+                options={outsiders.map((list) => ({
+                  value: String(list.id),
+                  label: list.name,
+                  hint: list.group_id !== null ? "In another group" : undefined,
+                }))}
+                onChange={(v) => void setListGroup(Number(v), currentGroup.id)}
+                className="bg-surface"
+              />
+            )}
             <button
               onClick={() => {
                 void deleteGroup(currentGroup.id);
@@ -301,7 +315,8 @@ export default function MobileLists() {
         <CardScroll key={`g${currentGroup.id}`} deps={[lists, tasks, scope]}>
           {members.length === 0 && (
             <Empty as="p" className="flex flex-col items-center gap-3">
-              No {noun}s in this group yet - add one below.
+              No {noun}s in this group yet - add one below
+              {outsiders.length > 0 && ", or move one in from ⋯ above"}.
               {/* an empty group's one other use: getting rid of it,
                   without a trip into its settings */}
               <button
@@ -319,50 +334,33 @@ export default function MobileLists() {
           {cardGrid(members, "m")}
         </CardScroll>
 
-        {/* filling a group from inside it: a new list lands here
-            directly, and an existing one can be moved in without going
-            back out to its own settings */}
-        <div className="flex flex-col gap-2 border-t border-line p-2">
-          <div className="flex gap-2">
-            <input
-              value={newList}
-              onChange={(e) => setNewList(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
-                const trimmed = newList.trim();
-                if (!trimmed) return;
-                void createList(trimmed, currentGroup.id, scope);
-                setNewList("");
-              }}
-              placeholder={`New ${noun} in ${currentGroup.name}`}
-              className={ADD_FIELD}
-            />
-            <button
-              onClick={() => {
-                const trimmed = newList.trim();
-                if (!trimmed) return;
-                void createList(trimmed, currentGroup.id, scope);
-                setNewList("");
-              }}
-              className={ADD_BUTTON}
-            >
-              Add
-            </button>
-          </div>
-          {outsiders.length > 0 && (
-            <SelectField
-              label={`Move a ${noun} into ${currentGroup.name}`}
-              value={null}
-              placeholder="Move an existing list in…"
-              options={outsiders.map((list) => ({
-                value: String(list.id),
-                label: list.name,
-                hint: list.group_id !== null ? "In another group" : undefined,
-              }))}
-              onChange={(v) => void setListGroup(Number(v), currentGroup.id)}
-              className="bg-surface-alt"
-            />
-          )}
+        {/* a new list lands in this group directly; moving an existing one
+            in is rare, so it waits in the settings above */}
+        <div className="flex gap-2 border-t border-line p-2">
+          <input
+            value={newList}
+            onChange={(e) => setNewList(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              const trimmed = newList.trim();
+              if (!trimmed) return;
+              void createList(trimmed, currentGroup.id, scope);
+              setNewList("");
+            }}
+            placeholder={`New ${noun} in ${currentGroup.name}`}
+            className={ADD_FIELD}
+          />
+          <button
+            onClick={() => {
+              const trimmed = newList.trim();
+              if (!trimmed) return;
+              void createList(trimmed, currentGroup.id, scope);
+              setNewList("");
+            }}
+            className={ADD_BUTTON}
+          >
+            Add
+          </button>
         </div>
       </div>
     );
