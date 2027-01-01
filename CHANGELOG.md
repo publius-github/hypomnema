@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.156.1 - 2027-01-01
+
+A weekly, monthly or yearly task missed several times in a row now says so: its overdue mark widens to show x2, x3 and so on. It is still one task, the latest one, and checking it off completes only that one. The earlier ones used to disappear; now they stay on their own days as "Not done, dropped", so the Review and the completion rates count them. Occurrences missed while the app was not running count as well, as far back as the catch-up window reaches.
+
 ## 0.156.0 - 2027-01-01
 
 On the phone, opening the keyboard no longer pushes the whole screen up under the clock and the battery. The screen shrinks to the part above the keyboard instead: the header stays at the top, the field you type in stays at the bottom, and the list between them scrolls. The same goes for the Journal, notes, the task editor, search and plugin pages.
