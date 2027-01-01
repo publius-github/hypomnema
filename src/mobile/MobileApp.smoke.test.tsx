@@ -138,6 +138,7 @@ describe("MobileApp smoke", () => {
 
     render(<MobileApp />);
 
+    fireEvent.click(await screen.findByText("+ Task"));
     fireEvent.change(await screen.findByPlaceholderText(/New task for/), {
       target: { value: "call the dentist" },
     });
@@ -243,6 +244,7 @@ describe("MobileApp smoke", () => {
     render(<MobileApp />);
 
     fireEvent.click(await screen.findByText("Lists"));
+    fireEvent.click(await screen.findByText("+ List"));
     fireEvent.change(await screen.findByPlaceholderText("New list"), {
       target: { value: "Errands" },
     });

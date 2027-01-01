@@ -87,9 +87,6 @@ export default function MobileNotes() {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<KbSearchHit[] | null>(null);
   const [status, setStatus] = useState<KbStatus | null>(null);
-  // what the field at the foot makes, as on the Lists index
-  const [newKind, setNewKind] = useState<"note" | "folder">("note");
-  const [newName, setNewName] = useState("");
   const [groups, setGroups] = useState(openGroups);
   const toggleGroup = (group: keyof typeof openGroups) =>
     setGroups((current) => {
@@ -205,22 +202,20 @@ export default function MobileNotes() {
   const here = trail.length > 0 ? trail[trail.length - 1].children : tree;
   const folder = trail.length > 0 ? `${trail[trail.length - 1].path}/` : "";
 
-  const create = () => {
-    const trimmed = newName.trim();
-    if (!trimmed) return;
-    const kind = newKind;
-    const path =
-      kind === "note" && !trimmed.endsWith(".md")
-        ? `${folder}${trimmed}.md`
-        : `${folder}${trimmed}`;
-    void invoke(kind === "note" ? "kb_create" : "kb_mkdir", { path })
+  // false keeps the name in the field: a taken one is fixed, not retyped
+  const create = (name: string, kind: "note" | "folder") =>
+    invoke(kind === "note" ? "kb_create" : "kb_mkdir", {
+      path: `${folder}${name}${kind === "note" && !name.endsWith(".md") ? ".md" : ""}`,
+    })
       .then((created) => {
-        setNewName("");
         loadTree();
         if (kind === "note") openPath(created);
+        return true;
       })
-      .catch((e) => setError(errorMessage(e)));
-  };
+      .catch((e) => {
+        setError(errorMessage(e));
+        return false;
+      });
 
   return (
     <div className="flex h-full flex-col">
@@ -387,24 +382,19 @@ export default function MobileNotes() {
           </ul>
           </ScrollThumb>
           <AddBar
-            kinds={[
-              { id: "note", label: "Note" },
-              { id: "folder", label: "Folder" },
-            ]}
-            kind={newKind}
-            onKind={setNewKind}
-            onAdd={create}
-          >
-            <NameField
-              value={newName}
-              onChange={setNewName}
-              onEnter={create}
-              placeholder={`New ${newKind}${
+            key={folder}
+            kinds={(["note", "folder"] as const).map((id) => ({
+              id,
+              label: id === "note" ? "Note" : "Folder",
+              placeholder: `New ${id}${
                 trail.length > 0 ? ` in ${trail[trail.length - 1].name}` : ""
-              }`}
-              suffix={newKind === "note"}
-            />
-          </AddBar>
+              }`,
+            }))}
+            onAdd={create}
+            renderField={({ kind, ...field }) => (
+              <NameField {...field} suffix={kind === "note"} />
+            )}
+          />
         </>
       )}
     </div>

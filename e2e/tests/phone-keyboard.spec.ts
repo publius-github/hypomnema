@@ -41,6 +41,7 @@ for (const slid of [0, 300, KEYBOARD]) {
     await openPhone(page, app);
     await tab(page, "Lists").click();
     await page.getByRole("main").getByRole("button", { name: /^Home 2/ }).click();
+    await page.getByRole("button", { name: "+ Task", exact: true }).click();
     const add = page.getByPlaceholder(/^New task in/);
     const settings = page.getByRole("button", { name: "List settings" });
     const before = (await settings.boundingBox())!;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppStore } from "../store";
 import {
   orderGroups,
@@ -13,7 +13,7 @@ import Sections from "./Sections";
 import ListCard, { CardScroll } from "./ListCards";
 import JumpList, { type JumpGroup } from "./JumpList";
 import { useBackStep } from "./back";
-import { ADD_BUTTON, ADD_FIELD, AddBar, BackButton, BAR, BUTTON, BUTTON_DANGER, CloseIcon, Empty, FIELD, TabSwitch, TEXT, Toggle } from "./controls";
+import { AddBar, BackButton, BAR, BUTTON, BUTTON_DANGER, CloseIcon, Empty, FIELD, TabSwitch, TEXT, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
 import ColorSwatches from "./ColorSwatches";
 import type { List } from "../types";
@@ -48,12 +48,6 @@ export default function MobileLists() {
   // the open group's id: the index shows groups instead of their member
   // lists, a tapped group shows its members on a screen of their own
   const [groupId, setGroupId] = useState<number | null>(null);
-  const [title, setTitle] = useState("");
-  const [newList, setNewList] = useState("");
-  // what the index's bottom field creates: another list, or a group to
-  // file lists under. The phone had no way to make a group at all, which
-  // left the group screens unreachable on a vault that had none yet.
-  const [newKind, setNewKind] = useState<"list" | "group">("list");
   const [settingsOpen, setSettingsOpen] = useState(false);
   // which kind of list the screen is on: todo lists or checklists, the
   // desktop's two pages behind one tab (remembered on this phone)
@@ -133,7 +127,6 @@ export default function MobileLists() {
   // the home-screen widget landed here with a list to open; its + also
   // wants the add field, which exists only once the list screen is up
   const listOpen = useAppStore((s) => s.listOpen);
-  const addField = useRef<HTMLInputElement>(null);
   const [focusAdd, setFocusAdd] = useState(false);
   useEffect(() => {
     if (!listOpen) return;
@@ -148,11 +141,7 @@ export default function MobileLists() {
     }
     useAppStore.setState({ listOpen: null });
   }, [listOpen, lists]);
-  useEffect(() => {
-    if (!focusAdd || !current) return;
-    addField.current?.focus();
-    setFocusAdd(false);
-  }, [focusAdd, current]);
+  const addOpened = useCallback(() => setFocusAdd(false), []);
 
   // a checklist reads as how far it is ticked off, a todo list as how
   // much is still open
@@ -336,43 +325,20 @@ export default function MobileLists() {
 
         {/* a new list lands in this group directly; moving an existing one
             in is rare, so it waits in the settings above */}
-        <div className="flex gap-2 border-t border-line p-2">
-          <input
-            value={newList}
-            onChange={(e) => setNewList(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== "Enter") return;
-              const trimmed = newList.trim();
-              if (!trimmed) return;
-              void createList(trimmed, currentGroup.id, scope);
-              setNewList("");
-            }}
-            placeholder={`New ${noun} in ${currentGroup.name}`}
-            className={ADD_FIELD}
-          />
-          <button
-            onClick={() => {
-              const trimmed = newList.trim();
-              if (!trimmed) return;
-              void createList(trimmed, currentGroup.id, scope);
-              setNewList("");
-            }}
-            className={ADD_BUTTON}
-          >
-            Add
-          </button>
-        </div>
+        <AddBar
+          key={`g${currentGroup.id}`}
+          kinds={[
+            {
+              id: "list",
+              label: scope === "checklist" ? "Checklist" : "List",
+              placeholder: `New ${noun} in ${currentGroup.name}`,
+            },
+          ]}
+          onAdd={(name) => void createList(name, currentGroup.id, scope)}
+        />
       </div>
     );
   }
-
-  const addFromIndex = () => {
-    const trimmed = newList.trim();
-    if (!trimmed) return;
-    if (newKind === "list") void createList(trimmed, null, scope);
-    else void createGroup(trimmed);
-    setNewList("");
-  };
 
   if (!current) {
     // same visibility rule as the desktop panel: an auto list ({Category},
@@ -555,17 +521,22 @@ export default function MobileLists() {
           {sunkGroups.map(groupCards)}
           {cardGrid(sunk, "us")}
         </CardScroll>
-        {/* the same field makes both: a phone with no way to create a
+        {/* the foot makes both: a phone with no way to create a
             group could only ever see the ones a desktop had made; Go to
             shares the row, so the buttons live in one place */}
         <AddBar
+          key={scope}
           kinds={[
-            { id: "list", label: scope === "checklist" ? "Checklist" : "List" },
-            { id: "group", label: "Group" },
+            {
+              id: "list",
+              label: scope === "checklist" ? "Checklist" : "List",
+              placeholder: `New ${noun}`,
+            },
+            { id: "group", label: "Group", placeholder: "New group" },
           ]}
-          kind={newKind}
-          onKind={setNewKind}
-          onAdd={addFromIndex}
+          onAdd={(name, kind) =>
+            void (kind === "list" ? createList(name, null, scope) : createGroup(name))
+          }
           action={
             <button
               onClick={() => {
@@ -577,15 +548,7 @@ export default function MobileLists() {
               Go to…
             </button>
           }
-        >
-          <input
-            value={newList}
-            onChange={(e) => setNewList(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && addFromIndex()}
-            placeholder={newKind === "list" ? `New ${noun}` : "New group"}
-            className={ADD_FIELD}
-          />
-        </AddBar>
+        />
       </div>
     );
   }
@@ -595,16 +558,6 @@ export default function MobileLists() {
     current.kind === "checklist" &&
     hideChecked.includes(current.id) &&
     checklistProgress(tasks, current).total > 0;
-
-  const submit = () => {
-    const trimmed = title.trim();
-    if (!trimmed) return;
-    // a refused add gives the text back unless something new was typed
-    void createTask({ title: trimmed, list_id: current.id }).then((ok) => {
-      if (!ok) setTitle((now) => now || trimmed);
-    });
-    setTitle("");
-  };
 
   return (
     <div className="flex h-full flex-col">
@@ -763,22 +716,16 @@ export default function MobileLists() {
           baseColor={current.color}
         />
       )}
-      <div className="flex gap-2 border-t border-line p-2">
-        <input
-          ref={addField}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && submit()}
-          placeholder={`New task in ${current.name}`}
-          className={ADD_FIELD}
-        />
-        <button
-          onClick={submit}
-          className={ADD_BUTTON}
-        >
-          Add
-        </button>
-      </div>
+      <AddBar
+        key={`l${current.id}`}
+        kinds={[
+          { id: "task", label: "Task", placeholder: `New task in ${current.name}` },
+        ]}
+        keepOpen
+        openNow={focusAdd}
+        onOpened={addOpened}
+        onAdd={(title) => createTask({ title, list_id: current.id })}
+      />
     </div>
   );
 }

@@ -308,27 +308,21 @@
     return { close, paint };
   }
 
-  /** = the add row the Day and a list end with (controls.tsx ADD_FIELD and ADD_BUTTON over a
-   *  hairline, p-2), held at the bottom of the page. Here the field is a button that opens
+  /** = controls.tsx AddBar at rest, the foot the Day and a list end with: a "+ Food" button
+   *  (`action` names the thing) over a hairline, p-2, held at the bottom of the page. It opens
    *  the plugin's own add screen, where the typing happens. */
-  const addBar = ({ placeholder, action = "Add", onClick }) =>
+  const addBar = ({ action = "Add", onClick }) =>
     h("div", { class: "hk-add-bar" },
-      h("button", { type: "button", class: "hk-add-field", text: placeholder, onclick: onClick }),
-      h("button", { type: "button", class: "hk-add-button", text: action, onclick: onClick }));
+      h("button", { type: "button", class: "hk-add-button", text: `+ ${action}`, onclick: onClick }));
 
-  /** = controls.tsx AddBar, the foot of the Lists index and Notes: what the field makes as a switch over it
-   *  (List / Group there), the real field and Add, p-2 gap-2 over a hairline. Enter or Add
-   *  calls `onAdd(text, kind)` with the trimmed text ("" allowed: the editor that opens asks
-   *  for the name) and empties the field. `kinds` [{ value, label }]; without it, no switch. */
-  function addRow({ placeholder, action = "Add", kinds, kind, onAdd, onKind }) {
-    let current = kind !== undefined ? kind : kinds && kinds[0].value;
-    const input = h("input", { class: "hk-add-field", type: "text", placeholder, "aria-label": placeholder, enterkeyhint: "done" });
-    const go = () => { const text = input.value.trim(); input.value = ""; input.blur(); onAdd(text, current); };
-    input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); go(); } });
-    return h("div", { class: "hk-add-bar hk-add-row" },
-      kinds ? segmented({ label: "What to add", options: kinds, value: current, onChange: (v) => { current = v; if (onKind) onKind(v); } }) : null,
-      h("div", { class: "hk-add-line" }, input, h("button", { type: "button", class: "hk-add-button", text: action, onclick: go })));
-  }
+  /** = the same foot with a button per kind (+ List, + Group on the Lists index). `kinds`
+   *  [{ value, label }]; a tap calls `onAdd("", kind)`: the editor that opens asks for the
+   *  name, so there is no field here first. Without `kinds`, one button named `action`. */
+  const addRow = ({ action = "Add", kinds, kind, onAdd, onKind }) =>
+    h("div", { class: "hk-add-bar" },
+      ...(kinds || [{ value: kind, label: action }]).map((entry) =>
+        h("button", { type: "button", class: "hk-add-button", text: `+ ${entry.label}`,
+          onclick: () => { if (onKind) onKind(entry.value); onAdd("", entry.value); } })));
 
   /** = ADD_FIELD as a real field (a search at the top of an add screen). */
   const field = (props) => h("input", { class: "hk-add-field", ...props });

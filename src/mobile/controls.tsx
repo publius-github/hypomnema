@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useBackStep } from "./back";
 
 /**
  * A screen's top bar: one height on every phone screen (the Day header's
@@ -110,7 +111,7 @@ export const BUTTON_DANGER =
 export const FIELD =
   "rounded-lg border border-line px-3 py-1.5 text-[0.9375rem] leading-5 outline-hidden focus:border-accent";
 
-/** A field and its Add button: what ends Day and a list, a new subtask, AddBar. */
+/** A field and its Add button: AddBar's once it is open, a new subtask. */
 export const ADD_FIELD = `min-w-0 flex-1 bg-surface-alt ${FIELD}`;
 export const ADD_BUTTON = BUTTON_PRIMARY;
 
@@ -187,7 +188,7 @@ export const CHOICE = "rounded-lg text-sm font-medium";
 export const choiceTone = (selected: boolean) =>
   selected ? "bg-accent/15 text-accent" : "text-content-muted";
 /**
- * A choice in a screen's content (PeriodBar, AddBar's List/Group, the task
+ * A choice in a screen's content (PeriodBar, the task
  * editor's Status, the folder picker's shortcuts), at the one 34px of every
  * content control, the choices of one switch equally wide; with aria-pressed on the chosen one. Mirror:
  * plugins/_sdk/base.css .hk-segmented and, on the phone, .seg.
@@ -227,52 +228,135 @@ export function TabSwitch<T extends string>({
   );
 }
 
+/** One thing an AddBar makes: its button reads "+ label". */
+export type AddKind<T extends string> = {
+  id: T;
+  label: string;
+  placeholder: string;
+};
+
 /**
- * The foot of a screen that makes more than one kind of thing (the Lists
- * index: List/Group; Notes: Note/Folder): what to make as a switch, an
- * optional action at the right of it (Go to…), and under them the field
- * (`children`) with Add. The switch's words and the buttons share one width.
- * Mirror: plugins/_sdk/kit.js addRow (.hk-add-row).
+ * The foot of every screen that makes things by name (the Day, the
+ * calendar, a list, a group, the Lists index, Notes): one row, at rest a
+ * "+ Task" button per kind and an optional action at the right (Go to…).
+ * A button turns the row into the field, focused so the keyboard comes up,
+ * with Add. Back, or leaving the field empty, brings the buttons back.
+ *
+ * `onAdd` gets the trimmed text; answering false (refused) gives the text
+ * back unless something new was typed. `keepOpen` holds the field open
+ * after an add, for things entered several in a row (tasks). `openNow`
+ * opens the first kind from outside (a widget's +); `onOpened` clears it.
+ * `renderField` draws a field of its own (a note's name with its .md).
+ * Mirror: plugins/_sdk/kit.js addBar and addRow (.hk-add-bar).
  */
 export function AddBar<T extends string>({
   kinds,
-  kind,
-  onKind,
-  action,
   onAdd,
-  children,
+  keepOpen = false,
+  action,
+  openNow = false,
+  onOpened,
+  renderField,
 }: {
-  kinds: readonly { id: T; label: string }[];
-  kind: T;
-  onKind: (kind: T) => void;
+  kinds: readonly AddKind<T>[];
+  onAdd: (text: string, kind: T) => void | Promise<boolean | void>;
+  keepOpen?: boolean;
   action?: ReactNode;
-  onAdd: () => void;
-  children: ReactNode;
+  openNow?: boolean;
+  onOpened?: () => void;
+  renderField?: (field: {
+    kind: T;
+    value: string;
+    onChange: (value: string) => void;
+    onEnter: () => void;
+    placeholder: string;
+  }) => ReactNode;
 }) {
-  return (
-    <div className="flex shrink-0 flex-col gap-2 border-t border-line p-2">
-      <div className="flex items-center gap-1">
-        <div role="group" aria-label="What to add" className="flex gap-1">
-          {kinds.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              aria-pressed={kind === entry.id}
-              onClick={() => onKind(entry.id)}
-              className={`${ACTION_WIDTH} ${CHOICE_BUTTON} ${choiceTone(kind === entry.id)}`}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </div>
+  const [open, setOpen] = useState<T | null>(null);
+  const [text, setText] = useState("");
+  const row = useRef<HTMLDivElement>(null);
+  const first = kinds[0].id;
+  const current = kinds.find((entry) => entry.id === open);
+
+  useBackStep(open !== null, () => setOpen(null));
+  useEffect(() => {
+    if (open !== null) row.current?.querySelector("input")?.focus();
+  }, [open]);
+  useEffect(() => {
+    if (!openNow) return;
+    setOpen(first);
+    // already open: the effect above does not run again
+    row.current?.querySelector("input")?.focus();
+    onOpened?.();
+  }, [openNow, first, onOpened]);
+
+  const submit = () => {
+    const trimmed = text.trim();
+    if (!trimmed || open === null) return;
+    const kind = open;
+    setText("");
+    if (!keepOpen) setOpen(null);
+    void Promise.resolve(onAdd(trimmed, kind)).then((ok) => {
+      if (ok !== false) return;
+      setText((now) => now || trimmed);
+      setOpen((now) => now ?? kind);
+    });
+  };
+
+  if (!current) {
+    return (
+      <div className="flex shrink-0 items-center gap-2 border-t border-line p-2">
+        {kinds.map((entry) => (
+          <button
+            key={entry.id}
+            type="button"
+            onClick={() => setOpen(entry.id)}
+            className={`${BUTTON} text-accent`}
+          >
+            + {entry.label}
+          </button>
+        ))}
         {action && <div className="ml-auto flex">{action}</div>}
       </div>
-      <div className="flex gap-2">
-        {children}
-        <button type="button" onClick={onAdd} className={ADD_BUTTON}>
-          Add
-        </button>
-      </div>
+    );
+  }
+  const field = {
+    value: text,
+    onChange: setText,
+    onEnter: submit,
+    placeholder: current.placeholder,
+  };
+  return (
+    <div
+      ref={row}
+      onBlur={(e) => {
+        if (!text.trim() && !e.currentTarget.contains(e.relatedTarget)) {
+          setOpen(null);
+        }
+      }}
+      className="flex shrink-0 gap-2 border-t border-line p-2"
+    >
+      {renderField ? (
+        renderField({ kind: current.id, ...field })
+      ) : (
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && submit()}
+          placeholder={current.placeholder}
+          className={ADD_FIELD}
+        />
+      )}
+      <button
+        type="button"
+        // the focus stays in the field, so the keyboard does not drop
+        // between one task and the next
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={submit}
+        className={ADD_BUTTON}
+      >
+        Add
+      </button>
     </div>
   );
 }

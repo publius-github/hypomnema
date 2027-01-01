@@ -23,7 +23,7 @@ already there.
      `SettingsGroup.tsx`, `TabBar.tsx`, the Tracker's period switch in `PeriodBar.tsx`, `ScheduleBuilder.tsx`, icons in `icons.tsx`) and the
      shared utilities in `src/styles.css` (`input`, `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-danger`).
    - **Phone:** `src/mobile/controls.tsx` (`BAR`, `ROW`, `TEXT`, `BUTTON`, `BUTTON_PRIMARY`,
-     `BUTTON_DANGER`, `FIELD`, `ADD_FIELD`, `ADD_BUTTON`, `AddBar` (the foot that makes one of a few kinds: List/Group, Note/Folder), `EditActions` (Save and Delete ending a row's editor), `CHOICE_BUTTON` (one choice of a few, in the content),
+     `BUTTON_DANGER`, `FIELD`, `ADD_FIELD`, `ADD_BUTTON`, `AddBar` (the foot of a screen that makes things by name: a "+ Task" button per kind that turns into the field), `EditActions` (Save and Delete ending a row's editor), `CHOICE_BUTTON` (one choice of a few, in the content),
      `Toggle`), `src/mobile/settings/rows.tsx` (`Section`, `ValueRow`, `SwitchRow`,
      `NumberRow`, `ChoiceRow`, `ActionRow`, `Sheet`, `SelectField` for a choice inside a form), `src/mobile/DayHeader.tsx` (the day
      navigator), `src/mobile/JumpList.tsx` (a tree of places to jump to: groups with their rows

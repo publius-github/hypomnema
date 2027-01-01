@@ -51,7 +51,14 @@ test("phone notes: a new note's name field shows the .md it gets", async ({ app,
   await page.setViewportSize(PHONE);
   await app("mobile");
   await openNotes(page);
+  const button = page.getByRole("button", { name: "+ Note", exact: true });
+  await button.click();
   const field = page.getByPlaceholder("New note");
+  // the field is ready to type in, and left empty it folds back
+  await expect(field).toBeFocused();
+  await field.blur();
+  await expect(field).toHaveCount(0);
+  await button.click();
   await field.fill("Packing");
   await expect(page.getByText(".md", { exact: true })).toBeVisible();
   // typed by hand, the extension is not shown twice
@@ -63,7 +70,7 @@ test("phone notes: a new note's name field shows the .md it gets", async ({ app,
   await expect(page.getByRole("textbox", { name: "Packing.md" })).toBeVisible();
 });
 
-test("phone: the switch and the buttons at the foot of Lists and Notes are one width", async ({ app, page }) => {
+test("phone: the buttons at the foot of Lists and Notes are one width", async ({ app, page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await app("mobile");
   const size = async (name: string) => {
@@ -71,11 +78,11 @@ test("phone: the switch and the buttons at the foot of Lists and Notes are one w
     return [Math.round(box!.width), Math.round(box!.height)];
   };
   await openNotes(page);
-  for (const name of ["Note", "Folder", "Add"]) expect(await size(name), name).toEqual([88, 34]);
+  for (const name of ["+ Note", "+ Folder"]) expect(await size(name), name).toEqual([88, 34]);
   await page.screenshot({ path: test.info().outputPath("notes-foot.png") });
   await page.getByRole("navigation", { name: "Tabs" }).getByRole("button", { name: "Lists", exact: true }).click();
-  for (const name of ["List", "Group", "Go to…", "Add"]) expect(await size(name), name).toEqual([88, 34]);
+  for (const name of ["+ List", "+ Group", "Go to…"]) expect(await size(name), name).toEqual([88, 34]);
   await page.screenshot({ path: test.info().outputPath("lists-foot.png") });
   await page.getByRole("tab", { name: "Checklists" }).click();
-  for (const name of ["Checklist", "Group"]) expect(await size(name), name).toEqual([88, 34]);
+  for (const name of ["+ Group", "Go to…"]) expect(await size(name), name).toEqual([88, 34]);
 });

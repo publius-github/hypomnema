@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAppStore } from "../store";
 import { addDaysISO, daysBetweenISO } from "../lib/tasks";
 import { DayAmbientLines, useDayAmbient } from "../components/DayAmbient";
@@ -13,7 +13,7 @@ import { useSyncButton } from "./sync";
 import { useDaySections } from "../hooks/useColumnSections";
 import { useMobileNav } from "./nav";
 import Sections from "./Sections";
-import { ADD_BUTTON, ADD_FIELD, Empty } from "./controls";
+import { AddBar, Empty } from "./controls";
 
 /**
  * The phone's main screen: one day at a time, swipeable by buttons and a
@@ -26,7 +26,6 @@ import { ADD_BUTTON, ADD_FIELD, Empty } from "./controls";
  * stripes and Postponed / Done blocks, so a day reads the same on both.
  */
 export default function MobileDay() {
-  const [title, setTitle] = useState("");
   const today = useAppStore((s) => s.today);
   const createTask = useAppStore((s) => s.createTask);
   const offset = useAppStore((s) => s.gridOffset);
@@ -40,10 +39,11 @@ export default function MobileDay() {
   // the home-screen widget landed here: today (openDay reset the
   // offset already), and for its + the add field
   const dayOpen = useAppStore((s) => s.dayOpen);
-  const addField = useRef<HTMLInputElement>(null);
+  const [addNow, setAddNow] = useState(false);
+  const addOpened = useCallback(() => setAddNow(false), []);
   useEffect(() => {
     if (!dayOpen) return;
-    if (dayOpen.add) addField.current?.focus();
+    if (dayOpen.add) setAddNow(true);
     useAppStore.setState({ dayOpen: null });
   }, [dayOpen]);
   // hardware back from another day returns to today before the press
@@ -53,16 +53,6 @@ export default function MobileDay() {
   // the day's ambient context, same sources as the desktop column:
   // weekly focus, this day's reminders, and (today only) the schedule
   const { reminders, schedule, focus } = useDayAmbient(date);
-
-  const submit = () => {
-    const trimmed = title.trim();
-    if (!trimmed) return;
-    // a refused add gives the text back unless something new was typed
-    void createTask({ title: trimmed, scheduled_date: date }).then((ok) => {
-      if (!ok) setTitle((now) => now || trimmed);
-    });
-    setTitle("");
-  };
 
   return (
     <div className="flex h-full flex-col">
@@ -113,8 +103,8 @@ export default function MobileDay() {
       )}
 
       {sections.length === 0 ? (
-        // flex-1 keeps the add row pinned to the bottom, where it sits
-        // whenever the day has tasks - an input that jumps to mid-screen
+        // flex-1 keeps the foot pinned to the bottom, where it sits
+        // whenever the day has tasks - a button that jumps to mid-screen
         // on an empty day moves the one control this screen always has
         <Empty as="p" className="min-h-0 flex-1">
           Nothing scheduled.
@@ -123,24 +113,19 @@ export default function MobileDay() {
         <Sections sections={sections} />
       )}
 
-      {/* the same quiet input row the Lists screen ends with - a
-          full-width accent button was the loudest thing on the screen */}
-      <div className="flex gap-2 border-t border-line p-2">
-        <input
-          ref={addField}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && submit()}
-          placeholder={`New task for ${dayLabel(date, today).toLowerCase()}`}
-          className={ADD_FIELD}
-        />
-        <button
-          onClick={submit}
-          className={ADD_BUTTON}
-        >
-          Add
-        </button>
-      </div>
+      <AddBar
+        kinds={[
+          {
+            id: "task",
+            label: "Task",
+            placeholder: `New task for ${dayLabel(date, today).toLowerCase()}`,
+          },
+        ]}
+        keepOpen
+        openNow={addNow}
+        onOpened={addOpened}
+        onAdd={(title) => createTask({ title, scheduled_date: date })}
+      />
     </div>
   );
 }
