@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { AddBox, Banner, BUTTON, BUTTON_DANGER, BUTTON_PRIMARY, Empty, FIELD, ROW, TabSwitch } from "./controls";
+import { AddBox, Banner, BUTTON, EditActions, Empty, FIELD, ROW, TabSwitch } from "./controls";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { currentAndNextBlock } from "../lib/tasks";
@@ -113,21 +113,6 @@ function Row({
       </button>
       {open && <div className="mt-2 flex flex-col gap-2">{children}</div>}
     </li>
-  );
-}
-
-/** Save at the start, Delete at the end: the editor's own line. */
-function EditActions({ valid, onSave, onDelete }: { valid: boolean; onSave: () => void; onDelete: () => void }) {
-  return (
-    <div className="flex items-center gap-2">
-      <button disabled={!valid} onClick={onSave} className={BUTTON_PRIMARY}>
-        Save
-      </button>
-      <span className="flex-1" />
-      <button onClick={onDelete} className={BUTTON_DANGER}>
-        Delete
-      </button>
-    </div>
   );
 }
 

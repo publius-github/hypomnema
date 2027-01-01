@@ -331,6 +331,33 @@ export function Empty({
 }
 
 /**
+ * The last line of an editor that opens under its row (Upcoming,
+ * Reminders): Save at the start, Delete at the end, so nothing is deleted
+ * by a tap on the closed row.
+ */
+export function EditActions({
+  valid,
+  onSave,
+  onDelete,
+}: {
+  valid: boolean;
+  onSave: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <button disabled={!valid} onClick={onSave} className={BUTTON_PRIMARY}>
+        Save
+      </button>
+      <span className="flex-1" />
+      <button onClick={onDelete} className={BUTTON_DANGER}>
+        Delete
+      </button>
+    </div>
+  );
+}
+
+/**
  * The add form of a phone list of rules (Upcoming, Reminders), folded away
  * until asked for, at the top of its list:
  * open, it would push the list down; at the bottom it would sit under
