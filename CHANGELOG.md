@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.156.10 - 2027-01-01
+
+On the phone, going back from a group in Lists no longer leaves the group on the upper half of the screen with the lists squeezed under it.
+
 ## 0.156.9 - 2027-01-01
 
 On the phone, adding starts from a button everywhere: + Task on the Day, in a list and in the calendar, + List and + Group in Lists, + Note and + Folder in Notes. A tap opens the field with the keyboard; Back, or leaving it empty, closes it. Lists and Notes get a row of screen back. The task field stays open after Add, so several go in one after another. In Calories, + Food, + Set and + Dish work from the same kind of button.
