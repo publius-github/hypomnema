@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.156.5 - 2027-01-01
+
+On the phone, + Add in Upcoming and Reminders is as wide as the other buttons instead of filling the row.
+
 ## 0.156.4 - 2027-01-01
 
 On the phone, Delete in Upcoming moved off the rows and into the editor that opens on a tap, next to Save, so a stray tap no longer removes an event, a birthday or a recurring task.
