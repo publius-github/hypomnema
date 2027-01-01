@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.156.0 - 2027-01-01
+
+On the phone, opening the keyboard no longer pushes the whole screen up under the clock and the battery. The screen shrinks to the part above the keyboard instead: the header stays at the top, the field you type in stays at the bottom, and the list between them scrolls. The same goes for the Journal, notes, the task editor, search and plugin pages.
+
 ## 0.155.10 - 2026-12-20
 
 Ten days of work since 0.154.52, released together: mostly making the same control look and behave the same everywhere.
