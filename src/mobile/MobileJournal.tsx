@@ -7,6 +7,7 @@ import { settleSave } from "../sections/kb/util";
 import SaveIndicator from "../components/SaveIndicator";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
 import { BackButton, BAR } from "./controls";
+import WritingArea from "./WritingArea";
 import MobileEntryList from "./MobileEntryList";
 
 /**
@@ -131,9 +132,10 @@ export default function MobileJournal() {
   const edit = (text: string) => {
     // the textarea still shows the previous day's text until the open
     // lands; a keystroke now would queue that text under the new date
-    if (loadedDate.current !== date) return;
+    if (loadedDate.current !== date) return false;
     setContent(text);
     schedule({ date, content: text });
+    return true;
   };
 
   if (browsing) {
@@ -189,15 +191,10 @@ export default function MobileJournal() {
           <SaveIndicator state={saveState} onRetry={() => void flush()} />
         </div>
       )}
-      <textarea
+      <WritingArea
         value={content}
-        onChange={(e) => edit(e.target.value)}
-        // textarea checks spelling by default in the WebView, hence the
-        // explicit false. No red underline: tapping one opened Android's
-        // suggestion popup over the keyboard, so the word could not be
-        // fixed by hand. The keyboard's own suggestions still work.
-        spellCheck={false}
-        className="min-h-0 flex-1 resize-none bg-transparent px-4 py-3 text-[0.9375rem] leading-relaxed outline-hidden"
+        onChange={edit}
+        className="min-h-0 flex-1 text-[0.9375rem]"
         placeholder="Write about today..."
       />
     </div>

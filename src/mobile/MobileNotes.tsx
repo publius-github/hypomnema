@@ -20,6 +20,7 @@ import {
 import SaveIndicator from "../components/SaveIndicator";
 import ConflictBadge from "../components/ConflictBadge";
 import { useBackStep } from "./back";
+import WritingArea from "./WritingArea";
 import ScrollThumb, { type ScrollMemory } from "./ScrollThumb";
 import { ConfirmModal } from "../components/dialogs";
 import Icon, { type IconName } from "../components/icons";
@@ -630,17 +631,10 @@ function NoteEditor({
           memoryKey={`edit:${note.kind}:${note.path}`}
           className="min-h-0 flex-1"
         >
-          <textarea
+          <WritingArea
             value={content}
-            onChange={(e) => edit(e.target.value)}
-            // textarea checks spelling by default in the WebView, hence the
-            // explicit false. No red underline: tapping one opened Android's
-            // suggestion popup over the keyboard, so the word could not be
-            // fixed by hand. The keyboard's own suggestions still work.
-            spellCheck={false}
-            className={`h-full w-full resize-none bg-transparent px-4 py-3 leading-relaxed outline-hidden ${
-              prose ? "text-[0.9375rem]" : "font-mono text-sm"
-            }`}
+            onChange={edit}
+            className={`h-full w-full ${prose ? "text-[0.9375rem]" : "font-mono text-sm"}`}
           />
         </ScrollThumb>
       ) : (

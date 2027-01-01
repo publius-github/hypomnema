@@ -27,6 +27,7 @@ import type { Commands } from "../../src/lib/ipc";
 type Args = Record<string, unknown>;
 
 const params = new URLSearchParams(window.location.search);
+let stamps = 0;
 const DEMO = params.has("demo");
 const VAULT = "C:\\Users\\e2e\\Hypomnema";
 
@@ -706,8 +707,12 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
   kb_tree: () => kbTree(),
   kb_read: (a) => state.notes.get(String(a.path)) ?? "",
   kb_write: (a) => {
-    state.notes.set(String(a.path), String(a.content));
-    return String(a.content);
+    // ?stamp: the core keeps a header on a saved note, new at every save
+    const text = params.has("stamp")
+      ? `Last edited: save ${++stamps}\n${String(a.content).replace(/^Last edited: .*\n/, "")}`
+      : String(a.content);
+    state.notes.set(String(a.path), text);
+    return text;
   },
   kb_create: (a) => {
     state.notes.set(String(a.path), "");
