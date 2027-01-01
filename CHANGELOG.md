@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.156.7 - 2027-01-01
+
+The task files in the vault are sorted by status: open tasks on top, then postponed, done but waiting, done and dropped, and the same inside a task with subtasks, which now stands between blank lines. The order you set in the app stays as it was; moving a line within its status in the file still reorders the task.
+
 ## 0.156.6 - 2027-01-01
 
 On the phone, a deleted event, birthday, focus phrase, reminder or schedule block can be brought back with Undo, in the same place in its list. Deleting a recurring task asks first, as on the desktop, because its history goes with it and cannot be restored.
