@@ -85,6 +85,12 @@ pub struct Task {
     /// "[SAT#1]"-style marker for recurring rules whose cron pins
     /// concrete weekdays; None for everything else.
     pub dow_label: Option<String>,
+    /// On an open overdue recurring task: how many earlier firings in a
+    /// row were missed before it (`missed_sql`), the xN on its overdue mark
+    /// being one more. Derived on read (`count_missed`), never stored.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub missed: u32,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -168,7 +174,46 @@ fn row_to_task(row: &Row) -> rusqlite::Result<Task> {
         rule_key: row.get("rule_key")?,
         period_key: row.get("period_key")?,
         dow_label: row.get("dow_label")?,
+        missed: 0,
     })
+}
+
+/// SQL for a recurring copy the engine closed because a later firing took
+/// over (`engine::collapse_carried_copies`): dropped, still flagged
+/// overdue and back on its own day. One the user dropped is not it: on its
+/// own day it was not overdue, and later it sits on the day it was carried
+/// to. Derived rather than a column of its own, which a build from before
+/// it would refuse to read from a synced snapshot.
+/// `t` is the table's alias in the query.
+pub(crate) fn missed_sql(t: &str) -> String {
+    format!(
+        "({t}.origin = 'recurring' AND {t}.status = 'dropped'
+          AND {t}.overdue = 1 AND {t}.scheduled_date = {t}.origin_date)"
+    )
+}
+
+/// Fills `Task::missed` on the open overdue recurring ones: the missed
+/// copies since the last one the user acted on.
+fn count_missed(conn: &Connection, tasks: &mut [Task]) -> Result<()> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT COUNT(*) FROM tasks
+         WHERE rule_key = ?1 AND period_key < ?2 AND archived_at IS NULL
+           AND {missed}
+           AND period_key > COALESCE(
+                 (SELECT MAX(period_key) FROM tasks
+                  WHERE rule_key = ?1 AND period_key < ?2 AND archived_at IS NULL
+                    AND NOT {missed}), '')",
+        missed = missed_sql("tasks"),
+    ))?;
+    for task in tasks
+        .iter_mut()
+        .filter(|t| t.overdue && t.origin == "recurring" && !is_closed(&t.status))
+    {
+        if let (Some(rule), Some(period)) = (&task.rule_key, &task.period_key) {
+            task.missed = stmt.query_row((rule, period), |row| row.get(0))?;
+        }
+    }
+    Ok(())
 }
 
 fn row_to_list(row: &Row) -> rusqlite::Result<List> {
@@ -695,9 +740,10 @@ pub fn tasks_snapshot(conn: &Connection, start_date: &str, end_date: &str) -> Re
            )
          ORDER BY time IS NULL, time, sort_order, id",
     )?;
-    let tasks = stmt
+    let mut tasks = stmt
         .query_map((start_date, end_date), row_to_task)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    count_missed(conn, &mut tasks)?;
     Ok(tasks)
 }
 
@@ -725,9 +771,10 @@ pub fn tasks_search(conn: &Connection, query: &str) -> Result<Vec<Task>> {
          ORDER BY scheduled_date IS NULL, scheduled_date DESC, created_at DESC, id DESC
          LIMIT 100",
     )?;
-    let tasks = stmt
+    let mut tasks = stmt
         .query_map([pattern], row_to_task)?
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    count_missed(conn, &mut tasks)?;
     Ok(tasks)
 }
 
@@ -931,8 +978,9 @@ pub fn is_closed(status: &str) -> bool {
 }
 
 pub fn task_get(conn: &Connection, id: i64) -> Result<Task> {
-    conn.query_row("SELECT * FROM tasks WHERE id = ?1", [id], row_to_task)
-        .map_err(Into::into)
+    let mut task = conn.query_row("SELECT * FROM tasks WHERE id = ?1", [id], row_to_task)?;
+    count_missed(conn, std::slice::from_mut(&mut task))?;
+    Ok(task)
 }
 
 pub fn task_update(conn: &Connection, id: i64, patch: &TaskPatch) -> Result<Task> {

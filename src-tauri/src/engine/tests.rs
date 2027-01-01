@@ -387,6 +387,98 @@ fn momentarily_empty_or_missing_file_does_not_reconcile() {
     assert_eq!(explicit.removed, 3);
 }
 
+/// Every instance as (its own day, status, the day it sits on).
+fn instances(conn: &Connection) -> Vec<(String, String, String)> {
+    let mut stmt = conn
+        .prepare("SELECT origin_date, status, scheduled_date FROM tasks ORDER BY period_key")
+        .unwrap();
+    let rows = stmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .unwrap();
+    rows.collect::<std::result::Result<_, _>>().unwrap()
+}
+
+/// `Task::missed` of the day's one open overdue task, as the views get it.
+fn missed_on_overdue(conn: &Connection, day: &str) -> Option<u32> {
+    let next = NaiveDate::parse_from_str(day, "%Y-%m-%d").unwrap() + Duration::days(1);
+    let open: Vec<_> = tasks::tasks_snapshot(conn, day, &next.format("%Y-%m-%d").to_string())
+        .unwrap()
+        .into_iter()
+        .filter(|t| t.overdue && !tasks::is_closed(&t.status))
+        .collect();
+    assert!(open.len() <= 1, "one overdue copy per rule");
+    open.first().map(|t| t.missed)
+}
+
+#[test]
+fn missed_firings_count_up_and_settle_as_not_done() {
+    let (conn, dir) = setup("missed-count");
+    fs::write(
+        dir.join("recurring.yml"),
+        "tasks:\n  - schedule: \"0 9 * * 1\"\n    items:\n      - \"weekly review\"\n",
+    )
+    .unwrap();
+    // retention must not eat the copies the count still needs
+    let cfg = AppConfig {
+        habit_rate_min_instances: 1,
+        ..config(30, 7, 3)
+    };
+    let pass = |day: &str| run(&conn, &dir, &cfg, at(day, "12:00:00")).unwrap();
+
+    pass("2026-08-03");
+    pass("2026-08-04");
+    assert_eq!(missed_on_overdue(&conn, "2026-08-04"), Some(0));
+    // the next Monday: its own copy is not overdue, the old one is closed
+    pass("2026-08-10");
+    assert_eq!(missed_on_overdue(&conn, "2026-08-10"), None);
+    pass("2026-08-11");
+    assert_eq!(missed_on_overdue(&conn, "2026-08-11"), Some(1));
+    pass("2026-08-17");
+    pass("2026-08-18");
+    assert_eq!(missed_on_overdue(&conn, "2026-08-18"), Some(2));
+
+    // checking it off counts once; the two before it stay not done
+    let live: i64 = conn
+        .query_row(
+            "SELECT id FROM tasks WHERE overdue = 1 AND status = 'todo'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    conn.execute(
+        "UPDATE tasks SET status = 'done', completed_at = '2026-08-18T12:00:00+00:00' WHERE id = ?1",
+        [live],
+    )
+    .unwrap();
+    let today = NaiveDate::from_ymd_opt(2026, 8, 18).unwrap();
+    let rates = crate::views::habit_rates(&conn, &dir, &cfg, today).unwrap();
+    assert_eq!((rates[0].done, rates[0].total), (1, 3));
+
+    // and the count starts over after it
+    pass("2026-08-25");
+    assert_eq!(missed_on_overdue(&conn, "2026-08-25"), Some(0));
+}
+
+#[test]
+fn a_copy_the_user_dropped_is_not_counted_as_missed() {
+    let (conn, dir) = setup("missed-dropped");
+    fs::write(
+        dir.join("recurring.yml"),
+        "tasks:\n  - schedule: \"0 9 * * 1\"\n    items:\n      - \"weekly review\"\n",
+    )
+    .unwrap();
+    let cfg = config(30, 7, 0);
+    run(&conn, &dir, &cfg, at("2026-08-03", "12:00:00")).unwrap();
+    run(&conn, &dir, &cfg, at("2026-08-05", "12:00:00")).unwrap();
+    conn.execute(
+        "UPDATE tasks SET status = 'dropped' WHERE scheduled_date = '2026-08-05'",
+        [],
+    )
+    .unwrap();
+    run(&conn, &dir, &cfg, at("2026-08-11", "12:00:00")).unwrap();
+    assert_eq!(missed_on_overdue(&conn, "2026-08-11"), Some(0));
+}
+
 #[test]
 fn long_catchup_gap_collapses_to_one_overdue_task() {
     let (conn, dir) = setup("gap");
@@ -401,14 +493,25 @@ fn long_catchup_gap_collapses_to_one_overdue_task() {
     assert_eq!(seeded.generated, 1);
 
     // three idle weeks later (Friday 08-28) with a 30-day catch-up:
-    // the missed Mondays (08-17, 08-24) collapse into one firing
-    // (08-24), plus the upcoming grid Monday 08-31. The seeded 08-10
-    // copy and the 08-24 copy both carry over, then collapse into a
-    // single overdue task - one rule never shows duplicates.
+    // the missed Mondays (08-17, 08-24) are generated, plus the upcoming
+    // grid Monday 08-31. The seeded 08-10 copy and both missed ones
+    // carry over, then collapse into a single overdue task (08-24) - one
+    // rule never shows duplicates - and the older two are dropped.
     let outcome = run(&conn, &dir, &config(30, 7, 0), at("2026-08-28", "12:00:00")).unwrap();
-    assert_eq!(outcome.generated, 2);
-    assert_eq!(outcome.carried_over, 2);
-    assert_eq!(count_tasks(&conn), 2);
+    assert_eq!(outcome.generated, 3);
+    assert_eq!(outcome.carried_over, 3);
+    assert_eq!(count_tasks(&conn), 4);
+    assert_eq!(
+        instances(&conn),
+        [
+            ("2026-08-10", "dropped", "2026-08-10"),
+            ("2026-08-17", "dropped", "2026-08-17"),
+            ("2026-08-24", "todo", "2026-08-28"),
+            ("2026-08-31", "todo", "2026-08-31"),
+        ]
+        .map(|(a, b, c)| (a.to_string(), b.to_string(), c.to_string()))
+    );
+    assert_eq!(missed_on_overdue(&conn, "2026-08-28"), Some(2));
 
     let overdue_today: i64 = conn
         .query_row(
@@ -430,7 +533,7 @@ fn long_catchup_gap_collapses_to_one_overdue_task() {
 }
 
 #[test]
-fn missed_firing_is_dropped_when_todays_firing_exists() {
+fn missed_firing_is_closed_when_todays_firing_exists() {
     let (conn, dir) = setup("dedup-next");
     fs::write(
             dir.join("recurring.yml"),
@@ -444,7 +547,7 @@ fn missed_firing_is_dropped_when_todays_firing_exists() {
     assert_eq!(seeded.generated, 1);
 
     // next Monday: today's own firing arrives; the missed 08-24 copy
-    // is carried in and then dropped as a duplicate next to it
+    // is carried in and then closed on its own day, as not done
     let outcome = run(&conn, &dir, &cfg, at("2026-08-31", "12:00:00")).unwrap();
     assert!(outcome.removed >= 1);
     let today_rows: Vec<(String, i64)> = {
@@ -457,7 +560,11 @@ fn missed_firing_is_dropped_when_todays_firing_exists() {
         let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
         rows.collect::<std::result::Result<_, _>>().unwrap()
     };
-    assert_eq!(today_rows, vec![("2026-08-31".to_string(), 0)]);
+    assert_eq!(
+        today_rows,
+        vec![("2026-08-24".to_string(), 1), ("2026-08-31".to_string(), 0)]
+    );
+    assert_eq!(instances(&conn)[0].1, "dropped");
 }
 
 #[test]

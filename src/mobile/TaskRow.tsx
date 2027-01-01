@@ -20,6 +20,8 @@ import {
   tintStyle,
   weekdayShort,
   isClosed,
+  overdueLabel,
+  overdueTimes,
 } from "../lib/tasks";
 import {
   StatusIcon,
@@ -47,8 +49,11 @@ const BADGE =
 /** The row's one grid unit: the checkbox is 20px, and every mark in the
  * title's first line is a 20px box centred on that line (24px line box:
  * top-aligned with a 2px nudge puts the box centre on the line centre). */
-const SQUARE_CHIP =
-  "mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-sm border border-current/50 align-top mt-0.5";
+const CHIP =
+  "mr-1.5 inline-flex h-5 items-center justify-center rounded-sm border border-current/50 align-top mt-0.5";
+const SQUARE_CHIP = `${CHIP} w-5`;
+/** the same chip with a word beside the icon */
+const WIDE_CHIP = `${CHIP} gap-0.5 px-0.5`;
 
 /**
  * One task, sized for a thumb and legible at a glance.
@@ -438,9 +443,17 @@ export default function TaskRow({
                   </span>
                 )}
                 {task.overdue && !closed && (
-                  <span className={`${SQUARE_CHIP} bg-danger/15 text-danger`}>
-                    <Icon name="alarm" className="h-[1em] w-[1em]" />
-                    <span className="sr-only">Overdue</span>
+                  // missed more than once in a row, the chip widens for the xN
+                  <span
+                    className={`${overdueTimes(task) > 1 ? WIDE_CHIP : SQUARE_CHIP} bg-danger/15 text-danger`}
+                  >
+                    <Icon name="alarm" className="h-[1em] w-[1em] shrink-0" />
+                    {overdueTimes(task) > 1 && (
+                      <span aria-hidden className="text-xs leading-none">
+                        x{overdueTimes(task)}
+                      </span>
+                    )}
+                    <span className="sr-only">{overdueLabel(task)}</span>
                   </span>
                 )}
                 {text}

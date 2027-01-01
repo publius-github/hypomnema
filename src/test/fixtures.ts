@@ -203,6 +203,7 @@ export function makeTask(patch: Partial<Task>): Task {
     rule_key: null,
     period_key: null,
     dow_label: null,
+    missed: 0,
     ...patch,
   };
 }

@@ -11,6 +11,8 @@ import {
   cadenceKeyOf,
   clampStyle,
   isClosed,
+  overdueLabel,
+  overdueTimes,
   isListExact,
   listExactDate,
   nextStatus,
@@ -230,7 +232,7 @@ function TaskCard({
     exactDate && task.origin_date
       ? `Scheduled for ${task.origin_date}`
       : null,
-    task.overdue && !closed ? "Overdue" : null,
+    task.overdue && !closed ? overdueLabel(task) : null,
     task.status !== "todo" && task.status !== "done"
       ? STATUS_LABEL[task.status]
       : null,
@@ -351,11 +353,19 @@ function TaskCard({
       )}
       {task.overdue && !closed && (
         <span
-          className="ml-1 mr-px inline-flex h-4 w-4 align-top mt-0.5 items-center justify-center rounded-sm border border-current bg-danger/15 text-danger"
-          title="Overdue"
+          // missed more than once in a row, the chip widens for the xN
+          className={`ml-1 mr-px inline-flex h-4 align-top mt-0.5 items-center justify-center rounded-sm border border-current bg-danger/15 text-danger ${
+            overdueTimes(task) > 1 ? "gap-0.5 px-0.5" : "w-4"
+          }`}
+          title={overdueLabel(task)}
         >
-          <Icon name="alarm" className="h-3 w-3" strokeWidth={2.2} />
-          <span className="sr-only">Overdue</span>
+          <Icon name="alarm" className="h-3 w-3 shrink-0" strokeWidth={2.2} />
+          {overdueTimes(task) > 1 && (
+            <span aria-hidden className="text-[0.6875rem] font-semibold leading-none">
+              x{overdueTimes(task)}
+            </span>
+          )}
+          <span className="sr-only">{overdueLabel(task)}</span>
         </span>
       )}
     </>

@@ -28,4 +28,10 @@ rule_key: string | null, period_key: string | null,
  * "[SAT#1]"-style marker for recurring rules whose cron pins
  * concrete weekdays; None for everything else.
  */
-dow_label: string | null, };
+dow_label: string | null, 
+/**
+ * On an open overdue recurring task: how many earlier firings in a
+ * row were missed before it (`missed_sql`), the xN on its overdue mark
+ * being one more. Derived on read (`count_missed`), never stored.
+ */
+missed: number, };

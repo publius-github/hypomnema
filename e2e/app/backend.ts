@@ -129,6 +129,7 @@ function makeTask(fields: NewTask & Partial<Task>): Task {
     rule_key: null,
     period_key: null,
     dow_label: null,
+    missed: 0,
     ...fields,
   } as Task;
 }

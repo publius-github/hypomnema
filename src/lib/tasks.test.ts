@@ -12,6 +12,8 @@ import {
   groupByCadence,
   groupByRecurring,
   nextStatus,
+  overdueLabel,
+  overdueTimes,
   nextWeekTarget,
   indexRows,
   isoDate,
@@ -76,9 +78,22 @@ function task(overrides: Partial<Task>): Task {
     rule_key: null,
     period_key: null,
     dow_label: null,
+    missed: 0,
     ...overrides,
   };
 }
+
+describe("overdueTimes", () => {
+  it("counts the overdue copy itself and the missed ones before it", () => {
+    expect(overdueTimes(task({ overdue: true }))).toBe(1);
+    expect(overdueTimes(task({ overdue: true, missed: 2 }))).toBe(3);
+    expect(overdueLabel(task({ overdue: true, missed: 2 }))).toBe("Overdue, missed 3 times in a row");
+  });
+  it("is nothing on a task that is on time or closed", () => {
+    expect(overdueTimes(task({}))).toBe(0);
+    expect(overdueTimes(task({ overdue: true, missed: 2, status: "done" }))).toBe(0);
+  });
+});
 
 describe("nextStatus", () => {
   it("cycles todo -> done -> postponed -> waiting -> todo", () => {
