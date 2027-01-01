@@ -375,7 +375,7 @@ export function AddBox({
     return (
       <button
         onClick={() => setOpen(true)}
-        className={`${BUTTON_PRIMARY} m-2`}
+        className={`${BUTTON_PRIMARY} m-2 self-start`}
       >
         + Add
       </button>

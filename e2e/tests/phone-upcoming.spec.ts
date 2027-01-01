@@ -7,6 +7,9 @@ test("phone upcoming: an event is deleted from its editor, not from the row", as
   await app("mobile");
   await page.getByRole("navigation", { name: "Tabs" }).getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("button", { name: /^Upcoming/ }).first().click();
+  // the one button width of the phone, not stretched over the row
+  const add = await page.getByRole("button", { name: "+ Add" }).boundingBox();
+  expect(Math.round(add!.width)).toBe(88);
   const del = page.getByRole("button", { name: "Delete", exact: true });
   for (const tab of ["Birthdays", "Recurring", "Scheduled"]) {
     await page.getByRole("tab", { name: tab }).click();
