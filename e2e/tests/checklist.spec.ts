@@ -113,6 +113,28 @@ test.describe("phone", () => {
     await expect(page.getByText("_checklists")).toHaveCount(0);
   });
 
+  test("back from a group reached through Go to leaves nothing of it over the index", async ({ app }, testInfo) => {
+    const page = await app("mobile");
+    await page.getByRole("button", { name: "Lists", exact: true }).last().click();
+    await page.getByRole("button", { name: "+ Group", exact: true }).click();
+    await page.getByPlaceholder("New group").fill("Trips");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    const tabs = page.getByRole("tablist", { name: "Kind of list" });
+    const foot = page.getByRole("button", { name: "Go to…", exact: true });
+    // the cards fill all there is between the tabs and the foot
+    const cards = page.locator("main .overflow-auto");
+    const before = (await cards.boundingBox())!;
+    await foot.click();
+    await page.getByRole("button", { name: "Trips", exact: true }).click();
+    await expect(page.getByText(/No lists in this group yet/)).toBeVisible();
+    await page.getByRole("button", { name: "Back to Lists" }).click();
+    await expect(tabs).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("back-from-group.png") });
+    await expect(page.getByText(/No lists in this group yet/)).toHaveCount(0);
+    await expect(cards).toHaveCount(1);
+    expect(await cards.boundingBox()).toEqual(before);
+  });
+
   test("a list switched to a checklist on the phone says so and shows its progress", async ({ app }, testInfo) => {
     const page = await app("mobile");
     await page.getByRole("button", { name: "Lists", exact: true }).last().click();

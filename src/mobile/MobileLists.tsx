@@ -326,7 +326,7 @@ export default function MobileLists() {
         {/* a new list lands in this group directly; moving an existing one
             in is rare, so it waits in the settings above */}
         <AddBar
-          key={`g${currentGroup.id}`}
+          key={`add-g${currentGroup.id}`}
           kinds={[
             {
               id: "list",
@@ -525,7 +525,7 @@ export default function MobileLists() {
             group could only ever see the ones a desktop had made; Go to
             shares the row, so the buttons live in one place */}
         <AddBar
-          key={scope}
+          key={`add-${scope}`}
           kinds={[
             {
               id: "list",
@@ -717,7 +717,7 @@ export default function MobileLists() {
         />
       )}
       <AddBar
-        key={`l${current.id}`}
+        key={`add-l${current.id}`}
         kinds={[
           { id: "task", label: "Task", placeholder: `New task in ${current.name}` },
         ]}
