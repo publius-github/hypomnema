@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.156.6 - 2027-01-01
+
+On the phone, a deleted event, birthday, focus phrase, reminder or schedule block can be brought back with Undo, in the same place in its list. Deleting a recurring task asks first, as on the desktop, because its history goes with it and cannot be restored.
+
 ## 0.156.5 - 2027-01-01
 
 On the phone, + Add in Upcoming and Reminders is as wide as the other buttons instead of filling the row.
