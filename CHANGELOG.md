@@ -4,56 +4,25 @@ Every version of Hypomnema, newest first. Versions before 1.0 are development bu
 
 ## 0.156.10 - 2027-01-01
 
-On the phone, going back from a group in Lists no longer leaves the group on the upper half of the screen with the lists squeezed under it.
+Mostly the phone: typing, adding and deleting work the same way on every screen, and overdue tasks now tell the truth.
 
-## 0.156.9 - 2027-01-01
+**Overdue tasks.** A weekly, monthly or yearly task missed several times in a row shows x2, x3 and so on in its overdue mark. It is still one task; the earlier misses stay on their own days as "Not done, dropped" instead of disappearing, so the Review and the completion rates count them, including those missed while the app was not running.
 
-On the phone, adding starts from a button everywhere: + Task on the Day, in a list and in the calendar, + List and + Group in Lists, + Note and + Folder in Notes. A tap opens the field with the keyboard; Back, or leaving it empty, closes it. Lists and Notes get a row of screen back. The task field stays open after Add, so several go in one after another. In Calories, + Food, + Set and + Dish work from the same kind of button.
+**Phone.**
+- Adding starts from a button on every main screen: + Task, + List, + Group, + Note, + Folder. A tap opens the field with the keyboard; Back, or leaving it empty, closes it. The task field stays open, so several go in one after another.
+- The keyboard no longer pushes the screen up under the clock: the header stays, and the field stays above the keyboard.
+- Go to shows lists under their groups and opens a group too. A group's screen shows its lists as cards; moving an existing list in is in its settings (⋯).
+- Delete in Upcoming moved off the rows into the editor. Deletions in Upcoming and Reminders can be undone; a recurring task asks first, because its history goes with it.
+- Buttons are one width across the app, plugins included.
 
-## 0.156.8 - 2027-01-01
+**Task files.** Tasks in the vault's files are sorted by status, open ones first, and a task with subtasks stands between blank lines. Your order in the app does not change.
 
-On the phone, moving an existing list into a group is now in the group's settings (⋯ at the top), so the group's screen ends with just the field for a new list.
+**Plugins.** Diaita's add buttons on the phone match the app's, and stay at the bottom of the screen on a day with little logged.
 
-## 0.156.7 - 2027-01-01
-
-The task files in the vault are sorted by status: open tasks on top, then postponed, done but waiting, done and dropped, and the same inside a task with subtasks, which now stands between blank lines. The order you set in the app stays as it was; moving a line within its status in the file still reorders the task.
-
-## 0.156.6 - 2027-01-01
-
-On the phone, a deleted event, birthday, focus phrase, reminder or schedule block can be brought back with Undo, in the same place in its list. Deleting a recurring task asks first, as on the desktop, because its history goes with it and cannot be restored.
-
-## 0.156.5 - 2027-01-01
-
-On the phone, + Add in Upcoming and Reminders is as wide as the other buttons instead of filling the row.
-
-## 0.156.4 - 2027-01-01
-
-On the phone, Delete in Upcoming moved off the rows and into the editor that opens on a tap, next to Save, so a stray tap no longer removes an event, a birthday or a recurring task.
-
-## 0.156.3 - 2027-01-01
-
-On the phone, buttons are one width across the app, plugins included, so Go to, Add, Save and Cancel line up; only a longer label makes a button wider. An outlined or filled button does something; a tinted area marks the chosen one of a few.
-
-- Notes creates things the way Lists does: pick Note or Folder, type the name, press Add. The field is always there, with no separate Create and Cancel.
-- A folder made inside another folder shows up at once.
-- The statuses in the task editor stand in equal columns.
-
-## 0.156.2 - 2027-01-01
-
-Four fixes on the phone.
-
-- Writing in the middle of a note no longer throws the cursor to the end each time the note saves itself. The Journal is covered too.
+**Fixes.**
+- Writing in the middle of a note or a Journal entry no longer throws the cursor to the end when it saves.
 - Pressing Lists while inside a list or a group goes back to all lists.
-- Go to shows lists indented under their groups, and a group can be opened from there as well. Inside a group, its lists are cards with their tasks, as on the main Lists screen.
-- In Diaita, the Log food field stays at the bottom of the screen on a day with little logged.
-
-## 0.156.1 - 2027-01-01
-
-A weekly, monthly or yearly task missed several times in a row now says so: its overdue mark widens to show x2, x3 and so on. It is still one task, the latest one, and checking it off completes only that one. The earlier ones used to disappear; now they stay on their own days as "Not done, dropped", so the Review and the completion rates count them. Occurrences missed while the app was not running count as well, as far back as the catch-up window reaches.
-
-## 0.156.0 - 2027-01-01
-
-On the phone, opening the keyboard no longer pushes the whole screen up under the clock and the battery. The screen shrinks to the part above the keyboard instead: the header stays at the top, the field you type in stays at the bottom, and the list between them scrolls. The same goes for the Journal, notes, the task editor, search and plugin pages.
+- A folder made inside another folder shows up at once.
 
 ## 0.155.10 - 2026-12-20
 
