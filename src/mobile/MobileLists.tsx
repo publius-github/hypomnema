@@ -10,10 +10,10 @@ import { checklistProgress, useListSections } from "../hooks/useColumnSections";
 import ChecklistStrip from "../components/ChecklistStrip";
 import ListKindMark from "../components/ListKindMark";
 import Sections from "./Sections";
-import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
-import ListCard from "./ListCards";
+import ListCard, { CardScroll } from "./ListCards";
+import JumpList, { type JumpGroup } from "./JumpList";
 import { useBackStep } from "./back";
-import { ADD_BUTTON, ADD_FIELD, BackButton, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, CloseIcon, Empty, FIELD, ROW, TabSwitch, TEXT, Toggle } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, BackButton, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, CloseIcon, Empty, FIELD, TabSwitch, TEXT, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
 import ColorSwatches from "./ColorSwatches";
 import type { List } from "../types";
@@ -79,9 +79,6 @@ export default function MobileLists() {
   // the open group's own settings fold, same shape as a list's
   const [groupSettings, setGroupSettings] = useState(false);
 
-  // the cards' side scrubber (`Scrubber`): groups are its headings,
-  // their lists its items, lists outside groups loose at the root
-  const cardsScroll = useRef<HTMLDivElement>(null);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [jumpQuery, setJumpQuery] = useState("");
   useBackStep(jumpOpen, () => setJumpOpen(false));
@@ -95,13 +92,6 @@ export default function MobileLists() {
       return new Set();
     }
   });
-  // re-measure when the cards, their folds or their tasks change
-  const { scrub, onScroll: onCardsScroll } = useScrubber(cardsScroll, [
-    cardsCollapsed,
-    lists,
-    tasks,
-    scope,
-  ]);
   const toggleCardsGroup = (id: number) =>
     setCardsCollapsed((prev) => {
       const next = new Set(prev);
@@ -181,35 +171,44 @@ export default function MobileLists() {
         ).length;
   };
 
-  const listRow = (list: List) => {
-    const open = countOf(list);
-    return (
-      <li key={list.id} className="border-b border-line/60">
-        <button
-          onClick={() => setOpenId(list.id)}
-          className={`flex w-full items-center justify-between text-left ${ROW}`}
-        >
-          <span className="flex min-w-0 items-center gap-2">
-            {list.color && (
-              <span
-                aria-hidden
-                style={{ background: readable(list.color, "mark") }}
-                className="h-3 w-3 shrink-0 rounded-full"
-              />
-            )}
-            <span className="min-w-0 wrap-break-word">
-              {list.favorite && <span className="text-accent">★ </span>}
-              {list.name}
-            </span>
-            <ListKindMark list={list} compact phone />
-          </span>
-          <span className="ml-3 shrink-0 text-sm text-content-muted">
-            {open}
-          </span>
-        </button>
-      </li>
+  // a list's or a group's name where it is picked: its colour, its star
+  const named = (item: { name: string; color: string | null; favorite?: boolean }) => (
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      {item.color && (
+        <span
+          aria-hidden
+          style={{ background: readable(item.color, "mark") }}
+          className="h-3 w-3 shrink-0 rounded-full"
+        />
+      )}
+      <span className="min-w-0 truncate">
+        {item.favorite && <span className="text-accent">★ </span>}
+        {item.name}
+      </span>
+    </span>
+  );
+
+  const cardGrid = (items: List[], key: string, nested = false) =>
+    items.length > 0 && (
+      // the first block keeps the same 8px off the top as the last
+      // card's margin leaves under it (a group's header has its own)
+      <div
+        key={key}
+        data-nested={nested ? "" : undefined}
+        className="first:pt-2"
+      >
+        {items.map((list) => (
+          <ListCard
+            key={list.id}
+            list={list}
+            count={countOf(list)}
+            rows={8}
+            lines={2}
+            onOpen={() => setOpenId(list.id)}
+          />
+        ))}
+      </div>
     );
-  };
 
   // a tapped group gets a screen of its own: its member lists stay off
   // the index, same as the desktop panel
@@ -298,9 +297,10 @@ export default function MobileLists() {
           </div>
         )}
 
-        <ul className="min-h-0 flex-1 overflow-auto">
+        {/* the index's own cards, as its fold of this group shows them */}
+        <CardScroll key={`g${currentGroup.id}`} deps={[lists, tasks, scope]}>
           {members.length === 0 && (
-            <Empty className="flex flex-col items-center gap-3">
+            <Empty as="p" className="flex flex-col items-center gap-3">
               No {noun}s in this group yet - add one below.
               {/* an empty group's one other use: getting rid of it,
                   without a trip into its settings */}
@@ -316,8 +316,8 @@ export default function MobileLists() {
               </button>
             </Empty>
           )}
-          {members.map((list) => listRow(list))}
-        </ul>
+          {cardGrid(members, "m")}
+        </CardScroll>
 
         {/* filling a group from inside it: a new list lands here
             directly, and an existing one can be moved in without going
@@ -395,37 +395,61 @@ export default function MobileLists() {
     const plain = ungrouped.filter(
       (l) => !l.favorite && !sinksInPanel(l.name),
     );
-    // the jump sheet: every list by name, with its group under it
-    const jumpItems = orderLists(scoped.lists, tasks, alpha).filter((l) =>
-      l.name.toLowerCase().includes(jumpQuery.trim().toLowerCase()),
-    );
-    const cardGrid = (items: List[], key: string, nested = false) =>
-      items.length > 0 && (
-        // the first block keeps the same 8px off the top as the last
-        // card's margin leaves under it (a group's header has its own)
-        <div
-          key={key}
-          data-nested={nested ? "" : undefined}
-          className="first:pt-2"
-        >
-          {items.map((list) => (
-            <ListCard
-              key={list.id}
-              list={list}
-              count={countOf(list)}
-              rows={8}
-              lines={2}
-              onOpen={() => setOpenId(list.id)}
-            />
-          ))}
-        </div>
-      );
-    const groupCards = (group: (typeof groups)[number]) => {
-      const members = orderLists(
+    const membersOf = (group: (typeof groups)[number]) =>
+      orderLists(
         scoped.lists.filter((l) => l.group_id === group.id),
         tasks,
         alpha,
       );
+    const sunk = ungrouped.filter((l) => sinksInPanel(l.name));
+    const topGroups = orderedGroups.filter((g) => !sinksInPanel(g.name));
+    const sunkGroups = orderedGroups.filter((g) => sinksInPanel(g.name));
+    // Go to: the index as a tree, in its order - a group opens as a list
+    // does. A query keeps the lists it names, under their group, and all
+    // of a group it names.
+    const wanted = jumpQuery.trim().toLowerCase();
+    const matches = (item: { name: string }) =>
+      item.name.toLowerCase().includes(wanted);
+    const jumpRows = (items: List[]) =>
+      items.map((list) => ({
+        key: String(list.id),
+        label: named(list),
+        onSelect: () => {
+          setJumpOpen(false);
+          setOpenId(list.id);
+        },
+      }));
+    const jumpLoose = (key: string, items: List[]) => {
+      const rows = jumpRows(items.filter(matches));
+      return rows.length > 0 ? [{ key, rows }] : [];
+    };
+    const jumpGroup = (group: (typeof groups)[number]) => {
+      const members = membersOf(group);
+      const rows = jumpRows(matches(group) ? members : members.filter(matches));
+      if (rows.length === 0 && !matches(group)) return [];
+      return [
+        {
+          key: `g${group.id}`,
+          title: named(group),
+          onSelect: () => {
+            setJumpOpen(false);
+            setGroupId(group.id);
+          },
+          rows,
+        },
+      ];
+    };
+    const jumpGroups: JumpGroup[] = !jumpOpen
+      ? []
+      : [
+          ...jumpLoose("s", starred),
+          ...topGroups.flatMap(jumpGroup),
+          ...jumpLoose("u", plain),
+          ...sunkGroups.flatMap(jumpGroup),
+          ...jumpLoose("us", sunk),
+        ];
+    const groupCards = (group: (typeof groups)[number]) => {
+      const members = membersOf(group);
       const folded = cardsCollapsed.has(group.id);
       return (
         <div key={`g${group.id}`}>
@@ -500,37 +524,13 @@ export default function MobileLists() {
                 <CloseIcon />
               </button>
             </div>
-            <ul className="min-h-0 flex-1 overflow-auto">
-              {jumpItems.map((list) => (
-                <li key={list.id}>
-                  <button
-                    onClick={() => {
-                      setJumpOpen(false);
-                      setOpenId(list.id);
-                    }}
-                    className={`flex w-full items-center gap-2 border-b border-line/60 text-left ${ROW}`}
-                  >
-                    {list.color && (
-                      <span
-                        aria-hidden
-                        style={{ background: readable(list.color, "mark") }}
-                        className="h-3 w-3 shrink-0 rounded-full"
-                      />
-                    )}
-                    <span className="min-w-0 flex-1 truncate">
-                      {list.favorite && <span className="text-accent">★ </span>}
-                      {list.name}
-                    </span>
-                    <span className="shrink-0 text-xs text-content-muted">
-                      {groups.find((g) => g.id === list.group_id)?.name ?? ""}
-                    </span>
-                  </button>
-                </li>
-              ))}
-              {jumpItems.length === 0 && (
-                <Empty>Nothing matches.</Empty>
+            {/* up by the first group's rule: the bar over it draws one already */}
+            <div className="-mt-px min-h-0 flex-1 overflow-auto">
+              <JumpList groups={jumpGroups} />
+              {jumpGroups.length === 0 && (
+                <Empty as="p">Nothing matches.</Empty>
               )}
-            </ul>
+            </div>
           </div>
         )}
         {/* the desktop's Lists and Checklists pages, behind one tab */}
@@ -543,33 +543,20 @@ export default function MobileLists() {
           current={scope}
           onSelect={setScope}
         />
-        <div className="relative min-h-0 flex-1">
-          <div
-            ref={cardsScroll}
-            onScroll={onCardsScroll}
-            // 8px each side; with the scrubber, 8px off its strip instead
-            className={`h-full overflow-auto pl-2 ${
-              scrub.scrollable ? SCRUB_PAD : "pr-2"
-            }`}
-          >
-            {scoped.groups.length === 0 && ungrouped.length === 0 && (
-              <Empty as="p">
-                {scope === "checklist"
-                  ? "No checklists yet - for things you pack or check again and again."
-                  : "No lists yet."}
-              </Empty>
-            )}
-            {cardGrid(starred, "s")}
-            {orderedGroups.filter((g) => !sinksInPanel(g.name)).map(groupCards)}
-            {cardGrid(plain, "u")}
-            {orderedGroups.filter((g) => sinksInPanel(g.name)).map(groupCards)}
-            {cardGrid(
-              ungrouped.filter((l) => sinksInPanel(l.name)),
-              "us",
-            )}
-          </div>
-          <Scrubber box={cardsScroll} scrub={scrub} />
-          </div>
+        <CardScroll key="index" deps={[cardsCollapsed, lists, tasks, scope]}>
+          {scoped.groups.length === 0 && ungrouped.length === 0 && (
+            <Empty as="p">
+              {scope === "checklist"
+                ? "No checklists yet - for things you pack or check again and again."
+                : "No lists yet."}
+            </Empty>
+          )}
+          {cardGrid(starred, "s")}
+          {topGroups.map(groupCards)}
+          {cardGrid(plain, "u")}
+          {sunkGroups.map(groupCards)}
+          {cardGrid(sunk, "us")}
+        </CardScroll>
         {/* 8px everywhere: over the chips, between them and the field,
             and under the field down to the tab bar */}
         <div className="flex flex-col gap-2 border-t border-line p-2">

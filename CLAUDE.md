@@ -26,7 +26,8 @@ already there.
      `BUTTON_DANGER`, `FIELD`, `ADD_FIELD`, `ADD_BUTTON`, `CHOICE_BUTTON` (one choice of a few, in the content),
      `Toggle`), `src/mobile/settings/rows.tsx` (`Section`, `ValueRow`, `SwitchRow`,
      `NumberRow`, `ChoiceRow`, `ActionRow`, `Sheet`, `SelectField` for a choice inside a form), `src/mobile/DayHeader.tsx` (the day
-     navigator), the Lists/Checklists tab switch in `src/mobile/MobileLists.tsx`.
+     navigator), `src/mobile/JumpList.tsx` (a tree of places to jump to: groups with their rows
+     indented), `src/mobile/WritingArea.tsx` (the Journal's and a note's textarea), the Lists/Checklists tab switch in `src/mobile/MobileLists.tsx`.
    - **Plugins:** `plugins/_sdk/base.css` and the SDK modules (`chart.js`, `metric-card.js`,
      `icons.js`); on the phone (`html[data-compact]`) `kit.js` (`hyKit`), the mirror of the
      phone kit above, with `hypomnema.back` for the phone's back press.

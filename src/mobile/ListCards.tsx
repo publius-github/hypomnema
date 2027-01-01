@@ -1,3 +1,4 @@
+import { useRef, type ReactNode } from "react";
 import { useListSections } from "../hooks/useColumnSections";
 import {
   StatusIcon,
@@ -19,6 +20,7 @@ import {
 } from "../lib/tasks";
 import { readable, themeColors } from "../lib/color";
 import { useAppStore } from "../store";
+import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
 import type { List } from "../types";
 
 /**
@@ -123,6 +125,38 @@ export default function ListCard({
         )}
       </span>
     </button>
+  );
+}
+
+/**
+ * What the cards scroll in, with the side scrubber: the Lists index and a
+ * group's screen. `deps` re-measures the scrubber when the cards, their
+ * folds or their tasks change; a `key` per screen, or the next one would
+ * start with the marks of the last.
+ */
+export function CardScroll({
+  deps,
+  children,
+}: {
+  deps: unknown[];
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const { scrub, onScroll } = useScrubber(box, deps);
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div
+        ref={box}
+        onScroll={onScroll}
+        // 8px each side; with the scrubber, 8px off its strip instead
+        className={`h-full overflow-auto pl-2 ${
+          scrub.scrollable ? SCRUB_PAD : "pr-2"
+        }`}
+      >
+        {children}
+      </div>
+      <Scrubber box={box} scrub={scrub} />
+    </div>
   );
 }
 

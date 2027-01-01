@@ -338,6 +338,61 @@ describe("MobileApp smoke", () => {
     expect(await screen.findByRole("button", { name: "Back to Lists" })).toBeTruthy();
   });
 
+  it("goes to a group from the Go to tree, and back to the index by its tab", async () => {
+    const base = {
+      sort_order: 0,
+      color: null,
+      archived: false,
+      auto: false,
+      favorite: false,
+      description: "",
+      kind: "todo" as const,
+    };
+    const lists = [
+      { ...base, id: 3, name: "Errands", group_id: 7 },
+      { ...base, id: 4, name: "Loose", group_id: null },
+    ];
+    const groups = [{ id: 7, name: "Home", color: null, sort_order: 0 }];
+    const tasks = [makeTask({ id: 100, title: "buy bread", list_id: 3 })];
+    dispatchCommands(
+      invokeMock,
+      baseHandlers({
+        tasks_snapshot: () => tasks,
+        lists_all: () => lists,
+        list_groups_all: () => groups,
+      }),
+    );
+    useAppStore.setState({
+      config: { ...defaultConfig, sync_auto: false },
+      vaultPath: "/vault",
+      lists,
+      groups,
+      tasks,
+      today: todayISO(),
+    });
+
+    render(<MobileApp />);
+
+    const tab = await screen.findByRole("button", { name: "Lists" });
+    fireEvent.click(tab);
+    fireEvent.click(await screen.findByRole("button", { name: "Go to…" }));
+    // a list's name keeps its group over it, and drops the lists outside
+    fireEvent.change(screen.getByPlaceholderText("Go to a list"), {
+      target: { value: "err" },
+    });
+    expect(screen.queryByRole("button", { name: "Loose" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Home" }));
+
+    // the group's lists are the index's cards, their tasks in sight
+    expect(await screen.findByLabelText("Group settings")).toBeTruthy();
+    fireEvent.click(screen.getByText("buy bread"));
+    expect(await screen.findByRole("button", { name: "Back to Home" })).toBeTruthy();
+
+    // the tab pressed again leaves both the list and the group
+    fireEvent.click(tab);
+    expect(await screen.findByRole("button", { name: "Go to…" })).toBeTruthy();
+  });
+
   it("reaches Upcoming through the More tab and adds a birthday", async () => {
     dispatchCommands(
       invokeMock,
