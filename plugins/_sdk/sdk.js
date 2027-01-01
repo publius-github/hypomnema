@@ -70,6 +70,18 @@
     listeners.forEach((fn) => fn(theme));
   }
 
+  // the phone's screen shrinks around the on-screen keyboard (src/mobile/keyboard.ts)
+  // and this frame with it: the field being typed in stays in sight
+  let frameHeight = window.innerHeight;
+  window.addEventListener("resize", () => {
+    const shrank = window.innerHeight < frameHeight;
+    frameHeight = window.innerHeight;
+    const field = document.activeElement;
+    if (shrank && document.documentElement.hasAttribute("data-compact") && field && field.matches("input, textarea")) {
+      field.scrollIntoView({ block: "nearest" });
+    }
+  });
+
   window.addEventListener("message", (event) => {
     const m = event.data;
     if (event.source !== parent || !m || m.channel !== CHANNEL) return;
@@ -78,8 +90,8 @@
     } else if (m.type === "nav") {
       navListeners.forEach((fn) => fn(m.id));
     } else if (m.type === "keyboard") {
-      // the on-screen keyboard's height (src/mobile/keyboard.ts): the window does not
-      // shrink for it, so base.css stands the sheets and screens on it
+      // how much of this frame the on-screen keyboard still covers (PluginPanel.tsx):
+      // base.css stands the sheets and screens on it
       document.documentElement.style.setProperty("--hy-keyboard", `${Number(m.inset) || 0}px`);
     } else if (m.type === "back") {
       const top = backSteps.pop();

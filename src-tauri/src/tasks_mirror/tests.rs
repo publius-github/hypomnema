@@ -824,3 +824,166 @@ fn stamped_list_file_still_imports() {
         .any(|t| t.list_id == Some(list.id) && t.title == "bread"));
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// A list with tasks `(title, status)` in that manual order, and its file.
+fn status_list(conn: &Connection, dir: &Path, rows: &[(&str, &str)]) -> (i64, PathBuf) {
+    let list = list_create(conn, "Mixed", None, false).unwrap();
+    for (title, status) in rows {
+        add(conn, Some(list.id), None, title, status);
+    }
+    (list.id, dir.join("Mixed.md"))
+}
+
+fn add(
+    conn: &Connection,
+    list: Option<i64>,
+    parent: Option<i64>,
+    title: &str,
+    status: &str,
+) -> i64 {
+    let task = task_create(
+        conn,
+        &NewTask {
+            list_id: list,
+            parent_task_id: parent,
+            ..new_task(title)
+        },
+    )
+    .unwrap();
+    let patch = TaskPatch {
+        status: Some(status.into()),
+        ..Default::default()
+    };
+    task_update(conn, task.id, &patch).unwrap();
+    task.id
+}
+
+fn export_file(conn: &Connection, dir: &Path, path: &Path, ids: bool) -> String {
+    export(
+        conn,
+        dir,
+        &dir.join("base"),
+        &dir.join("config"),
+        TODAY,
+        &HashSet::new(),
+        &opts(ids, false),
+    )
+    .unwrap();
+    fs::read_to_string(path).unwrap()
+}
+
+/// The task part of a file, below its comment header.
+fn body(content: &str) -> &str {
+    content.split_once("\n\n").unwrap().1
+}
+
+fn manual_order(conn: &Connection) -> Vec<String> {
+    tasks::manual_parent_tasks(conn)
+        .unwrap()
+        .into_iter()
+        .map(|t| t.title)
+        .collect()
+}
+
+#[test]
+fn lines_are_sorted_by_status_and_blocks_set_off() {
+    let (conn, dir) = setup("status-sort");
+    let (list, path) = status_list(
+        &conn,
+        &dir,
+        &[("dropped", "dropped"), ("done", "done"), ("open a", "todo")],
+    );
+    let block = add(&conn, Some(list), None, "block", "todo");
+    add(&conn, Some(list), None, "waiting", "waiting");
+    add(&conn, Some(list), None, "later", "postponed");
+    add(&conn, Some(list), None, "open b", "todo");
+    add(&conn, None, Some(block), "sub done", "done");
+    add(&conn, None, Some(block), "sub waiting", "waiting");
+    add(&conn, None, Some(block), "sub open", "todo");
+
+    for ids in [false, true] {
+        let content = export_file(&conn, &dir, &path, ids);
+        if !ids {
+            assert_eq!(
+                body(&content),
+                "- [ ] open a\n\n\
+                 - [ ] block\n  - [ ] sub open\n  - [xz] sub waiting\n  - [x] sub done\n\n\
+                 - [ ] open b\n- [z] later\n- [xz] waiting\n- [x] done\n- [zz] dropped\n"
+            );
+        }
+        // sorting the file is not an edit, with a base or without one
+        for base in [None, Some(content.as_str())] {
+            assert!(!import_file(&conn, &path, &content, TODAY, ids, base).unwrap());
+        }
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn sorting_by_status_never_becomes_the_manual_order() {
+    let (conn, dir) = setup("status-manual");
+    let (list, path) = status_list(
+        &conn,
+        &dir,
+        &[
+            ("a", "done"),
+            ("b", "todo"),
+            ("c", "done"),
+            ("d", "todo"),
+            ("e", "todo"),
+        ],
+    );
+    let parent = add(&conn, Some(list), None, "p", "todo");
+    for (title, status) in [("s1", "done"), ("s2", "todo"), ("s3", "todo")] {
+        add(&conn, None, Some(parent), title, status);
+    }
+    // a deleted line and a status changed in place shift every line below
+    let base = export_file(&conn, &dir, &path, false);
+    let edited = base
+        .replace("- [ ] b\n", "")
+        .replace("- [x] a\n", "- [ ] a\n")
+        .replace("  - [ ] s2\n", "");
+    assert!(import_file(&conn, &path, &edited, TODAY, false, Some(&base)).unwrap());
+    assert_eq!(manual_order(&conn), ["a", "c", "d", "e", "p"]);
+    let subs: Vec<String> = tasks::subtasks_all(&conn)
+        .unwrap()
+        .into_iter()
+        .map(|t| t.title)
+        .collect();
+    assert_eq!(subs, ["s1", "s3"]);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn moved_and_new_lines_take_their_place_among_their_status() {
+    let (conn, dir) = setup("status-moves");
+    let (_, path) = status_list(
+        &conn,
+        &dir,
+        &[("a", "todo"), ("x", "done"), ("b", "todo"), ("c", "todo")],
+    );
+    // file: a b c x - c goes to the top, one new line in the middle, one
+    // open line at the very foot, under the done ones
+    let base = export_file(&conn, &dir, &path, true);
+    let line = |title: &str| {
+        let found = base.lines().find(|l| l.contains(&format!("] {title} ^")));
+        format!("{}\n", found.unwrap())
+    };
+    let header = base.split_once("\n\n").unwrap().0;
+    let edited = format!(
+        "{header}\n\n{}{}- [ ] mid\n{}{}- [ ] foot\n",
+        line("c"),
+        line("a"),
+        line("b"),
+        line("x")
+    );
+    assert!(import_file(&conn, &path, &edited, TODAY, true, Some(&base)).unwrap());
+    assert_eq!(manual_order(&conn), ["c", "a", "mid", "x", "b", "foot"]);
+
+    let after = export_file(&conn, &dir, &path, false);
+    assert_eq!(
+        body(&after),
+        "- [ ] c\n- [ ] a\n- [ ] mid\n- [ ] b\n- [ ] foot\n- [x] x\n"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}

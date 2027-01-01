@@ -314,6 +314,11 @@ html.mobile .touch-controls button {
   min-width: 2.125rem;
 }
 
+/* = controls.tsx ACTION_WIDTH: the dialogs the phone shares with the desktop */
+html.mobile :is(.btn-primary, .btn-secondary, .btn-danger) {
+  min-width: 5.5rem;
+}
+
 html.mobile .phone-prose {
   /* the phone's body type (controls.tsx TEXT), the Day rows' 15px */
   --editor-font-size: 0.9375rem;
@@ -355,10 +360,18 @@ html.mobile .phone-prose .cm-line {
  * the system bars while every other screen behaved. Pad a child instead.
  */
 .safe-area {
-  padding-top: max(env(safe-area-inset-top, 0px), var(--safe-top, 0px));
+  /* With the keyboard up the page is taller than what is visible and may
+     have slid under the status bar (src/mobile/keyboard.ts): the screen
+     keeps to the visible part. The keyboard covers the gesture bar, so at
+     the bottom the larger of the two is the room to leave. */
+  padding-top: calc(
+    max(env(safe-area-inset-top, 0px), var(--safe-top, 0px)) +
+      var(--viewport-top, 0px)
+  );
   padding-bottom: max(
     env(safe-area-inset-bottom, 0px),
-    var(--safe-bottom, 0px)
+    var(--safe-bottom, 0px),
+    var(--keyboard, 0px)
   );
   /* Landscape with a cutout, and nothing to tune: a side inset is
      always a real notch rather than a bar the layout might survive. */

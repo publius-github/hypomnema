@@ -27,6 +27,7 @@ import type { Commands } from "../../src/lib/ipc";
 type Args = Record<string, unknown>;
 
 const params = new URLSearchParams(window.location.search);
+let stamps = 0;
 const DEMO = params.has("demo");
 const VAULT = "C:\\Users\\e2e\\Hypomnema";
 
@@ -90,6 +91,8 @@ const state = {
   notes: new Map<string, string>(),
   journal: new Map<string, string>(),
   nextId: 1,
+  /** scheduled.yml, as far as a delete and its Undo need it: the one event or nothing */
+  scheduled: "events:\n  - title: Conference talk\n",
 };
 
 function makeList(name: string, patch: Partial<List> = {}): List {
@@ -129,6 +132,7 @@ function makeTask(fields: NewTask & Partial<Task>): Task {
     rule_key: null,
     period_key: null,
     dow_label: null,
+    missed: 0,
     ...fields,
   } as Task;
 }
@@ -397,8 +401,11 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
     state.config = { ...state.config, ...(a.patch as Partial<AppConfig>) };
     return state.config;
   },
-  config_file_get: () => "",
-  config_file_set: () => [],
+  config_file_get: (a) => (a.file === "scheduled.yml" ? state.scheduled : ""),
+  config_file_set: (a) => {
+    if (a.file === "scheduled.yml") state.scheduled = String(a.content);
+    return [];
+  },
   engine_run: () => ({ ...emptyOutcome, errors: configErrors }),
 
   // tasks and lists
@@ -611,9 +618,14 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
           { date: isoDate(20), title: "Conference talk: plain files that outlive their apps", time: "14:00", source: "scheduled.yml" },
           { date: isoDate(34), title: "Book club: The Pragmatic Programmer", time: "19:00", source: "scheduled.yml" },
         ]
-      : [{ date: isoDate(20), title: "Conference talk", time: "14:00", source: "scheduled.yml" }],
+      : state.scheduled.includes("Conference talk")
+        ? [{ date: isoDate(20), title: "Conference talk", time: "14:00", source: "scheduled.yml" }]
+        : [],
     ...noErrors,
   }),
+  scheduled_edit: (a) => {
+    if (a.replacement === null) state.scheduled = "events: []\n";
+  },
   // the edit itself is the core's (config_files.rs tests); the window's
   // part is sending the row it opened, checked through __e2eCalls
   recurring_edit: () => undefined,
@@ -705,8 +717,12 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
   kb_tree: () => kbTree(),
   kb_read: (a) => state.notes.get(String(a.path)) ?? "",
   kb_write: (a) => {
-    state.notes.set(String(a.path), String(a.content));
-    return String(a.content);
+    // ?stamp: the core keeps a header on a saved note, new at every save
+    const text = params.has("stamp")
+      ? `Last edited: save ${++stamps}\n${String(a.content).replace(/^Last edited: .*\n/, "")}`
+      : String(a.content);
+    state.notes.set(String(a.path), text);
+    return text;
   },
   kb_create: (a) => {
     state.notes.set(String(a.path), "");

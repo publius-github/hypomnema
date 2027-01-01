@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DatePick } from "../components/dateFields";
+import { ConfirmModal } from "../components/dialogs";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import type {
@@ -11,7 +12,7 @@ import type {
   ScheduledEvent,
   UpcomingResult,
 } from "../types";
-import { ruleOf, scheduleWords } from "../lib/rules";
+import { RULE_HISTORY_NOTE, ruleOf, scheduleWords } from "../lib/rules";
 import {
   ScheduleBuilder,
   buildEvery,
@@ -19,7 +20,8 @@ import {
   parseSchedule,
   type BuilderState,
 } from "../components/ScheduleBuilder";
-import { AddBox, Banner, BUTTON_PRIMARY, Empty, FIELD, ROW, TabSwitch } from "./controls";
+import { AddBox, Banner, EditActions, Empty, FIELD, ROW, TabSwitch } from "./controls";
+import { useBackStep } from "./back";
 
 type Sub = "scheduled" | "birthdays" | "recurring";
 
@@ -112,6 +114,7 @@ function Scheduled({
   result: UpcomingResult | null;
   act: Act;
 }) {
+  const deleteConfigRow = useAppStore((s) => s.deleteConfigRow);
   const [date, setDate] = useState("");
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("");
@@ -168,50 +171,27 @@ function Scheduled({
           const opened = editing === key;
           return (
           <li key={key} className={`border-b border-line/60 ${ROW}`}>
-            <div className="flex items-start justify-between gap-3">
-              {/* the row opens on a tap; closed, a long title stops at
-                  two lines so one event never fills the screen */}
-              <button
-                onClick={() => open(event, key)}
-                aria-expanded={opened}
-                className="min-w-0 flex-1 text-left"
+            {/* the row opens on a tap; closed, a long title stops at
+                two lines so one event never fills the screen */}
+            <button
+              onClick={() => open(event, key)}
+              aria-expanded={opened}
+              className="w-full min-w-0 text-left"
+            >
+              <span
+                className={`wrap-break-word ${opened ? "block" : CLAMP_TITLE}`}
               >
-                <span
-                  className={`wrap-break-word ${opened ? "block" : CLAMP_TITLE}`}
-                >
-                  {event.title}
-                </span>
-                <span className="text-xs text-content-muted">
-                  {event.date}
-                  {event.time && ` · ${event.time}`}
-                  {event.source !== "scheduled.yml" && ` · ${event.source}`}
-                </span>
-              </button>
-              {/* Only rows that live in the root scheduled.yml can be
-                  spliced back by index; a pack's row is shown but not
-                  edited, exactly as on the desktop. */}
-              {event.source === "scheduled.yml" && (
-                <span className="flex shrink-0 gap-3">
-                  <button
-                    onClick={() =>
-                      void act(() =>
-                        invoke("scheduled_edit", {
-                          original: {
-                            date: event.date,
-                            title: event.title,
-                            time: event.time,
-                          },
-                          replacement: null,
-                        }),
-                      )
-                    }
-                    className="text-sm text-danger"
-                  >
-                    Delete
-                  </button>
-                </span>
-              )}
-            </div>
+                {event.title}
+              </span>
+              <span className="text-xs text-content-muted">
+                {event.date}
+                {event.time && ` · ${event.time}`}
+                {event.source !== "scheduled.yml" && ` · ${event.source}`}
+              </span>
+            </button>
+            {/* Only rows that live in the root scheduled.yml can be
+                spliced back by index; a pack's row is shown but not
+                edited, exactly as on the desktop. */}
             {opened && event.source === "scheduled.yml" && (
               <div className="mt-2 flex flex-col gap-2">
                 <DatePick
@@ -234,9 +214,9 @@ function Scheduled({
                   }
                   className={`${FIELD} bg-surface-alt`}
                 />
-                <button
-                  onClick={() => {
-                    if (!draft.date || !draft.title.trim()) return;
+                <EditActions
+                  valid={draft.date !== "" && draft.title.trim() !== ""}
+                  onSave={() => {
                     void act(() =>
                       invoke("scheduled_edit", {
                         original: {
@@ -251,10 +231,21 @@ function Scheduled({
                       }),
                     ).then(() => setEditing(null));
                   }}
-                  className={BUTTON_PRIMARY}
-                >
-                  Save
-                </button>
+                  onDelete={() =>
+                    void act(() =>
+                      deleteConfigRow("scheduled.yml", event.title, () =>
+                        invoke("scheduled_edit", {
+                          original: {
+                            date: event.date,
+                            title: event.title,
+                            time: event.time,
+                          },
+                          replacement: null,
+                        }),
+                      ),
+                    ).then(() => setEditing(null))
+                  }
+                />
               </div>
             )}
           </li>
@@ -272,6 +263,7 @@ function Birthdays({
   result: BirthdaysResult | null;
   act: Act;
 }) {
+  const deleteConfigRow = useAppStore((s) => s.deleteConfigRow);
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
   const [year, setYear] = useState("");
@@ -332,44 +324,21 @@ function Birthdays({
           const opened = editing === key;
           return (
           <li key={key} className={`border-b border-line/60 ${ROW}`}>
-            <div className="flex items-start justify-between gap-3">
-              <button
-                onClick={() => open(entry, key)}
-                aria-expanded={opened}
-                className="min-w-0 flex-1 text-left"
+            <button
+              onClick={() => open(entry, key)}
+              aria-expanded={opened}
+              className="w-full min-w-0 text-left"
+            >
+              <span
+                className={`wrap-break-word ${opened ? "block" : CLAMP_TITLE}`}
               >
-                <span
-                  className={`wrap-break-word ${opened ? "block" : CLAMP_TITLE}`}
-                >
-                  {entry.name}
-                </span>
-                <span className="text-xs text-content-muted">
-                  {entry.next_occurrence} · in {entry.days_until} d
-                  {entry.turns !== null && ` · turns ${entry.turns}`}
-                </span>
-              </button>
-              {entry.source === "birthdays.yml" && (
-                <span className="flex shrink-0 gap-3">
-                  <button
-                    onClick={() =>
-                      void act(() =>
-                        invoke("birthday_edit", {
-                          original: {
-                            name: entry.name,
-                            date: entry.date,
-                            year: entry.year,
-                          },
-                          replacement: null,
-                        }),
-                      )
-                    }
-                    className="text-sm text-danger"
-                  >
-                    Delete
-                  </button>
-                </span>
-              )}
-            </div>
+                {entry.name}
+              </span>
+              <span className="text-xs text-content-muted">
+                {entry.next_occurrence} · in {entry.days_until} d
+                {entry.turns !== null && ` · turns ${entry.turns}`}
+              </span>
+            </button>
             {opened && entry.source === "birthdays.yml" && (
               <div className="mt-2 flex flex-col gap-2">
                 <input
@@ -397,13 +366,11 @@ function Birthdays({
                   inputMode="numeric"
                   className={`${FIELD} bg-surface-alt`}
                 />
-                <button
-                  onClick={() => {
-                    if (
-                      !draft.name.trim() ||
-                      !/^\d{2}-\d{2}$/.test(draft.date)
-                    )
-                      return;
+                <EditActions
+                  valid={
+                    draft.name.trim() !== "" && /^\d{2}-\d{2}$/.test(draft.date)
+                  }
+                  onSave={() => {
                     void act(() =>
                       invoke("birthday_edit", {
                         original: {
@@ -415,10 +382,21 @@ function Birthdays({
                       }),
                     ).then(() => setEditing(null));
                   }}
-                  className={BUTTON_PRIMARY}
-                >
-                  Save
-                </button>
+                  onDelete={() =>
+                    void act(() =>
+                      deleteConfigRow("birthdays.yml", entry.name, () =>
+                        invoke("birthday_edit", {
+                          original: {
+                            name: entry.name,
+                            date: entry.date,
+                            year: entry.year,
+                          },
+                          replacement: null,
+                        }),
+                      ),
+                    ).then(() => setEditing(null))
+                  }
+                />
               </div>
             )}
           </li>
@@ -444,6 +422,10 @@ function Recurring({
     index: number;
     original: RecurringRule;
   } | null>(null);
+  // asked first, as on the desktop: the rule's history goes with it, so
+  // there is no Undo to offer
+  const [confirmDelete, setConfirmDelete] = useState<typeof editing>(null);
+  useBackStep(confirmDelete !== null, () => setConfirmDelete(null));
   const [draft, setDraft] = useState<{
     schedule: BuilderState;
     description: string;
@@ -516,49 +498,29 @@ function Recurring({
             key={`${rule.source}-${index}`}
             className={`border-b border-line/60 ${ROW}`}
           >
-            <div className="flex items-start justify-between gap-3">
-              <button
-                onClick={() => open(rule, index)}
-                aria-expanded={opened}
-                className="min-w-0 flex-1 text-left"
+            <button
+              onClick={() => open(rule, index)}
+              aria-expanded={opened}
+              className="w-full min-w-0 text-left"
+            >
+              <span
+                className={`wrap-break-word ${opened ? "block" : CLAMP_TITLE}`}
               >
+                {rule.description || rule.items.join(", ")}
+              </span>
+              <span className="block wrap-break-word text-xs text-content-muted">
+                {rule.next_occurrence && `${rule.next_occurrence} · `}
+                {scheduleWords(rule)}
+                {rule.source !== "recurring.yml" && ` · ${rule.source}`}
+              </span>
+              {rule.description && (
                 <span
-                  className={`wrap-break-word ${opened ? "block" : CLAMP_TITLE}`}
+                  className={`wrap-break-word text-xs text-content-muted ${opened ? "block" : CLAMP_NOTE}`}
                 >
-                  {rule.description || rule.items.join(", ")}
-                </span>
-                <span className="block wrap-break-word text-xs text-content-muted">
-                  {rule.next_occurrence && `${rule.next_occurrence} · `}
-                  {scheduleWords(rule)}
-                  {rule.source !== "recurring.yml" && ` · ${rule.source}`}
-                </span>
-                {rule.description && (
-                  <span
-                    className={`wrap-break-word text-xs text-content-muted ${opened ? "block" : CLAMP_NOTE}`}
-                  >
-                    {rule.items.join(", ")}
-                  </span>
-                )}
-              </button>
-              {rule.source === "recurring.yml" && (
-                <span className="flex shrink-0 gap-3">
-                  <button
-                    onClick={() =>
-                      void act(() =>
-                        invoke("recurring_edit", {
-                          index,
-                          original: ruleOf(rule),
-                          replacement: null,
-                        }),
-                      )
-                    }
-                    className="text-sm text-danger"
-                  >
-                    Delete
-                  </button>
+                  {rule.items.join(", ")}
                 </span>
               )}
-            </div>
+            </button>
             {opened && editing && rule.source === "recurring.yml" && (
               <div className="mt-2 flex flex-col gap-2">
                 <ScheduleBuilder
@@ -585,8 +547,11 @@ function Recurring({
                   placeholder="One task per line; {List} prefix picks a list"
                   className="resize-none rounded-lg border border-line bg-surface-alt px-3 py-2 outline-hidden focus:border-accent"
                 />
-                <button
-                  onClick={() => {
+                <EditActions
+                  valid={
+                    Boolean(buildSchedule(draft.schedule)) && draft.items.trim() !== ""
+                  }
+                  onSave={() => {
                     const lines = draft.items
                       .split("\n")
                       .map((line) => line.trim())
@@ -612,16 +577,30 @@ function Recurring({
                       }),
                     ).then(() => setEditing(null));
                   }}
-                  className={BUTTON_PRIMARY}
-                >
-                  Save
-                </button>
+                  onDelete={() => setConfirmDelete(editing)}
+                />
               </div>
             )}
           </li>
           );
         })}
       </ul>
+      {confirmDelete && (
+        <ConfirmModal
+          title={`Delete rule "${
+            confirmDelete.original.description ||
+            confirmDelete.original.items.join(", ")
+          }"?`}
+          message={RULE_HISTORY_NOTE}
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => {
+            setConfirmDelete(null);
+            void act(() =>
+              invoke("recurring_edit", { ...confirmDelete, replacement: null }),
+            ).then(() => setEditing(null));
+          }}
+        />
+      )}
     </div>
   );
 }

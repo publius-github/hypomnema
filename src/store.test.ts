@@ -106,6 +106,41 @@ describe("store task mutations", () => {
     expect(error).toBe("late failure");
   });
 
+  it("a row deleted from a rule file comes back as the file was, unless the file changed since", async () => {
+    vi.useFakeTimers();
+    let file = "# mine\n- a\n- b\n";
+    dispatchCommands(invokeMock, {
+      config_file_get: () => file,
+      config_file_set: (args) => {
+        file = (args as { content: string }).content;
+        return [];
+      },
+    });
+    const store = useAppStore.getState();
+    const remove = async () => {
+      file = "- b\n";
+    };
+    const version = store.vaultVersion;
+
+    await store.deleteConfigRow("scheduled.yml", "a", remove);
+    expect(useAppStore.getState().undoEntry?.label).toBe('Deleted "a"');
+    await store.undoLast();
+    expect(file).toBe("# mine\n- a\n- b\n");
+    expect(useAppStore.getState().vaultVersion).toBe(version + 1);
+
+    await store.deleteConfigRow("scheduled.yml", "a", remove);
+    file = "- b\n- synced\n";
+    await store.undoLast();
+    expect(file).toBe("- b\n- synced\n");
+    expect(useAppStore.getState().error).toContain("has changed since");
+
+    // a refused delete offers nothing back
+    await expect(
+      store.deleteConfigRow("scheduled.yml", "a", () => Promise.reject(new Error("no"))),
+    ).rejects.toThrow("no");
+    expect(useAppStore.getState().undoEntry).toBeNull();
+  });
+
   it("delete offers Undo, and Undo puts the restored rows back", async () => {
     vi.useFakeTimers();
     const parent = makeTask({ title: "parent" });

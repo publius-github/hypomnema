@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "../components/icons";
 import PeriodBar from "../components/PeriodBar";
+import JumpList from "../mobile/JumpList";
 import { Sheet } from "../mobile/settings/rows";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
@@ -196,29 +197,21 @@ function TrackerIndexSheet({
       )}
       {open && (
         <Sheet title="Jump to" onClose={() => setOpen(false)}>
-          {/* the group heads are no smaller than their rows and sit at
-              the edge, the rows indented under them; a rule parts each
-              group from the sheet's title and from the one above */}
-          {groups.map((group) => (
-            <div key={group.title} className="border-t border-line pb-2 pt-1">
-              <div className="px-4 pb-1 pt-2 font-semibold">{group.title}</div>
-              {group.rows.map((row) => (
-                <button
-                  key={row.anchor}
-                  aria-current={active === row.anchor ? "location" : undefined}
-                  className={`flex min-h-12 w-full items-center pl-8 pr-4 text-left active:bg-line/40 ${
-                    active === row.anchor ? "bg-accent/15 text-accent" : ""
-                  }`}
-                  onClick={() => {
-                    setOpen(false);
-                    onJump(row.anchor);
-                  }}
-                >
-                  <span className="truncate">{row.name}</span>
-                </button>
-              ))}
-            </div>
-          ))}
+          <JumpList
+            groups={groups.map((group) => ({
+              key: group.title,
+              title: group.title,
+              rows: group.rows.map((row) => ({
+                key: row.anchor,
+                label: <span className="truncate">{row.name}</span>,
+                active: active === row.anchor,
+                onSelect: () => {
+                  setOpen(false);
+                  onJump(row.anchor);
+                },
+              })),
+            }))}
+          />
         </Sheet>
       )}
     </>

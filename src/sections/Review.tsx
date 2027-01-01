@@ -14,6 +14,7 @@ import {
   todayISO,
   weekdayShort,
   isClosed,
+  overdueTimes,
   STATUS_GLYPH,
   STATUS_GLYPH_CLASS,
 } from "../lib/tasks";
@@ -141,7 +142,7 @@ export default function Review() {
         </span>
         {task.overdue && !isClosed(task.status) && (
           <span className="rounded-sm bg-danger/15 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-danger">
-            Overdue
+            Overdue{overdueTimes(task) > 1 && ` x${overdueTimes(task)}`}
           </span>
         )}
         {task.time && (

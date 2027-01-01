@@ -74,6 +74,21 @@ export function isClosed(status: TaskStatus): boolean {
   return status === "done" || status === "dropped";
 }
 
+/**
+ * How many firings in a row an overdue task stands for: itself and the
+ * missed ones before it, which the engine closed as dropped. Its overdue
+ * mark says xN from two up.
+ */
+export function overdueTimes(task: Task): number {
+  return task.overdue && !isClosed(task.status) ? task.missed + 1 : 0;
+}
+
+/** The overdue mark in words, for tooltips and screen readers. */
+export function overdueLabel(task: Task): string {
+  const times = overdueTimes(task);
+  return times > 1 ? `Overdue, missed ${times} times in a row` : "Overdue";
+}
+
 export function nextStatus(status: TaskStatus, checklist = false): TaskStatus {
   if (checklist) return status === "todo" ? "done" : "todo";
   return STATUS_CYCLE[status];

@@ -663,12 +663,10 @@
     const k = K();
     const search = k.field({ type: "search", placeholder: "Search sets, dishes, foods", value: P.query, "aria-label": "Search", oninput: (e) => { P.query = e.target.value; listPhone.replaceChildren(...rowsPhone()); } });
     listPhone = h("div", { class: "hk-list" }, ...rowsPhone());
-    // as the Lists index's foot: what to make, its name, Add; the editor opens on it
+    // as the Lists index's foot: a button per kind, each opening its editor
     const add = k.addRow({
-      placeholder: "Name of the new one", kinds: [{ value: "set", label: "Set" }, { value: "dish", label: "Dish" }, { value: "food", label: "Food" }],
-      kind: P.addKind || "set", onKind: (v) => { P.addKind = v; },
+      kinds: [{ value: "set", label: "Set" }, { value: "dish", label: "Dish" }, { value: "food", label: "Food" }],
       onAdd: (name, kind) => {
-        P.addKind = kind;
         if (kind === "food") openFoodPhone(emptyFood(name));
         else openPresetPhone({ name, meal: "", cooked: kind === "dish" ? "" : null, items: [], isNew: true });
       },

@@ -5,7 +5,7 @@ import { addDaysISO, compareTasks, todayISO } from "../lib/tasks";
 import TaskRow from "./TaskRow";
 import type { OutlookEvent, Task } from "../types";
 import { PeriodHeader } from "./DayHeader";
-import { ADD_BUTTON, ADD_FIELD, Empty } from "./controls";
+import { AddBar, Empty } from "./controls";
 
 function monthStart(iso: string): Date {
   const [year, month] = iso.split("-").map(Number);
@@ -38,7 +38,6 @@ export default function MobileCalendar() {
   const [selected, setSelected] = useState(today);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [outlook, setOutlook] = useState<OutlookEvent[]>([]);
-  const [title, setTitle] = useState("");
 
   const first = cursor;
   const daysInMonth = new Date(
@@ -115,16 +114,6 @@ export default function MobileCalendar() {
     [tasks, selected],
   );
   const dayProjections = outlook.filter((event) => event.date === selected);
-
-  const add = () => {
-    const trimmed = title.trim();
-    if (!trimmed) return;
-    // a refused add gives the text back unless something new was typed
-    void createTask({ title: trimmed, scheduled_date: selected }).then((ok) => {
-      if (!ok) setTitle((now) => now || trimmed);
-    });
-    setTitle("");
-  };
 
   const cells: (string | null)[] = [
     ...Array<null>(weekdayIndex(first)).fill(null),
@@ -220,23 +209,13 @@ export default function MobileCalendar() {
       </div>
 
       {/* the desktop day list carries a QuickAdd under it; same here */}
-      <div className="flex gap-2 border-t border-line p-2">
-        <input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") add();
-          }}
-          placeholder={`New task on ${selected}`}
-          className={ADD_FIELD}
-        />
-        <button
-          onClick={add}
-          className={ADD_BUTTON}
-        >
-          Add
-        </button>
-      </div>
+      <AddBar
+        kinds={[
+          { id: "task", label: "Task", placeholder: `New task on ${selected}` },
+        ]}
+        keepOpen
+        onAdd={(title) => createTask({ title, scheduled_date: selected })}
+      />
     </div>
   );
 }

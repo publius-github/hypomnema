@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppStore } from "../store";
 import {
   orderGroups,
@@ -10,10 +10,10 @@ import { checklistProgress, useListSections } from "../hooks/useColumnSections";
 import ChecklistStrip from "../components/ChecklistStrip";
 import ListKindMark from "../components/ListKindMark";
 import Sections from "./Sections";
-import Scrubber, { SCRUB_PAD, useScrubber } from "./Scrubber";
-import ListCard from "./ListCards";
+import ListCard, { CardScroll } from "./ListCards";
+import JumpList, { type JumpGroup } from "./JumpList";
 import { useBackStep } from "./back";
-import { ADD_BUTTON, ADD_FIELD, BackButton, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, CloseIcon, Empty, FIELD, ROW, TabSwitch, TEXT, Toggle } from "./controls";
+import { AddBar, BackButton, BAR, BUTTON, BUTTON_DANGER, CloseIcon, Empty, FIELD, TabSwitch, TEXT, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
 import ColorSwatches from "./ColorSwatches";
 import type { List } from "../types";
@@ -48,12 +48,6 @@ export default function MobileLists() {
   // the open group's id: the index shows groups instead of their member
   // lists, a tapped group shows its members on a screen of their own
   const [groupId, setGroupId] = useState<number | null>(null);
-  const [title, setTitle] = useState("");
-  const [newList, setNewList] = useState("");
-  // what the index's bottom field creates: another list, or a group to
-  // file lists under. The phone had no way to make a group at all, which
-  // left the group screens unreachable on a vault that had none yet.
-  const [newKind, setNewKind] = useState<"list" | "group">("list");
   const [settingsOpen, setSettingsOpen] = useState(false);
   // which kind of list the screen is on: todo lists or checklists, the
   // desktop's two pages behind one tab (remembered on this phone)
@@ -79,9 +73,6 @@ export default function MobileLists() {
   // the open group's own settings fold, same shape as a list's
   const [groupSettings, setGroupSettings] = useState(false);
 
-  // the cards' side scrubber (`Scrubber`): groups are its headings,
-  // their lists its items, lists outside groups loose at the root
-  const cardsScroll = useRef<HTMLDivElement>(null);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [jumpQuery, setJumpQuery] = useState("");
   useBackStep(jumpOpen, () => setJumpOpen(false));
@@ -95,13 +86,6 @@ export default function MobileLists() {
       return new Set();
     }
   });
-  // re-measure when the cards, their folds or their tasks change
-  const { scrub, onScroll: onCardsScroll } = useScrubber(cardsScroll, [
-    cardsCollapsed,
-    lists,
-    tasks,
-    scope,
-  ]);
   const toggleCardsGroup = (id: number) =>
     setCardsCollapsed((prev) => {
       const next = new Set(prev);
@@ -143,7 +127,6 @@ export default function MobileLists() {
   // the home-screen widget landed here with a list to open; its + also
   // wants the add field, which exists only once the list screen is up
   const listOpen = useAppStore((s) => s.listOpen);
-  const addField = useRef<HTMLInputElement>(null);
   const [focusAdd, setFocusAdd] = useState(false);
   useEffect(() => {
     if (!listOpen) return;
@@ -158,11 +141,7 @@ export default function MobileLists() {
     }
     useAppStore.setState({ listOpen: null });
   }, [listOpen, lists]);
-  useEffect(() => {
-    if (!focusAdd || !current) return;
-    addField.current?.focus();
-    setFocusAdd(false);
-  }, [focusAdd, current]);
+  const addOpened = useCallback(() => setFocusAdd(false), []);
 
   // a checklist reads as how far it is ticked off, a todo list as how
   // much is still open
@@ -181,35 +160,44 @@ export default function MobileLists() {
         ).length;
   };
 
-  const listRow = (list: List) => {
-    const open = countOf(list);
-    return (
-      <li key={list.id} className="border-b border-line/60">
-        <button
-          onClick={() => setOpenId(list.id)}
-          className={`flex w-full items-center justify-between text-left ${ROW}`}
-        >
-          <span className="flex min-w-0 items-center gap-2">
-            {list.color && (
-              <span
-                aria-hidden
-                style={{ background: readable(list.color, "mark") }}
-                className="h-3 w-3 shrink-0 rounded-full"
-              />
-            )}
-            <span className="min-w-0 wrap-break-word">
-              {list.favorite && <span className="text-accent">★ </span>}
-              {list.name}
-            </span>
-            <ListKindMark list={list} compact phone />
-          </span>
-          <span className="ml-3 shrink-0 text-sm text-content-muted">
-            {open}
-          </span>
-        </button>
-      </li>
+  // a list's or a group's name where it is picked: its colour, its star
+  const named = (item: { name: string; color: string | null; favorite?: boolean }) => (
+    <span className="flex min-w-0 flex-1 items-center gap-2">
+      {item.color && (
+        <span
+          aria-hidden
+          style={{ background: readable(item.color, "mark") }}
+          className="h-3 w-3 shrink-0 rounded-full"
+        />
+      )}
+      <span className="min-w-0 truncate">
+        {item.favorite && <span className="text-accent">★ </span>}
+        {item.name}
+      </span>
+    </span>
+  );
+
+  const cardGrid = (items: List[], key: string, nested = false) =>
+    items.length > 0 && (
+      // the first block keeps the same 8px off the top as the last
+      // card's margin leaves under it (a group's header has its own)
+      <div
+        key={key}
+        data-nested={nested ? "" : undefined}
+        className="first:pt-2"
+      >
+        {items.map((list) => (
+          <ListCard
+            key={list.id}
+            list={list}
+            count={countOf(list)}
+            rows={8}
+            lines={2}
+            onOpen={() => setOpenId(list.id)}
+          />
+        ))}
+      </div>
     );
-  };
 
   // a tapped group gets a screen of its own: its member lists stay off
   // the index, same as the desktop panel
@@ -285,6 +273,20 @@ export default function MobileLists() {
                 void updateGroupMeta(currentGroup.id, { name: currentGroup.name, color })
               }
             />
+            {outsiders.length > 0 && (
+              <SelectField
+                label={`Move a ${noun} into ${currentGroup.name}`}
+                value={null}
+                placeholder={`Move an existing ${noun} in…`}
+                options={outsiders.map((list) => ({
+                  value: String(list.id),
+                  label: list.name,
+                  hint: list.group_id !== null ? "In another group" : undefined,
+                }))}
+                onChange={(v) => void setListGroup(Number(v), currentGroup.id)}
+                className="bg-surface"
+              />
+            )}
             <button
               onClick={() => {
                 void deleteGroup(currentGroup.id);
@@ -298,10 +300,12 @@ export default function MobileLists() {
           </div>
         )}
 
-        <ul className="min-h-0 flex-1 overflow-auto">
+        {/* the index's own cards, as its fold of this group shows them */}
+        <CardScroll key={`g${currentGroup.id}`} deps={[lists, tasks, scope]}>
           {members.length === 0 && (
-            <Empty className="flex flex-col items-center gap-3">
-              No {noun}s in this group yet - add one below.
+            <Empty as="p" className="flex flex-col items-center gap-3">
+              No {noun}s in this group yet - add one below
+              {outsiders.length > 0 && ", or move one in from ⋯ above"}.
               {/* an empty group's one other use: getting rid of it,
                   without a trip into its settings */}
               <button
@@ -316,65 +320,25 @@ export default function MobileLists() {
               </button>
             </Empty>
           )}
-          {members.map((list) => listRow(list))}
-        </ul>
+          {cardGrid(members, "m")}
+        </CardScroll>
 
-        {/* filling a group from inside it: a new list lands here
-            directly, and an existing one can be moved in without going
-            back out to its own settings */}
-        <div className="flex flex-col gap-2 border-t border-line p-2">
-          <div className="flex gap-2">
-            <input
-              value={newList}
-              onChange={(e) => setNewList(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
-                const trimmed = newList.trim();
-                if (!trimmed) return;
-                void createList(trimmed, currentGroup.id, scope);
-                setNewList("");
-              }}
-              placeholder={`New ${noun} in ${currentGroup.name}`}
-              className={ADD_FIELD}
-            />
-            <button
-              onClick={() => {
-                const trimmed = newList.trim();
-                if (!trimmed) return;
-                void createList(trimmed, currentGroup.id, scope);
-                setNewList("");
-              }}
-              className={ADD_BUTTON}
-            >
-              Add
-            </button>
-          </div>
-          {outsiders.length > 0 && (
-            <SelectField
-              label={`Move a ${noun} into ${currentGroup.name}`}
-              value={null}
-              placeholder="Move an existing list in…"
-              options={outsiders.map((list) => ({
-                value: String(list.id),
-                label: list.name,
-                hint: list.group_id !== null ? "In another group" : undefined,
-              }))}
-              onChange={(v) => void setListGroup(Number(v), currentGroup.id)}
-              className="bg-surface-alt"
-            />
-          )}
-        </div>
+        {/* a new list lands in this group directly; moving an existing one
+            in is rare, so it waits in the settings above */}
+        <AddBar
+          key={`add-g${currentGroup.id}`}
+          kinds={[
+            {
+              id: "list",
+              label: scope === "checklist" ? "Checklist" : "List",
+              placeholder: `New ${noun} in ${currentGroup.name}`,
+            },
+          ]}
+          onAdd={(name) => void createList(name, currentGroup.id, scope)}
+        />
       </div>
     );
   }
-
-  const addFromIndex = () => {
-    const trimmed = newList.trim();
-    if (!trimmed) return;
-    if (newKind === "list") void createList(trimmed, null, scope);
-    else void createGroup(trimmed);
-    setNewList("");
-  };
 
   if (!current) {
     // same visibility rule as the desktop panel: an auto list ({Category},
@@ -395,37 +359,61 @@ export default function MobileLists() {
     const plain = ungrouped.filter(
       (l) => !l.favorite && !sinksInPanel(l.name),
     );
-    // the jump sheet: every list by name, with its group under it
-    const jumpItems = orderLists(scoped.lists, tasks, alpha).filter((l) =>
-      l.name.toLowerCase().includes(jumpQuery.trim().toLowerCase()),
-    );
-    const cardGrid = (items: List[], key: string, nested = false) =>
-      items.length > 0 && (
-        // the first block keeps the same 8px off the top as the last
-        // card's margin leaves under it (a group's header has its own)
-        <div
-          key={key}
-          data-nested={nested ? "" : undefined}
-          className="first:pt-2"
-        >
-          {items.map((list) => (
-            <ListCard
-              key={list.id}
-              list={list}
-              count={countOf(list)}
-              rows={8}
-              lines={2}
-              onOpen={() => setOpenId(list.id)}
-            />
-          ))}
-        </div>
-      );
-    const groupCards = (group: (typeof groups)[number]) => {
-      const members = orderLists(
+    const membersOf = (group: (typeof groups)[number]) =>
+      orderLists(
         scoped.lists.filter((l) => l.group_id === group.id),
         tasks,
         alpha,
       );
+    const sunk = ungrouped.filter((l) => sinksInPanel(l.name));
+    const topGroups = orderedGroups.filter((g) => !sinksInPanel(g.name));
+    const sunkGroups = orderedGroups.filter((g) => sinksInPanel(g.name));
+    // Go to: the index as a tree, in its order - a group opens as a list
+    // does. A query keeps the lists it names, under their group, and all
+    // of a group it names.
+    const wanted = jumpQuery.trim().toLowerCase();
+    const matches = (item: { name: string }) =>
+      item.name.toLowerCase().includes(wanted);
+    const jumpRows = (items: List[]) =>
+      items.map((list) => ({
+        key: String(list.id),
+        label: named(list),
+        onSelect: () => {
+          setJumpOpen(false);
+          setOpenId(list.id);
+        },
+      }));
+    const jumpLoose = (key: string, items: List[]) => {
+      const rows = jumpRows(items.filter(matches));
+      return rows.length > 0 ? [{ key, rows }] : [];
+    };
+    const jumpGroup = (group: (typeof groups)[number]) => {
+      const members = membersOf(group);
+      const rows = jumpRows(matches(group) ? members : members.filter(matches));
+      if (rows.length === 0 && !matches(group)) return [];
+      return [
+        {
+          key: `g${group.id}`,
+          title: named(group),
+          onSelect: () => {
+            setJumpOpen(false);
+            setGroupId(group.id);
+          },
+          rows,
+        },
+      ];
+    };
+    const jumpGroups: JumpGroup[] = !jumpOpen
+      ? []
+      : [
+          ...jumpLoose("s", starred),
+          ...topGroups.flatMap(jumpGroup),
+          ...jumpLoose("u", plain),
+          ...sunkGroups.flatMap(jumpGroup),
+          ...jumpLoose("us", sunk),
+        ];
+    const groupCards = (group: (typeof groups)[number]) => {
+      const members = membersOf(group);
       const folded = cardsCollapsed.has(group.id);
       return (
         <div key={`g${group.id}`}>
@@ -500,37 +488,13 @@ export default function MobileLists() {
                 <CloseIcon />
               </button>
             </div>
-            <ul className="min-h-0 flex-1 overflow-auto">
-              {jumpItems.map((list) => (
-                <li key={list.id}>
-                  <button
-                    onClick={() => {
-                      setJumpOpen(false);
-                      setOpenId(list.id);
-                    }}
-                    className={`flex w-full items-center gap-2 border-b border-line/60 text-left ${ROW}`}
-                  >
-                    {list.color && (
-                      <span
-                        aria-hidden
-                        style={{ background: readable(list.color, "mark") }}
-                        className="h-3 w-3 shrink-0 rounded-full"
-                      />
-                    )}
-                    <span className="min-w-0 flex-1 truncate">
-                      {list.favorite && <span className="text-accent">★ </span>}
-                      {list.name}
-                    </span>
-                    <span className="shrink-0 text-xs text-content-muted">
-                      {groups.find((g) => g.id === list.group_id)?.name ?? ""}
-                    </span>
-                  </button>
-                </li>
-              ))}
-              {jumpItems.length === 0 && (
-                <Empty>Nothing matches.</Empty>
+            {/* up by the first group's rule: the bar over it draws one already */}
+            <div className="-mt-px min-h-0 flex-1 overflow-auto">
+              <JumpList groups={jumpGroups} />
+              {jumpGroups.length === 0 && (
+                <Empty as="p">Nothing matches.</Empty>
               )}
-            </ul>
+            </div>
           </div>
         )}
         {/* the desktop's Lists and Checklists pages, behind one tab */}
@@ -543,77 +507,48 @@ export default function MobileLists() {
           current={scope}
           onSelect={setScope}
         />
-        <div className="relative min-h-0 flex-1">
-          <div
-            ref={cardsScroll}
-            onScroll={onCardsScroll}
-            // 8px each side; with the scrubber, 8px off its strip instead
-            className={`h-full overflow-auto pl-2 ${
-              scrub.scrollable ? SCRUB_PAD : "pr-2"
-            }`}
-          >
-            {scoped.groups.length === 0 && ungrouped.length === 0 && (
-              <Empty as="p">
-                {scope === "checklist"
-                  ? "No checklists yet - for things you pack or check again and again."
-                  : "No lists yet."}
-              </Empty>
-            )}
-            {cardGrid(starred, "s")}
-            {orderedGroups.filter((g) => !sinksInPanel(g.name)).map(groupCards)}
-            {cardGrid(plain, "u")}
-            {orderedGroups.filter((g) => sinksInPanel(g.name)).map(groupCards)}
-            {cardGrid(
-              ungrouped.filter((l) => sinksInPanel(l.name)),
-              "us",
-            )}
-          </div>
-          <Scrubber box={cardsScroll} scrub={scrub} />
-          </div>
-        {/* 8px everywhere: over the chips, between them and the field,
-            and under the field down to the tab bar */}
-        <div className="flex flex-col gap-2 border-t border-line p-2">
-          {/* the same field makes both: a phone with no way to create a
-              group could only ever see the ones a desktop had made; Go to
-              shares the row, so the buttons live in one place */}
-          <div className="flex items-center gap-1">
-            {/* what the field makes: the phone's one switch look (CHOICE) */}
-            {(["list", "group"] as const).map((kind) => (
-              <button
-                key={kind}
-                aria-pressed={newKind === kind}
-                onClick={() => setNewKind(kind)}
-                className={`${CHOICE_BUTTON} ${choiceTone(newKind === kind)}`}
-              >
-                {kind === "list" ? (scope === "checklist" ? "Checklist" : "List") : "Group"}
-              </button>
-            ))}
+        <CardScroll key="index" deps={[cardsCollapsed, lists, tasks, scope]}>
+          {scoped.groups.length === 0 && ungrouped.length === 0 && (
+            <Empty as="p">
+              {scope === "checklist"
+                ? "No checklists yet - for things you pack or check again and again."
+                : "No lists yet."}
+            </Empty>
+          )}
+          {cardGrid(starred, "s")}
+          {topGroups.map(groupCards)}
+          {cardGrid(plain, "u")}
+          {sunkGroups.map(groupCards)}
+          {cardGrid(sunk, "us")}
+        </CardScroll>
+        {/* the foot makes both: a phone with no way to create a
+            group could only ever see the ones a desktop had made; Go to
+            shares the row, so the buttons live in one place */}
+        <AddBar
+          key={`add-${scope}`}
+          kinds={[
+            {
+              id: "list",
+              label: scope === "checklist" ? "Checklist" : "List",
+              placeholder: `New ${noun}`,
+            },
+            { id: "group", label: "Group", placeholder: "New group" },
+          ]}
+          onAdd={(name, kind) =>
+            void (kind === "list" ? createList(name, null, scope) : createGroup(name))
+          }
+          action={
             <button
               onClick={() => {
                 setJumpQuery("");
                 setJumpOpen(true);
               }}
-              className={`ml-auto text-content-muted ${BUTTON}`}
+              className={BUTTON}
             >
               Go to…
             </button>
-          </div>
-          <div className="flex gap-2">
-            <input
-              value={newList}
-              onChange={(e) => setNewList(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addFromIndex()}
-              placeholder={newKind === "list" ? `New ${noun}` : "New group"}
-              className={ADD_FIELD}
-            />
-            <button
-              onClick={addFromIndex}
-              className={ADD_BUTTON}
-            >
-              Add
-            </button>
-          </div>
-        </div>
+          }
+        />
       </div>
     );
   }
@@ -623,16 +558,6 @@ export default function MobileLists() {
     current.kind === "checklist" &&
     hideChecked.includes(current.id) &&
     checklistProgress(tasks, current).total > 0;
-
-  const submit = () => {
-    const trimmed = title.trim();
-    if (!trimmed) return;
-    // a refused add gives the text back unless something new was typed
-    void createTask({ title: trimmed, list_id: current.id }).then((ok) => {
-      if (!ok) setTitle((now) => now || trimmed);
-    });
-    setTitle("");
-  };
 
   return (
     <div className="flex h-full flex-col">
@@ -791,22 +716,16 @@ export default function MobileLists() {
           baseColor={current.color}
         />
       )}
-      <div className="flex gap-2 border-t border-line p-2">
-        <input
-          ref={addField}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && submit()}
-          placeholder={`New task in ${current.name}`}
-          className={ADD_FIELD}
-        />
-        <button
-          onClick={submit}
-          className={ADD_BUTTON}
-        >
-          Add
-        </button>
-      </div>
+      <AddBar
+        key={`add-l${current.id}`}
+        kinds={[
+          { id: "task", label: "Task", placeholder: `New task in ${current.name}` },
+        ]}
+        keepOpen
+        openNow={focusAdd}
+        onOpened={addOpened}
+        onAdd={(title) => createTask({ title, list_id: current.id })}
+      />
     </div>
   );
 }

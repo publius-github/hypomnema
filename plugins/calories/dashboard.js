@@ -671,7 +671,7 @@
     const k = K();
     const header = k.dayHeader({ date: App.day, today: Cal.today(), onDate: App.setDay });
     header.classList.add("hk-bleed");
-    const add = k.addBar({ placeholder: `Log food for ${k.dayLabel(App.day, Cal.today()).toLowerCase()}`, action: "Add", onClick: openAddPhone });
+    const add = k.addBar({ action: "Food", onClick: openAddPhone });
     add.classList.add("hk-bleed");
     root().replaceChildren(...[header, checklist(), summary(), diaryPhone(), add].filter(Boolean));
   }

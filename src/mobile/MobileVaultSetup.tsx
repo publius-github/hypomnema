@@ -5,6 +5,7 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { warn } from "../lib/log";
 import MobileVaultFolder from "./MobileVaultFolder";
+import { trackKeyboard } from "./keyboard";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 
 /**
@@ -27,6 +28,8 @@ export default function MobileVaultSetup() {
   const [progress, setProgress] = useState<[number, number] | null>(null);
   const setError = useAppStore((s) => s.setError);
 
+  // MobileApp, which tracks it otherwise, is not up yet
+  useEffect(trackKeyboard, []);
   useEffect(() => {
     void invoke("vault_local_path")
       .then(setPath)

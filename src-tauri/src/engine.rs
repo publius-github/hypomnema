@@ -77,6 +77,9 @@ pub(crate) fn scheduled_rule_key(event: &ScheduledEvent) -> String {
     fnv1a64(&format!("scheduled|{}|{}", event.date, event.title))
 }
 
+/// A recurring instance's period key; as text it sorts by time.
+const PERIOD_FORMAT: &str = "%Y-%m-%dT%H:%M";
+
 struct GeneratedTask<'a> {
     rule_key: String,
     period_key: String,
@@ -380,10 +383,11 @@ fn generate_recurring(
             }
         };
         // Firings inside [now - catchup, grid horizon]: future ones fill
-        // the coming grid days ahead of time; missed ones (before today)
-        // collapse into the single latest firing, which carry-over then
-        // moves to today with the overdue mark - a gap of N days must
-        // produce one overdue task per item, not N duplicates.
+        // the coming grid days ahead of time; of the missed ones (before
+        // today) carry-over moves the latest to today with the overdue
+        // mark and closes the rest as dropped on their own days - a gap
+        // of N days shows one overdue task per item, not N duplicates,
+        // while the statistics still see every miss.
         let cadence = cadence_of(&cron, now, config);
         // dailies discard every pre-today firing anyway (see
         // `latest_missed`), so an hourly rule must not trip the guard
@@ -442,10 +446,14 @@ fn generate_recurring(
         let dow_label = crate::views::weekday_label(&rule.schedule);
         // A missed daily is not overdue work - today has its own
         // instance anyway - so daily-cadence rules skip catch-up.
-        let latest_missed = if cadence == "daily" {
-            None
+        let missed: Vec<DateTime<Local>> = if cadence == "daily" {
+            Vec::new()
         } else {
-            firings.iter().rfind(|f| f.date_naive() < today).copied()
+            firings
+                .iter()
+                .filter(|f| f.date_naive() < today)
+                .copied()
+                .collect()
         };
         let current = || firings.iter().filter(|f| f.date_naive() >= today).copied();
         for item in &rule.items {
@@ -465,15 +473,32 @@ fn generate_recurring(
                 (&dow_label, &rule_key),
             )?;
             let first_seen = first_seen(conn, &rule_key, today)?;
-            let selected = latest_missed
-                .into_iter()
+            // A missed firing before the latest is made only when it is
+            // newer than anything the ledger holds: the app was not run
+            // while it was due. An older one without a ledger row was
+            // deleted by the user and must not come back.
+            let newest_known: Option<String> = conn.query_row(
+                "SELECT MAX(period_key) FROM rule_runs WHERE rule_key = ?1",
+                [&rule_key],
+                |row| row.get(0),
+            )?;
+            let selected = missed
+                .iter()
+                .enumerate()
+                .filter(|(i, f)| {
+                    i + 1 == missed.len()
+                        || newest_known
+                            .as_ref()
+                            .is_none_or(|known| f.format(PERIOD_FORMAT).to_string() > *known)
+                })
+                .map(|(_, f)| *f)
                 .filter(|f| f.format("%Y-%m-%d").to_string() >= first_seen)
                 .chain(current());
             for firing in selected {
                 let (list, title) = parse_item(item);
                 let generated = GeneratedTask {
                     rule_key: rule_key.clone(),
-                    period_key: firing.format("%Y-%m-%dT%H:%M").to_string(),
+                    period_key: firing.format(PERIOD_FORMAT).to_string(),
                     title,
                     list_name: list,
                     scheduled_date: firing.format("%Y-%m-%d").to_string(),
@@ -1010,11 +1035,19 @@ fn move_overdue_to_today(conn: &Connection, today_str: &str, marks: OverdueMarks
 /// whose next firing has already arrived, would otherwise sit next
 /// to each other as duplicates. The copy kept is today's own firing
 /// (overdue = 0) when it exists, otherwise the newest overdue copy.
-/// A waiting copy is never the one deleted: the user's part of it is
+/// The older ones are closed as dropped and go back to their own day,
+/// so the Review and the completion rates count each as not done; they
+/// keep the overdue flag, which is what tells a missed copy from one the
+/// user dropped (`tasks::missed_sql`) and feeds the xN on the kept one.
+/// A waiting copy is never the one closed: the user's part of it is
 /// done, and what it still waits on is not today's firing.
+/// What is written depends on the row alone, not on the day of the pass,
+/// so two devices closing the same copy write the same thing.
 fn collapse_carried_copies(conn: &Connection, today_str: &str) -> Result<usize> {
     Ok(conn.execute(
-        "DELETE FROM tasks
+        "UPDATE tasks SET status = 'dropped',
+                scheduled_date = COALESCE(origin_date, scheduled_date),
+                completed_at = COALESCE(origin_date, scheduled_date) || 'T00:00:00+00:00'
          WHERE origin = 'recurring' AND status NOT IN ('done', 'dropped', 'waiting')
            AND archived_at IS NULL
            AND parent_task_id IS NULL
@@ -1028,8 +1061,8 @@ fn collapse_carried_copies(conn: &Connection, today_str: &str) -> Result<usize> 
                          AND live.scheduled_date = ?1
                          AND (live.overdue = 0
                               OR (live.status NOT IN ('done', 'dropped')
-                                  AND (live.created_at, live.id)
-                                      > (tasks.created_at, tasks.id))))",
+                                  AND (COALESCE(live.period_key, ''), live.id)
+                                      > (COALESCE(tasks.period_key, ''), tasks.id))))",
         [today_str],
     )?)
 }
@@ -1152,7 +1185,9 @@ fn clear_done_subtasks(conn: &Connection, now: DateTime<Local>) -> Result<usize>
 /// A task ticked off far ahead of its day is exempt until that day is
 /// behind us - retention prunes history, and a future day is not one.
 /// Checklist lists are exempt: a checked item there is kept state, not
-/// history.
+/// history. So is a missed copy while the rule's current one is still
+/// open and nothing between them was acted on: that one's xN counts it,
+/// or will once it is overdue too.
 fn prune(conn: &Connection, retention_days: u32, now: DateTime<Local>) -> Result<usize> {
     if retention_days == 0 {
         return Ok(0);
@@ -1162,14 +1197,30 @@ fn prune(conn: &Connection, retention_days: u32, now: DateTime<Local>) -> Result
     let cutoff = (now.with_timezone(&Utc) - Duration::days(i64::from(retention_days))).to_rfc3339();
     let today_str = now.date_naive().format("%Y-%m-%d").to_string();
     let pruned = conn.execute(
-        "DELETE FROM tasks
+        &format!(
+            "DELETE FROM tasks
          WHERE status IN ('done', 'dropped')
            AND parent_task_id IS NULL
            AND completed_at IS NOT NULL
            AND completed_at < ?1
            AND (scheduled_date IS NULL OR scheduled_date < ?2)
            AND (list_id IS NULL
-                OR list_id NOT IN (SELECT id FROM lists WHERE kind = 'checklist'))",
+                OR list_id NOT IN (SELECT id FROM lists WHERE kind = 'checklist'))
+           AND NOT ({missed}
+                    AND EXISTS (SELECT 1 FROM tasks live
+                                WHERE live.rule_key = tasks.rule_key
+                                  AND live.scheduled_date <= ?2 AND live.archived_at IS NULL
+                                  AND live.status NOT IN ('done', 'dropped')
+                                  AND NOT EXISTS (
+                                      SELECT 1 FROM tasks acted
+                                      WHERE acted.rule_key = tasks.rule_key
+                                        AND acted.archived_at IS NULL
+                                        AND acted.period_key > tasks.period_key
+                                        AND acted.period_key < live.period_key
+                                        AND NOT {acted_missed})))",
+            missed = tasks::missed_sql("tasks"),
+            acted_missed = tasks::missed_sql("acted"),
+        ),
         (cutoff, today_str),
     )?;
     Ok(pruned)

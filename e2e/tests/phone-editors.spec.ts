@@ -96,3 +96,21 @@ test("phone journal asks for no spell check, so no suggestion popup covers the k
   await tab(page, "Journal").click();
   await expect(page.getByPlaceholder("Write about today...")).toHaveAttribute("spellcheck", "false");
 });
+
+test("phone: a save that stamps the note leaves the caret where the typing is", async ({ app, page }) => {
+  await page.setViewportSize(PHONE);
+  await app("mobile&stamp");
+  await tab(page, "Notes").click();
+  await page.getByRole("button", { name: "Welcome.md" }).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  const editor = page.locator("textarea");
+  await editor.click();
+  await page.keyboard.press("Control+Home");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.type("one ");
+  await expect(editor).toHaveValue(/^Last edited: save 1\n/);
+  await page.keyboard.type("two ");
+  await expect(editor).toHaveValue(/^Last edited: save 2\n/);
+  await page.keyboard.type("three");
+  await expect(editor).toHaveValue(/one two three/);
+});

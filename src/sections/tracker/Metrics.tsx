@@ -37,7 +37,8 @@ import type {
 
 /** Button widths here: one for a word, one for two, so a row does not
     follow its labels' lengths. */
-const BTN_SHORT = "w-20 shrink-0 px-0 text-center";
+// on the phone its one button width (controls.tsx ACTION_WIDTH)
+const BTN_SHORT = "w-20 [html.mobile_&]:w-22 shrink-0 px-0 text-center";
 const BTN_LONG = "w-28 shrink-0 px-0 text-center";
 
 export type MetricUnit = ChartUnit;

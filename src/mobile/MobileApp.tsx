@@ -89,9 +89,10 @@ const TAB_ICONS: Record<MobileTab, ReactElement> = {
  */
 export default function MobileApp() {
   const [tab, setTab] = useState<MobileTab>("day");
-  // pressing More while already on it goes back to its menu, from any
-  // depth (a plugin, Tracker...): the menu remounts at its root
-  const [moreRoot, setMoreRoot] = useState(0);
+  // pressing Lists or More while already on it goes back to its first
+  // screen, from any depth (a list, a group; a plugin, Tracker...): the tab
+  // remounts at its root
+  const [root, setRoot] = useState(0);
   const [editing, setEditing] = useState<number | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const error = useAppStore((s) => s.error);
@@ -101,7 +102,7 @@ export default function MobileApp() {
   // the Undo that just appeared is where the keyboard goes next
   const undoButton = useRef<HTMLButtonElement>(null);
   useFocusIfLost(undoButton, undoEntry);
-  // the keyboard's height for the sheets, which the window no longer makes room for
+  // the screens and sheets keep clear of the keyboard, which the window does not make room for
   useEffect(trackKeyboard, []);
   const tasks = useAppStore((s) => s.tasks);
   // The task can leave the snapshot while its editor is open - an engine
@@ -259,10 +260,10 @@ export default function MobileApp() {
             {TABS.find((entry) => entry.id === tab)?.label}
           </h1>
           {tab === "day" && <MobileDay />}
-          {tab === "lists" && <MobileLists />}
+          {tab === "lists" && <MobileLists key={root} />}
           {tab === "journal" && <MobileJournal />}
           {tab === "notes" && <MobileNotes />}
-          {tab === "more" && <MobileMore key={moreRoot} />}
+          {tab === "more" && <MobileMore key={root} />}
         </main>
         <nav aria-label="Tabs" className="flex shrink-0 border-t border-line bg-surface-alt">
           {TABS.map((entry) => (
@@ -270,7 +271,7 @@ export default function MobileApp() {
               key={entry.id}
               aria-current={tab === entry.id ? "page" : undefined}
               onClick={() => {
-                if (entry.id === "more" && tab === "more") setMoreRoot((n) => n + 1);
+                if (entry.id === tab) setRoot((n) => n + 1);
                 setTab(entry.id);
               }}
               // 8px over the icon and under the label, the same as the
@@ -290,7 +291,7 @@ export default function MobileApp() {
             to be just as reachable */}
         <div role="status">
           {undoEntry && (
-            <div className="absolute bottom-20 left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-3 rounded-lg border border-line bg-surface-alt px-4 py-2 text-sm shadow-lg">
+            <div className="absolute bottom-[calc(5rem+var(--keyboard,0px))] left-1/2 z-20 flex max-w-[92%] -translate-x-1/2 items-center gap-3 rounded-lg border border-line bg-surface-alt px-4 py-2 text-sm shadow-lg">
               <span className="min-w-0 truncate">{undoEntry.label}</span>
               <button
                 className="shrink-0 font-semibold text-accent"
@@ -309,7 +310,7 @@ export default function MobileApp() {
             </div>
           )}
         </div>
-        <DueToasts position="bottom-24 right-3" onOpen={setEditing} />
+        <DueToasts position="bottom-[calc(6rem+var(--keyboard,0px))] right-3" onOpen={setEditing} />
         <MetricPrompt />
         {searchOpen && <MobileSearch onClose={() => setSearchOpen(false)} />}
         {editingTask && (

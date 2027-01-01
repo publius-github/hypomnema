@@ -2,6 +2,28 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.156.10 - 2027-01-01
+
+Mostly the phone: typing, adding and deleting work the same way on every screen, and overdue tasks now tell the truth.
+
+**Overdue tasks.** A weekly, monthly or yearly task missed several times in a row shows x2, x3 and so on in its overdue mark. It is still one task; the earlier misses stay on their own days as "Not done, dropped" instead of disappearing, so the Review and the completion rates count them, including those missed while the app was not running.
+
+**Phone.**
+- Adding starts from a button on every main screen: + Task, + List, + Group, + Note, + Folder. A tap opens the field with the keyboard; Back, or leaving it empty, closes it. The task field stays open, so several go in one after another.
+- The keyboard no longer pushes the screen up under the clock: the header stays, and the field stays above the keyboard.
+- Go to shows lists under their groups and opens a group too. A group's screen shows its lists as cards; moving an existing list in is in its settings (⋯).
+- Delete in Upcoming moved off the rows into the editor. Deletions in Upcoming and Reminders can be undone; a recurring task asks first, because its history goes with it.
+- Buttons are one width across the app, plugins included.
+
+**Task files.** Tasks in the vault's files are sorted by status, open ones first, and a task with subtasks stands between blank lines. Your order in the app does not change.
+
+**Plugins.** Diaita's add buttons on the phone match the app's, and stay at the bottom of the screen on a day with little logged.
+
+**Fixes.**
+- Writing in the middle of a note or a Journal entry no longer throws the cursor to the end when it saves.
+- Pressing Lists while inside a list or a group goes back to all lists.
+- A folder made inside another folder shows up at once.
+
 ## 0.155.10 - 2026-12-20
 
 Ten days of work since 0.154.52, released together: mostly making the same control look and behave the same everywhere.

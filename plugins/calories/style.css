@@ -167,8 +167,10 @@ html[data-compact] body[data-section="presets"] .page { padding-bottom: 0; }
 .library-phone { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .library-phone > .hk-list { flex: 1; min-height: 0; overflow-y: auto; }
 .library-phone > .hk-add-bar { position: static; }
-/* the Dashboard ends on its add row, held at the bottom */
-html[data-compact] body[data-section="dashboard"] .page { padding-bottom: 0; }
+/* the Dashboard ends on its add row, held at the bottom: the page is never shorter than the
+   screen, or on a day with little in it the row would stand halfway up */
+html[data-compact] body[data-section="dashboard"] .page { padding-bottom: 0; min-height: 100vh; box-sizing: border-box; }
+html[data-compact] #dashboard { flex: 1; }
 /* water: glasses a thumb hits, across the card */
 html[data-compact] .water-tools { padding-left: 0; flex-wrap: nowrap; }
 html[data-compact] .water-tools .btn { flex: 1; }

@@ -31,6 +31,12 @@
 //! task, and a task whose line disappeared from its file is deleted
 //! (soft delete - restorable until the engine purges it after 24h).
 //!
+//! Lines are written sorted by status (see `status_rank`), so their place
+//! in the file is not the app's manual order. An import therefore reads
+//! only *moves* as reordering: a line the user put elsewhere, or a new
+//! one, goes next to its neighbour of the same status, and every other
+//! task keeps its `sort_order` (see `apply_moves`).
+//!
 //! With `config.tasks_mirror_ids` off the key is left out of the files
 //! (they read as plain checklists) and a line is matched back to its
 //! task by title instead - editing the text of a line then replaces the
@@ -61,11 +67,11 @@ const TODAY_HELP: &str = "<!-- Read-only day sheet, regenerated on every change 
 
 const AGENDA_HELP: &str = "<!-- Agenda of generated tasks (recurring, scheduled events, birthdays) from today onward, grouped by day. Check a box ([x] done, [z] postponed, [xz] done but waiting, [zz] dropped (not done), [ ] open), set an HH:MM time after the checkbox or toggle the \"! \" priority mark and it syncs back. Title and date edits do NOT sync - the YAML files in .hypomnema/config/ own them. A new line without an id creates a manual task on that day; deleting lines changes nothing, the app rewrites this file. -->";
 
-const FORMAT_HELP: &str = "<!-- Bulk-editable task mirror. One task per line: \"- [ ] title\"; [x] = done, [z] = postponed, [xz] = done but waiting, [zz] = dropped (not done); an optional HH:MM right after the checkbox is the task time; \"! \" before the title marks priority; a two-space indented line is a subtask of the task above. The trailing ^id is the sync key: keep it when editing a line, leave it out on new lines, and deleting a whole line deletes that task. Recurring/scheduled/birthday tasks are not mirrored here - edit the YAML files in .hypomnema/config/ instead. -->";
+const FORMAT_HELP: &str = "<!-- Bulk-editable task mirror. One task per line: \"- [ ] title\"; [x] = done, [z] = postponed, [xz] = done but waiting, [zz] = dropped (not done); an optional HH:MM right after the checkbox is the task time; \"! \" before the title marks priority; a two-space indented line is a subtask of the task above. Every export sorts lines by status: open, postponed, done but waiting, done, dropped. The trailing ^id is the sync key: keep it when editing a line, leave it out on new lines, and deleting a whole line deletes that task. Recurring/scheduled/birthday tasks are not mirrored here - edit the YAML files in .hypomnema/config/ instead. -->";
 
 /// Same help, for vaults with the sync keys turned off: without an id a
 /// line is matched by its text, which changes what editing one means.
-const FORMAT_HELP_NO_IDS: &str = "<!-- Bulk-editable task mirror. One task per line: \"- [ ] title\"; [x] = done, [z] = postponed, [xz] = done but waiting, [zz] = dropped (not done); an optional HH:MM right after the checkbox is the task time; \"! \" before the title marks priority; a two-space indented line is a subtask of the task above. Lines carry no sync key here (Settings > Data), so a line is matched to its task by text: retyping a title replaces the task, and deleting a whole line deletes it. Recurring/scheduled/birthday tasks are not mirrored here - edit the YAML files in .hypomnema/config/ instead. -->";
+const FORMAT_HELP_NO_IDS: &str = "<!-- Bulk-editable task mirror. One task per line: \"- [ ] title\"; [x] = done, [z] = postponed, [xz] = done but waiting, [zz] = dropped (not done); an optional HH:MM right after the checkbox is the task time; \"! \" before the title marks priority; a two-space indented line is a subtask of the task above. Every export sorts lines by status: open, postponed, done but waiting, done, dropped. Lines carry no sync key here (Settings > Data), so a line is matched to its task by text: retyping a title replaces the task, and deleting a whole line deletes it. Recurring/scheduled/birthday tasks are not mirrored here - edit the YAML files in .hypomnema/config/ instead. -->";
 
 fn list_marker(id: i64) -> String {
     format!("{LIST_MARKER_PREFIX}{id} -->")
@@ -131,17 +137,52 @@ fn render_line(task: &Task, indent: usize, ids: bool) -> String {
     line
 }
 
-/// UI-like order inside a group: timed tasks first by time, then the
-/// manual sort order.
+/// Where a status stands in a mirror file: the order of the app's own
+/// sections, what is still to do on top and what is finished at the foot.
+fn status_rank(status: &str) -> u8 {
+    match status {
+        "postponed" => 1,
+        "waiting" => 2,
+        "done" => 3,
+        "dropped" => 4,
+        _ => 0,
+    }
+}
+
+/// UI-like order inside a group: by status, then timed tasks by time,
+/// then the manual sort order.
 fn ui_order(tasks: &mut [&Task]) {
     tasks.sort_by(|a, b| {
-        (a.time.is_none(), &a.time, a.sort_order, a.id).cmp(&(
-            b.time.is_none(),
-            &b.time,
-            b.sort_order,
-            b.id,
-        ))
+        let key = |t: &Task| (status_rank(&t.status), t.time.is_none());
+        (key(a), &a.time, a.sort_order, a.id).cmp(&(key(b), &b.time, b.sort_order, b.id))
     });
+}
+
+/// Subtasks in file order: by status, then the manual sort order.
+fn sub_order(subs: &mut [&Task]) {
+    subs.sort_by_key(|t| (status_rank(&t.status), t.sort_order, t.id));
+}
+
+/// The lines of one list or one day: tasks in `ui_order`, each followed by
+/// its subtasks. A task with subtasks is set off by blank lines, so the
+/// block reads as one.
+fn push_tasks(out: &mut String, tasks: &mut [&Task], subs: &HashMap<i64, Vec<&Task>>, ids: bool) {
+    ui_order(tasks);
+    let mut after_block = false;
+    for (i, task) in tasks.iter().enumerate() {
+        let mut own = subs.get(&task.id).cloned().unwrap_or_default();
+        sub_order(&mut own);
+        if i > 0 && (after_block || !own.is_empty()) {
+            out.push('\n');
+        }
+        after_block = !own.is_empty();
+        out.push_str(&render_line(task, 0, ids));
+        out.push('\n');
+        for sub in own {
+            out.push_str(&render_line(sub, 1, ids));
+            out.push('\n');
+        }
+    }
 }
 
 /// Which optional mirror files an export writes - a snapshot of the
@@ -403,7 +444,6 @@ pub fn export(
         if list.auto && backlog.is_empty() {
             continue;
         }
-        ui_order(&mut backlog);
         let mut name = sanitize_name(&list.name);
         if !used_names.insert(name.to_lowercase()) {
             name = format!("{name} ({})", list.id);
@@ -418,14 +458,7 @@ pub fn export(
             list_marker(list.id),
             group_line(group_name)
         );
-        for task in &backlog {
-            content.push_str(&render_line(task, 0, ids));
-            content.push('\n');
-            for sub in subs.get(&task.id).into_iter().flatten() {
-                content.push_str(&render_line(sub, 1, ids));
-                content.push('\n');
-            }
-        }
+        push_tasks(&mut content, &mut backlog, &subs, ids);
         let path = tasks_dir.join(format!("{name}.md"));
         expected.insert(path.clone());
         write_managed(
@@ -451,16 +484,8 @@ pub fn export(
     }
     let mut content = format!("{SCHEDULED_MARKER}\n{help}\n");
     for (date, group) in &mut by_date {
-        ui_order(group);
         content.push_str(&format!("\n## {date}\n\n"));
-        for task in group.iter() {
-            content.push_str(&render_line(task, 0, ids));
-            content.push('\n');
-            for sub in subs.get(&task.id).into_iter().flatten() {
-                content.push_str(&render_line(sub, 1, ids));
-                content.push('\n');
-            }
-        }
+        push_tasks(&mut content, group, &subs, ids);
     }
     let path = tasks_dir.join("scheduled.md");
     expected.insert(path.clone());
@@ -487,16 +512,8 @@ pub fn export(
         }
         let mut content = format!("{AGENDA_MARKER}\n{AGENDA_HELP}\n");
         for (date, group) in &mut by_date {
-            ui_order(group);
             content.push_str(&format!("\n## {date}\n\n"));
-            for task in group.iter() {
-                content.push_str(&render_line(task, 0, ids));
-                content.push('\n');
-                for sub in subs.get(&task.id).into_iter().flatten() {
-                    content.push_str(&render_line(sub, 1, ids));
-                    content.push('\n');
-                }
-            }
+            push_tasks(&mut content, group, &subs, ids);
         }
         let path = tasks_dir.join("agenda.md");
         expected.insert(path.clone());
@@ -783,6 +800,101 @@ fn import_scope(
     })
 }
 
+/// One line of a file as the ordering sees it.
+struct Placed {
+    id: i64,
+    rank: u8,
+    /// Its place in the base's same group; `None` for a line that is new there.
+    base_pos: Option<i64>,
+}
+
+/// The lines the user put somewhere else: those new to the group, plus the
+/// fewest others that explain how the file's order differs from the base's
+/// (everything outside the longest run still in base order). Deleting a
+/// line or changing its status in place moves nothing.
+fn moved_lines(placed: &[Placed]) -> HashSet<i64> {
+    // patience: tails[k] ends the best run of length k + 1
+    let mut tails: Vec<usize> = Vec::new();
+    let mut prev: Vec<Option<usize>> = vec![None; placed.len()];
+    for (i, line) in placed.iter().enumerate() {
+        if line.base_pos.is_none() {
+            continue;
+        }
+        let k = tails.partition_point(|&t| placed[t].base_pos < line.base_pos);
+        prev[i] = k.checked_sub(1).map(|k| tails[k]);
+        if k == tails.len() {
+            tails.push(i);
+        } else {
+            tails[k] = i;
+        }
+    }
+    let mut moved: HashSet<i64> = placed.iter().map(|l| l.id).collect();
+    let mut at = tails.last().copied();
+    while let Some(i) = at {
+        moved.remove(&placed[i].id);
+        at = prev[i];
+    }
+    moved
+}
+
+/// Carries the file's moves over to the manual order. `current` is the
+/// group's tasks in that order, as the database has them now. A moved
+/// line lands after the nearest line of its own status above it in the
+/// file, else before the nearest one below, else at the end: a neighbour
+/// of another status is there because of the sorting, not by choice.
+/// Tasks that did not move are renumbered only to make room.
+fn apply_moves(
+    conn: &Connection,
+    current: &[&Task],
+    placed: &[Placed],
+    moved: &HashSet<i64>,
+) -> Result<bool> {
+    let mut order: Vec<i64> = current.iter().map(|t| t.id).collect();
+    let mut above: HashMap<u8, i64> = HashMap::new();
+    for (i, line) in placed.iter().enumerate() {
+        if moved.contains(&line.id) {
+            order.retain(|id| *id != line.id);
+            let place = |id: i64| order.iter().position(|o| *o == id);
+            let at = above
+                .get(&line.rank)
+                .and_then(|id| place(*id))
+                .map(|p| p + 1)
+                .or_else(|| {
+                    placed[i + 1..]
+                        .iter()
+                        .find(|l| l.rank == line.rank && !moved.contains(&l.id))
+                        .and_then(|l| place(l.id))
+                })
+                .unwrap_or(order.len());
+            order.insert(at, line.id);
+        }
+        above.insert(line.rank, line.id);
+    }
+    let held: HashMap<i64, i64> = current.iter().map(|t| (t.id, t.sort_order)).collect();
+    let mut changed = false;
+    let mut last = -1;
+    for id in order {
+        let Some(&old) = held.get(&id) else {
+            continue;
+        };
+        let new = if old > last && !moved.contains(&id) {
+            old
+        } else {
+            last + 1
+        };
+        if new != old {
+            let patch = TaskPatch {
+                sort_order: Some(new),
+                ..Default::default()
+            };
+            tasks::task_update(conn, id, &patch)?;
+            changed = true;
+        }
+        last = new;
+    }
+    Ok(changed)
+}
+
 /// The three-way field merge for a line whose task exists: a file value
 /// applies only when it differs from the base (or there is no base), so
 /// an unchanged line never overrides an app-side edit. `None` when there
@@ -791,8 +903,6 @@ fn existing_task_patch(
     task: &Task,
     entry: &Entry,
     base_entry: Option<&Entry>,
-    base_sort: Option<i64>,
-    sort_order: i64,
     scope: &Scope,
 ) -> Option<TaskPatch> {
     let agenda = matches!(scope, Scope::Agenda);
@@ -824,10 +934,6 @@ fn existing_task_patch(
         dirty = true;
     }
     if !agenda {
-        if task.sort_order != sort_order && base_sort.is_none_or(|b| b != sort_order) {
-            patch.sort_order = Some(sort_order);
-            dirty = true;
-        }
         match scope {
             Scope::List(id) => {
                 // membership is presence in the file; a line
@@ -874,18 +980,23 @@ fn import_subtasks(
 ) -> Result<bool> {
     let mut changed = false;
     let sub_by_id: HashMap<i64, &Task> = existing_subs.iter().map(|t| (t.id, *t)).collect();
-    let base_sub_for = |sub: &Line| -> Option<&Line> {
+    let base_pos_for = |sub: &Line| -> Option<usize> {
         sub.id
-            .and_then(|id| base_subs.iter().find(|b| b.id == Some(id)))
+            .and_then(|id| base_subs.iter().position(|b| b.id == Some(id)))
             .or_else(|| {
                 if ids {
                     return None;
                 }
-                base_subs.iter().find(|b| b.title == sub.title)
+                base_subs.iter().position(|b| b.title == sub.title)
             })
     };
+    let base_sub_for = |sub: &Line| base_pos_for(sub).map(|i| &base_subs[i]);
+    // without a base, what an export would write now stands in for it
+    let mut shown: Vec<&Task> = existing_subs.to_vec();
+    sub_order(&mut shown);
+    let mut placed: Vec<Placed> = Vec::new();
     let mut sub_seen: HashSet<i64> = HashSet::new();
-    for (i, sub) in subs.iter().enumerate() {
+    for sub in subs {
         let matched = sub
             .id
             .and_then(|id| sub_by_id.get(&id).copied())
@@ -916,15 +1027,22 @@ fn import_subtasks(
                     patch.status = Some(sub.status.to_string());
                     dirty = true;
                 }
-                if existing_sub.sort_order != i as i64 {
-                    patch.sort_order = Some(i as i64);
-                    dirty = true;
-                }
                 if dirty {
                     tasks::task_update(conn, existing_sub.id, &patch)?;
                     changed = true;
                 }
-                sub_seen.insert(existing_sub.id);
+                if sub_seen.insert(existing_sub.id) {
+                    let base_pos = if has_base {
+                        base_pos_for(sub)
+                    } else {
+                        shown.iter().position(|t| t.id == existing_sub.id)
+                    };
+                    placed.push(Placed {
+                        id: existing_sub.id,
+                        rank: status_rank(sub.status),
+                        base_pos: base_pos.map(|p| p as i64),
+                    });
+                }
             }
             None => {
                 // a stale line of a sub deleted app-side: skip, like
@@ -942,16 +1060,18 @@ fn import_subtasks(
                         ..Default::default()
                     },
                 )?;
-                let mut patch = TaskPatch {
-                    sort_order: Some(i as i64),
-                    ..Default::default()
-                };
+                let mut patch = TaskPatch::default();
                 if sub.status != "todo" {
                     patch.status = Some(sub.status.to_string());
                 }
                 tasks::task_update(conn, created.id, &patch)?;
                 changed = true;
                 sub_seen.insert(created.id);
+                placed.push(Placed {
+                    id: created.id,
+                    rank: status_rank(sub.status),
+                    base_pos: None,
+                });
             }
         }
     }
@@ -968,6 +1088,15 @@ fn import_subtasks(
                 changed = true;
             }
         }
+    }
+    let moved = moved_lines(&placed);
+    if !moved.is_empty() {
+        let all = tasks::subtasks_all(conn)?;
+        let current: Vec<&Task> = all
+            .iter()
+            .filter(|t| t.parent_task_id == Some(pid))
+            .collect();
+        changed |= apply_moves(conn, &current, &placed, &moved)?;
     }
     Ok(changed)
 }
@@ -1156,14 +1285,17 @@ pub fn import_file(
         }
     }
 
-    let mut seen: HashSet<i64> = HashSet::new();
-    let mut counters: HashMap<String, i64> = HashMap::new();
-    for (entry, resolved_id) in entries.iter().zip(resolved.iter()) {
-        let group = entry.date.clone().unwrap_or_default();
-        let index = counters.entry(group).or_insert(0);
-        let sort_order = *index;
-        *index += 1;
+    // without a base, what an export would write now stands in for it
+    let mut shown: Vec<&Task> = manual_parents
+        .iter()
+        .filter(|t| scope_ids.contains(&t.id))
+        .collect();
+    ui_order(&mut shown);
 
+    let mut seen: HashSet<i64> = HashSet::new();
+    // the file's lines per day (one unnamed group in a list file)
+    let mut placed: BTreeMap<Option<String>, Vec<Placed>> = BTreeMap::new();
+    for (entry, resolved_id) in entries.iter().zip(resolved.iter()) {
         let base_idx = resolved_id
             .and_then(|id| base_by_id.get(&id).copied())
             .or_else(|| {
@@ -1181,10 +1313,7 @@ pub fn import_file(
         let existing = resolved_id.and_then(|id| by_id.get(&id).copied());
         let pid = match existing {
             Some(task) => {
-                let base_sort = base_idx.and_then(|i| base_order.get(&i)).copied();
-                let patch =
-                    existing_task_patch(task, entry, base_entry, base_sort, sort_order, &scope);
-                if let Some(patch) = patch {
+                if let Some(patch) = existing_task_patch(task, entry, base_entry, &scope) {
                     tasks::task_update(conn, task.id, &patch)?;
                     changed = true;
                 }
@@ -1220,10 +1349,7 @@ pub fn import_file(
                         ..Default::default()
                     },
                 )?;
-                let mut patch = TaskPatch {
-                    sort_order: Some(sort_order),
-                    ..Default::default()
-                };
+                let mut patch = TaskPatch::default();
                 if entry.line.status != "todo" {
                     patch.status = Some(entry.line.status.to_string());
                 }
@@ -1235,7 +1361,23 @@ pub fn import_file(
                 created.id
             }
         };
-        seen.insert(pid);
+        if seen.insert(pid) {
+            let base_pos = if base_entries.is_some() {
+                base_idx
+                    .filter(|_| base_entry.is_some_and(|b| b.date == entry.date))
+                    .and_then(|i| base_order.get(&i).copied())
+            } else {
+                shown
+                    .iter()
+                    .position(|t| t.id == pid && t.scheduled_date == entry.date)
+                    .map(|p| p as i64)
+            };
+            placed.entry(entry.date.clone()).or_default().push(Placed {
+                id: pid,
+                rank: status_rank(entry.line.status),
+                base_pos,
+            });
+        }
 
         let existing_subs: Vec<&Task> = subs_by_parent.get(&pid).cloned().unwrap_or_default();
         let base_subs: &[Line] = base_entry.map(|e| e.subs.as_slice()).unwrap_or(&[]);
@@ -1271,6 +1413,28 @@ pub fn import_file(
                 tasks::task_delete(conn, id)?;
                 changed = true;
             }
+        }
+    }
+
+    // the agenda's order is the engine's, not the file's
+    if !agenda {
+        for (date, lines) in &placed {
+            let moved = moved_lines(lines);
+            if moved.is_empty() {
+                continue;
+            }
+            let all = tasks::manual_parent_tasks(conn)?;
+            let current: Vec<&Task> = all
+                .iter()
+                .filter(|t| {
+                    t.scheduled_date == *date
+                        && match &scope {
+                            Scope::List(id) => t.list_id == Some(*id),
+                            Scope::Scheduled | Scope::Agenda => true,
+                        }
+                })
+                .collect();
+            changed |= apply_moves(conn, &current, lines, &moved)?;
         }
     }
     Ok(changed)
