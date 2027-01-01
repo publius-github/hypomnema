@@ -21,5 +21,21 @@ test("phone upcoming: an event is deleted from its editor, not from the row", as
     await page.screenshot({ path: test.info().outputPath(`${tab}.png`) });
   }
   await del.click();
-  await expect(del).toHaveCount(0);
+  await expect(page.getByText("Nothing scheduled.")).toBeVisible();
+  await expect(page.getByText('Deleted "Conference talk"')).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("undo.png") });
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByText('Deleted "Conference talk"')).toHaveCount(0);
+  await expect(page.getByRole("listitem").getByText("Conference talk")).toBeVisible();
+
+  // a rule takes its history with it, so it asks first instead
+  await page.getByRole("tab", { name: "Recurring" }).click();
+  await page.getByRole("listitem").getByRole("button", { expanded: false }).first().click();
+  await del.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("History, streaks and completion rates start over");
+  await page.screenshot({ path: test.info().outputPath("confirm.png") });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(del).toHaveCount(1);
 });

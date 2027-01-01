@@ -117,6 +117,7 @@ function Row({
 }
 
 function Focus({ overview, act, onSaved }: { overview: RemindersOverview; act: Act; onSaved: () => void }) {
+  const deleteConfigRow = useAppStore((s) => s.deleteConfigRow);
   const [phrase, setPhrase] = useState("");
   const [open, setOpen] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
@@ -191,7 +192,9 @@ function Focus({ overview, act, onSaved }: { overview: RemindersOverview; act: A
                 void act(() => invoke("focus_phrase_edit", { index, original: text, replacement: draft.trim() })).then((ok) => ok && setOpen(null))
               }
               onDelete={() =>
-                void act(() => invoke("focus_phrase_edit", { index, original: text, replacement: null })).then((ok) => ok && setOpen(null))
+                void act(() =>
+                  deleteConfigRow("weekly-focus.yml", text, () => invoke("focus_phrase_edit", { index, original: text, replacement: null })),
+                ).then((ok) => ok && setOpen(null))
               }
             />
           </Row>
@@ -206,6 +209,7 @@ function Focus({ overview, act, onSaved }: { overview: RemindersOverview; act: A
 }
 
 function Reminders({ overview, act }: { overview: RemindersOverview; act: Act }) {
+  const deleteConfigRow = useAppStore((s) => s.deleteConfigRow);
   const [text, setText] = useState("");
   const [when, setWhen] = useState(NEW_REMINDER);
   const [open, setOpen] = useState<number | null>(null);
@@ -265,7 +269,9 @@ function Reminders({ overview, act }: { overview: RemindersOverview; act: Act })
                   next && void act(() => invoke("day_reminder_edit", { index, original: reminder, replacement: next })).then((ok) => ok && setOpen(null))
                 }
                 onDelete={() =>
-                  void act(() => invoke("day_reminder_edit", { index, original: reminder, replacement: null })).then((ok) => ok && setOpen(null))
+                  void act(() =>
+                    deleteConfigRow("day-reminders.yml", reminder.text, () => invoke("day_reminder_edit", { index, original: reminder, replacement: null })),
+                  ).then((ok) => ok && setOpen(null))
                 }
               />
             </Row>
@@ -288,6 +294,7 @@ function TimeRange({ from, to, onFrom, onTo }: { from: string; to: string; onFro
 }
 
 function Schedule({ overview, act }: { overview: RemindersOverview; act: Act }) {
+  const deleteConfigRow = useAppStore((s) => s.deleteConfigRow);
   const [label, setLabel] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -357,7 +364,9 @@ function Schedule({ overview, act }: { overview: RemindersOverview; act: Act }) 
                 ).then((ok) => ok && setOpen(null))
               }
               onDelete={() =>
-                void act(() => invoke("schedule_block_edit", { index, original: block, replacement: null })).then((ok) => ok && setOpen(null))
+                void act(() =>
+                  deleteConfigRow("day-schedule.yml", block.label, () => invoke("schedule_block_edit", { index, original: block, replacement: null })),
+                ).then((ok) => ok && setOpen(null))
               }
             />
           </Row>

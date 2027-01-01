@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DatePick } from "../components/dateFields";
+import { ConfirmModal } from "../components/dialogs";
 import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import type {
@@ -11,7 +12,7 @@ import type {
   ScheduledEvent,
   UpcomingResult,
 } from "../types";
-import { ruleOf, scheduleWords } from "../lib/rules";
+import { RULE_HISTORY_NOTE, ruleOf, scheduleWords } from "../lib/rules";
 import {
   ScheduleBuilder,
   buildEvery,
@@ -20,6 +21,7 @@ import {
   type BuilderState,
 } from "../components/ScheduleBuilder";
 import { AddBox, Banner, EditActions, Empty, FIELD, ROW, TabSwitch } from "./controls";
+import { useBackStep } from "./back";
 
 type Sub = "scheduled" | "birthdays" | "recurring";
 
@@ -112,6 +114,7 @@ function Scheduled({
   result: UpcomingResult | null;
   act: Act;
 }) {
+  const deleteConfigRow = useAppStore((s) => s.deleteConfigRow);
   const [date, setDate] = useState("");
   const [title, setTitle] = useState("");
   const [time, setTime] = useState("");
@@ -230,14 +233,16 @@ function Scheduled({
                   }}
                   onDelete={() =>
                     void act(() =>
-                      invoke("scheduled_edit", {
-                        original: {
-                          date: event.date,
-                          title: event.title,
-                          time: event.time,
-                        },
-                        replacement: null,
-                      }),
+                      deleteConfigRow("scheduled.yml", event.title, () =>
+                        invoke("scheduled_edit", {
+                          original: {
+                            date: event.date,
+                            title: event.title,
+                            time: event.time,
+                          },
+                          replacement: null,
+                        }),
+                      ),
                     ).then(() => setEditing(null))
                   }
                 />
@@ -258,6 +263,7 @@ function Birthdays({
   result: BirthdaysResult | null;
   act: Act;
 }) {
+  const deleteConfigRow = useAppStore((s) => s.deleteConfigRow);
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
   const [year, setYear] = useState("");
@@ -378,14 +384,16 @@ function Birthdays({
                   }}
                   onDelete={() =>
                     void act(() =>
-                      invoke("birthday_edit", {
-                        original: {
-                          name: entry.name,
-                          date: entry.date,
-                          year: entry.year,
-                        },
-                        replacement: null,
-                      }),
+                      deleteConfigRow("birthdays.yml", entry.name, () =>
+                        invoke("birthday_edit", {
+                          original: {
+                            name: entry.name,
+                            date: entry.date,
+                            year: entry.year,
+                          },
+                          replacement: null,
+                        }),
+                      ),
                     ).then(() => setEditing(null))
                   }
                 />
@@ -414,6 +422,10 @@ function Recurring({
     index: number;
     original: RecurringRule;
   } | null>(null);
+  // asked first, as on the desktop: the rule's history goes with it, so
+  // there is no Undo to offer
+  const [confirmDelete, setConfirmDelete] = useState<typeof editing>(null);
+  useBackStep(confirmDelete !== null, () => setConfirmDelete(null));
   const [draft, setDraft] = useState<{
     schedule: BuilderState;
     description: string;
@@ -565,15 +577,7 @@ function Recurring({
                       }),
                     ).then(() => setEditing(null));
                   }}
-                  onDelete={() =>
-                    void act(() =>
-                      invoke("recurring_edit", {
-                        index,
-                        original: editing.original,
-                        replacement: null,
-                      }),
-                    ).then(() => setEditing(null))
-                  }
+                  onDelete={() => setConfirmDelete(editing)}
                 />
               </div>
             )}
@@ -581,6 +585,22 @@ function Recurring({
           );
         })}
       </ul>
+      {confirmDelete && (
+        <ConfirmModal
+          title={`Delete rule "${
+            confirmDelete.original.description ||
+            confirmDelete.original.items.join(", ")
+          }"?`}
+          message={RULE_HISTORY_NOTE}
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => {
+            setConfirmDelete(null);
+            void act(() =>
+              invoke("recurring_edit", { ...confirmDelete, replacement: null }),
+            ).then(() => setEditing(null));
+          }}
+        />
+      )}
     </div>
   );
 }

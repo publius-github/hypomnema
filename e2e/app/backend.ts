@@ -91,6 +91,8 @@ const state = {
   notes: new Map<string, string>(),
   journal: new Map<string, string>(),
   nextId: 1,
+  /** scheduled.yml, as far as a delete and its Undo need it: the one event or nothing */
+  scheduled: "events:\n  - title: Conference talk\n",
 };
 
 function makeList(name: string, patch: Partial<List> = {}): List {
@@ -399,8 +401,11 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
     state.config = { ...state.config, ...(a.patch as Partial<AppConfig>) };
     return state.config;
   },
-  config_file_get: () => "",
-  config_file_set: () => [],
+  config_file_get: (a) => (a.file === "scheduled.yml" ? state.scheduled : ""),
+  config_file_set: (a) => {
+    if (a.file === "scheduled.yml") state.scheduled = String(a.content);
+    return [];
+  },
   engine_run: () => ({ ...emptyOutcome, errors: configErrors }),
 
   // tasks and lists
@@ -613,9 +618,14 @@ const handlers: { [K in keyof Commands]?: (args: Args) => Commands[K]["result"] 
           { date: isoDate(20), title: "Conference talk: plain files that outlive their apps", time: "14:00", source: "scheduled.yml" },
           { date: isoDate(34), title: "Book club: The Pragmatic Programmer", time: "19:00", source: "scheduled.yml" },
         ]
-      : [{ date: isoDate(20), title: "Conference talk", time: "14:00", source: "scheduled.yml" }],
+      : state.scheduled.includes("Conference talk")
+        ? [{ date: isoDate(20), title: "Conference talk", time: "14:00", source: "scheduled.yml" }]
+        : [],
     ...noErrors,
   }),
+  scheduled_edit: (a) => {
+    if (a.replacement === null) state.scheduled = "events: []\n";
+  },
   // the edit itself is the core's (config_files.rs tests); the window's
   // part is sending the row it opened, checked through __e2eCalls
   recurring_edit: () => undefined,
