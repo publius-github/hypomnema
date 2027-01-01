@@ -2,6 +2,10 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.156.8 - 2027-01-01
+
+On the phone, moving an existing list into a group is now in the group's settings (⋯ at the top), so the group's screen ends with just the field for a new list.
+
 ## 0.156.7 - 2027-01-01
 
 The task files in the vault are sorted by status: open tasks on top, then postponed, done but waiting, done and dropped, and the same inside a task with subtasks, which now stands between blank lines. The order you set in the app stays as it was; moving a line within its status in the file still reorders the task.
