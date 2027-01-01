@@ -2,6 +2,15 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.156.2 - 2027-01-01
+
+Four fixes on the phone.
+
+- Writing in the middle of a note no longer throws the cursor to the end each time the note saves itself. The Journal is covered too.
+- Pressing Lists while inside a list or a group goes back to all lists.
+- Go to shows lists indented under their groups, and a group can be opened from there as well. Inside a group, its lists are cards with their tasks, as on the main Lists screen.
+- In Diaita, the Log food field stays at the bottom of the screen on a day with little logged.
+
 ## 0.156.1 - 2027-01-01
 
 A weekly, monthly or yearly task missed several times in a row now says so: its overdue mark widens to show x2, x3 and so on. It is still one task, the latest one, and checking it off completes only that one. The earlier ones used to disappear; now they stay on their own days as "Not done, dropped", so the Review and the completion rates count them. Occurrences missed while the app was not running count as well, as far back as the catch-up window reaches.
