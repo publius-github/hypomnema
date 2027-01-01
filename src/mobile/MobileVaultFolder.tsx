@@ -3,7 +3,7 @@ import { errorMessage, invoke } from "../lib/ipc";
 import { useAppStore } from "../store";
 import { PromptModal } from "../components/dialogs";
 import type { DirListing } from "../types";
-import { Banner, BAR, BUTTON_PRIMARY, CHOICE_BUTTON, choiceTone, Empty, ROW } from "./controls";
+import { ACTION_WIDTH, Banner, BAR, BUTTON_PRIMARY, CHOICE_BUTTON, choiceTone, Empty, ROW } from "./controls";
 
 /**
  * The folder chooser, as a screen of its own.
@@ -150,7 +150,7 @@ export default function MobileVaultFolder({
               key={shortcut.path}
               aria-pressed={shortcut.path === listing.path}
               onClick={() => go(shortcut.path)}
-              className={`shrink-0 ${CHOICE_BUTTON} ${choiceTone(shortcut.path === listing.path)}`}
+              className={`shrink-0 ${ACTION_WIDTH} ${CHOICE_BUTTON} ${choiceTone(shortcut.path === listing.path)}`}
             >
               {shortcut.label}
             </button>

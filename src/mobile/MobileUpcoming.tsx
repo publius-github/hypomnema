@@ -251,7 +251,7 @@ function Scheduled({
                       }),
                     ).then(() => setEditing(null));
                   }}
-                  className={BUTTON_PRIMARY}
+                  className={`${BUTTON_PRIMARY} self-start`}
                 >
                   Save
                 </button>
@@ -415,7 +415,7 @@ function Birthdays({
                       }),
                     ).then(() => setEditing(null));
                   }}
-                  className={BUTTON_PRIMARY}
+                  className={`${BUTTON_PRIMARY} self-start`}
                 >
                   Save
                 </button>
@@ -612,7 +612,7 @@ function Recurring({
                       }),
                     ).then(() => setEditing(null));
                   }}
-                  className={BUTTON_PRIMARY}
+                  className={`${BUTTON_PRIMARY} self-start`}
                 >
                   Save
                 </button>

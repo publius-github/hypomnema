@@ -13,7 +13,7 @@ import Sections from "./Sections";
 import ListCard, { CardScroll } from "./ListCards";
 import JumpList, { type JumpGroup } from "./JumpList";
 import { useBackStep } from "./back";
-import { ADD_BUTTON, ADD_FIELD, BackButton, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, CloseIcon, Empty, FIELD, TabSwitch, TEXT, Toggle } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, AddBar, BackButton, BAR, BUTTON, BUTTON_DANGER, CloseIcon, Empty, FIELD, TabSwitch, TEXT, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
 import ColorSwatches from "./ColorSwatches";
 import type { List } from "../types";
@@ -557,50 +557,37 @@ export default function MobileLists() {
           {sunkGroups.map(groupCards)}
           {cardGrid(sunk, "us")}
         </CardScroll>
-        {/* 8px everywhere: over the chips, between them and the field,
-            and under the field down to the tab bar */}
-        <div className="flex flex-col gap-2 border-t border-line p-2">
-          {/* the same field makes both: a phone with no way to create a
-              group could only ever see the ones a desktop had made; Go to
-              shares the row, so the buttons live in one place */}
-          <div className="flex items-center gap-1">
-            {/* what the field makes: the phone's one switch look (CHOICE) */}
-            {(["list", "group"] as const).map((kind) => (
-              <button
-                key={kind}
-                aria-pressed={newKind === kind}
-                onClick={() => setNewKind(kind)}
-                className={`${CHOICE_BUTTON} ${choiceTone(newKind === kind)}`}
-              >
-                {kind === "list" ? (scope === "checklist" ? "Checklist" : "List") : "Group"}
-              </button>
-            ))}
+        {/* the same field makes both: a phone with no way to create a
+            group could only ever see the ones a desktop had made; Go to
+            shares the row, so the buttons live in one place */}
+        <AddBar
+          kinds={[
+            { id: "list", label: scope === "checklist" ? "Checklist" : "List" },
+            { id: "group", label: "Group" },
+          ]}
+          kind={newKind}
+          onKind={setNewKind}
+          onAdd={addFromIndex}
+          action={
             <button
               onClick={() => {
                 setJumpQuery("");
                 setJumpOpen(true);
               }}
-              className={`ml-auto text-content-muted ${BUTTON}`}
+              className={BUTTON}
             >
               Go to…
             </button>
-          </div>
-          <div className="flex gap-2">
-            <input
-              value={newList}
-              onChange={(e) => setNewList(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addFromIndex()}
-              placeholder={newKind === "list" ? `New ${noun}` : "New group"}
-              className={ADD_FIELD}
-            />
-            <button
-              onClick={addFromIndex}
-              className={ADD_BUTTON}
-            >
-              Add
-            </button>
-          </div>
-        </div>
+          }
+        >
+          <input
+            value={newList}
+            onChange={(e) => setNewList(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && addFromIndex()}
+            placeholder={newKind === "list" ? `New ${noun}` : "New group"}
+            className={ADD_FIELD}
+          />
+        </AddBar>
       </div>
     );
   }

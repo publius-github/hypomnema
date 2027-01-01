@@ -5,7 +5,7 @@ import { useAppStore } from "../store";
 import { useTaskTextDraft } from "../hooks/useTaskTextDraft";
 import { priorityPatch, sortSubtasks } from "../lib/tasks";
 import { useBackStep } from "./back";
-import { BackButton, BAR, BUTTON, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, FIELD, TEXT, Toggle } from "./controls";
+import { ADD_BUTTON, ADD_FIELD, BackButton, BAR, BUTTON_DANGER, CHOICE_BUTTON, choiceTone, FIELD, TEXT, Toggle } from "./controls";
 import { SelectField } from "./settings/rows";
 import ColorSwatches from "./ColorSwatches";
 import type { Task, TaskStatus } from "../types";
@@ -207,7 +207,7 @@ export default function MobileTaskEditor({
           <span className="text-xs uppercase tracking-wide text-content-muted">
             Status
           </span>
-          <div role="group" aria-label="Status" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Status" className="grid grid-cols-3 gap-1">
             {/* checklist lists are a plain todo <-> done toggle; a
                 leftover row in another state keeps its button so it can
                 be reset */}
@@ -222,7 +222,7 @@ export default function MobileTaskEditor({
                 key={entry.id}
                 aria-pressed={task.status === entry.id}
                 onClick={() => void updateTask(task.id, { status: entry.id })}
-                className={`flex-1 ${CHOICE_BUTTON} ${choiceTone(task.status === entry.id)}`}
+                className={`whitespace-nowrap ${CHOICE_BUTTON} ${choiceTone(task.status === entry.id)}`}
               >
                 {entry.label}
               </button>
@@ -326,7 +326,7 @@ export default function MobileTaskEditor({
               value={subtaskTitle}
               onChange={(e) => setSubtaskTitle(e.target.value)}
               placeholder="New subtask"
-              className={`${FIELD} min-w-0 flex-1 bg-surface-alt`}
+              className={ADD_FIELD}
             />
             <button
               onClick={() => {
@@ -340,7 +340,7 @@ export default function MobileTaskEditor({
                 });
                 setSubtaskTitle("");
               }}
-              className={BUTTON}
+              className={ADD_BUTTON}
             >
               Add
             </button>

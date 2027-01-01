@@ -27,7 +27,7 @@ import Icon, { type IconName } from "../components/icons";
 import type { BacklinksResult, KbNode, KbSearchHit, KbStatus } from "../types";
 import type { Reveal } from "../lib/reveal";
 import { AUTOSAVE_DELAY_MS, useAutosave } from "../hooks/useAutosave";
-import { BackButton, Banner, BAR, BUTTON, BUTTON_PRIMARY, Empty, FIELD, ROW } from "./controls";
+import { AddBar, BackButton, Banner, BAR, BUTTON, BUTTON_PRIMARY, Empty, FIELD, ROW } from "./controls";
 
 const MarkdownEditor = lazy(() => import("../components/MarkdownEditor"));
 
@@ -87,10 +87,8 @@ export default function MobileNotes() {
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<KbSearchHit[] | null>(null);
   const [status, setStatus] = useState<KbStatus | null>(null);
-  // inline create form rather than window.prompt: the WebView's prompt is
-  // not guaranteed to exist on Android, and a native dialog hides the
-  // folder the name is being chosen for
-  const [creating, setCreating] = useState<"note" | "folder" | null>(null);
+  // what the field at the foot makes, as on the Lists index
+  const [newKind, setNewKind] = useState<"note" | "folder">("note");
   const [newName, setNewName] = useState("");
   const [groups, setGroups] = useState(openGroups);
   const toggleGroup = (group: keyof typeof openGroups) =>
@@ -114,6 +112,9 @@ export default function MobileNotes() {
     void invoke("kb_tree")
       .then((nodes) => {
         setTree(nodes);
+        // the open folder from the new tree, or what was just made in it
+        // would not show until it is left and entered again
+        setTrail((t) => trailFor(nodes, t.map((node) => node.path)));
         setTreeLoaded(true);
       })
       .catch((e) => setError(errorMessage(e)));
@@ -129,7 +130,6 @@ export default function MobileNotes() {
     setNote(null);
     loadTree();
   });
-  useBackStep(creating !== null, () => setCreating(null));
 
   useEffect(() => {
     if (restored.current) session.trail = trail.map((node) => node.path);
@@ -207,15 +207,14 @@ export default function MobileNotes() {
 
   const create = () => {
     const trimmed = newName.trim();
-    if (!creating || !trimmed) return;
-    const kind = creating;
+    if (!trimmed) return;
+    const kind = newKind;
     const path =
       kind === "note" && !trimmed.endsWith(".md")
         ? `${folder}${trimmed}.md`
         : `${folder}${trimmed}`;
     void invoke(kind === "note" ? "kb_create" : "kb_mkdir", { path })
       .then((created) => {
-        setCreating(null);
         setNewName("");
         loadTree();
         if (kind === "note") openPath(created);
@@ -248,7 +247,7 @@ export default function MobileNotes() {
               setHits(null);
               setQuery("");
             }}
-            className="px-2 text-content-muted"
+            className={BUTTON}
           >
             Clear
           </button>
@@ -387,64 +386,25 @@ export default function MobileNotes() {
             )}
           </ul>
           </ScrollThumb>
-          {/* A create bar, not a pair of slabs: the two buttons used to
-              split the full width in a solid accent block, which read as
-              the loudest thing on a screen whose actual subject is the
-              list of notes above it. They are text buttons now, sized to
-              a thumb and no larger. */}
-          <div className="flex items-center gap-2 border-t border-line p-2">
-            {creating === null ? (
-              <>
-                <button
-                  onClick={() => {
-                    setNewName("");
-                    setCreating("note");
-                  }}
-                  className={`${BUTTON} text-accent`}
-                >
-                  + Note
-                </button>
-                <button
-                  onClick={() => {
-                    setNewName("");
-                    setCreating("folder");
-                  }}
-                  className={`${BUTTON} text-content-muted`}
-                >
-                  + Folder
-                </button>
-                {trail.length > 0 && (
-                  <span className="ml-auto min-w-0 truncate text-xs text-content-muted">
-                    in {trail[trail.length - 1].name}
-                  </span>
-                )}
-              </>
-            ) : (
-              <>
-                <NameField
-                  value={newName}
-                  onChange={setNewName}
-                  onEnter={create}
-                  placeholder={
-                    creating === "note" ? "Note name" : "Folder name"
-                  }
-                  suffix={creating === "note"}
-                />
-                <button
-                  onClick={create}
-                  className={BUTTON_PRIMARY}
-                >
-                  Create
-                </button>
-                <button
-                  onClick={() => setCreating(null)}
-                  className={BUTTON}
-                >
-                  Cancel
-                </button>
-              </>
-            )}
-          </div>
+          <AddBar
+            kinds={[
+              { id: "note", label: "Note" },
+              { id: "folder", label: "Folder" },
+            ]}
+            kind={newKind}
+            onKind={setNewKind}
+            onAdd={create}
+          >
+            <NameField
+              value={newName}
+              onChange={setNewName}
+              onEnter={create}
+              placeholder={`New ${newKind}${
+                trail.length > 0 ? ` in ${trail[trail.length - 1].name}` : ""
+              }`}
+              suffix={newKind === "note"}
+            />
+          </AddBar>
         </>
       )}
     </div>
@@ -679,7 +639,7 @@ function NoteEditor({
                 action === "rename" ? "New name" : "Folder (empty = root)"
               }
               suffix={action === "rename"}
-              small
+              autoFocus
             />
             <button
               onClick={applyAction}
@@ -785,12 +745,12 @@ function NoteEditor({
   );
 }
 
-/** A collapsible plate over a root group of the notes browser. */
 /**
  * A name field for a note or folder. For a note the ".md" the app adds
  * stands at the field's end, so the name is typed without it and what
  * gets created is never a guess (the desktop's dialog shows the same
- * completion); typing the extension yourself hides it.
+ * completion); typing the extension yourself hides it. Looks as FIELD, whose
+ * border and padding the label carries here.
  */
 function NameField({
   value,
@@ -798,7 +758,7 @@ function NameField({
   onEnter,
   placeholder,
   suffix,
-  small = false,
+  autoFocus = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -806,18 +766,16 @@ function NameField({
   placeholder: string;
   /** show the ".md" a note name gets */
   suffix: boolean;
-  small?: boolean;
+  autoFocus?: boolean;
 }) {
   // nothing typed yet: the placeholder alone, no dangling extension
   const showSuffix = suffix && value.trim() !== "" && !value.trim().endsWith(".md");
   return (
     <label
-      className={`flex min-w-0 flex-1 items-center rounded-lg border border-line bg-surface-alt px-3 focus-within:border-accent ${
-        small ? "text-sm" : ""
-      }`}
+      className="flex min-w-0 flex-1 items-center rounded-lg border border-line bg-surface-alt px-3 text-[0.9375rem] leading-5 focus-within:border-accent"
     >
       <input
-        autoFocus
+        autoFocus={autoFocus}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && onEnter()}
@@ -826,7 +784,7 @@ function NameField({
         // after the name ("Packing.md"); the rest of the label still
         // focuses the field
         style={showSuffix ? { fieldSizing: "content" } : undefined}
-        className={`min-w-0 bg-transparent py-2 outline-none ${
+        className={`min-w-0 bg-transparent py-1.5 outline-none ${
           showSuffix ? "max-w-full" : "flex-1"
         }`}
       />
@@ -842,6 +800,7 @@ function NameField({
   );
 }
 
+/** A collapsible plate over a root group of the notes browser. */
 function GroupPlate({
   label,
   count,

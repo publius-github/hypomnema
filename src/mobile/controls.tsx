@@ -86,13 +86,22 @@ export function BackButton({
  * 48px, the Android settings height.
  * plugins/_sdk/base.css mirrors these (.hk-add-*, .hk-set, .hk-primary,
  * .hk-secondary, .touch-controls).
+ *
+ * And one width: 88px (ACTION_WIDTH), which the short words (Add, Save,
+ * Go to…, Cancel) share, so buttons near each other line up; only a longer
+ * label makes a button wider.
+ *
+ * What a button does shows in its look: an outline or the accent fill is
+ * pressed and acts; a tinted area with no outline (CHOICE) is the chosen
+ * one of a few.
  */
+export const ACTION_WIDTH = "min-w-22";
 export const BUTTON =
-  "rounded-lg border border-line px-3 py-1.5 text-sm leading-5 disabled:opacity-50";
+  "min-w-22 rounded-lg border border-line px-3 py-1.5 text-sm leading-5 disabled:opacity-50";
 export const BUTTON_PRIMARY =
-  "rounded-lg border border-accent-fill bg-accent-fill px-3 py-1.5 text-sm font-medium leading-5 text-white disabled:opacity-50";
+  "min-w-22 rounded-lg border border-accent-fill bg-accent-fill px-3 py-1.5 text-sm font-medium leading-5 text-white disabled:opacity-50";
 export const BUTTON_DANGER =
-  "rounded-lg border border-danger/50 px-3 py-1.5 text-sm leading-5 text-danger disabled:opacity-50";
+  "min-w-22 rounded-lg border border-danger/50 px-3 py-1.5 text-sm leading-5 text-danger disabled:opacity-50";
 /**
  * A one-line field or a select at the same 34px; the 15px body type.
  * Focus shows as the accent border, as the desktop's .input and the
@@ -101,7 +110,7 @@ export const BUTTON_DANGER =
 export const FIELD =
   "rounded-lg border border-line px-3 py-1.5 text-[0.9375rem] leading-5 outline-hidden focus:border-accent";
 
-/** The field and Add button that end Day, a list and the Lists index. */
+/** A field and its Add button: what ends Day and a list, a new subtask, AddBar. */
 export const ADD_FIELD = `min-w-0 flex-1 bg-surface-alt ${FIELD}`;
 export const ADD_BUTTON = BUTTON_PRIMARY;
 
@@ -178,9 +187,9 @@ export const CHOICE = "rounded-lg text-sm font-medium";
 export const choiceTone = (selected: boolean) =>
   selected ? "bg-accent/15 text-accent" : "text-content-muted";
 /**
- * A choice in a screen's content (PeriodBar, the Lists index's List/Group,
- * the task editor's Status, the folder picker's shortcuts), at the one 34px
- * of every content control; with aria-pressed on the chosen one. Mirror:
+ * A choice in a screen's content (PeriodBar, AddBar's List/Group, the task
+ * editor's Status, the folder picker's shortcuts), at the one 34px of every
+ * content control, the choices of one switch equally wide; with aria-pressed on the chosen one. Mirror:
  * plugins/_sdk/base.css .hk-segmented and, on the phone, .seg.
  */
 export const CHOICE_BUTTON = `min-h-[2.125rem] px-3 py-1.5 leading-5 ${CHOICE}`;
@@ -214,6 +223,56 @@ export function TabSwitch<T extends string>({
           {tab.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/**
+ * The foot of a screen that makes more than one kind of thing (the Lists
+ * index: List/Group; Notes: Note/Folder): what to make as a switch, an
+ * optional action at the right of it (Go to…), and under them the field
+ * (`children`) with Add. The switch's words and the buttons share one width.
+ * Mirror: plugins/_sdk/kit.js addRow (.hk-add-row).
+ */
+export function AddBar<T extends string>({
+  kinds,
+  kind,
+  onKind,
+  action,
+  onAdd,
+  children,
+}: {
+  kinds: readonly { id: T; label: string }[];
+  kind: T;
+  onKind: (kind: T) => void;
+  action?: ReactNode;
+  onAdd: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex shrink-0 flex-col gap-2 border-t border-line p-2">
+      <div className="flex items-center gap-1">
+        <div role="group" aria-label="What to add" className="flex gap-1">
+          {kinds.map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              aria-pressed={kind === entry.id}
+              onClick={() => onKind(entry.id)}
+              className={`${ACTION_WIDTH} ${CHOICE_BUTTON} ${choiceTone(kind === entry.id)}`}
+            >
+              {entry.label}
+            </button>
+          ))}
+        </div>
+        {action && <div className="ml-auto flex">{action}</div>}
+      </div>
+      <div className="flex gap-2">
+        {children}
+        <button type="button" onClick={onAdd} className={ADD_BUTTON}>
+          Add
+        </button>
+      </div>
     </div>
   );
 }
@@ -301,7 +360,7 @@ export function AddBox({
       <div className="flex gap-2">
         <button
           onClick={onAdd}
-          className={`${BUTTON_PRIMARY} flex-1`}
+          className={BUTTON_PRIMARY}
         >
           Add
         </button>

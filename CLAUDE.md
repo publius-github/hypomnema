@@ -23,7 +23,7 @@ already there.
      `SettingsGroup.tsx`, `TabBar.tsx`, the Tracker's period switch in `PeriodBar.tsx`, `ScheduleBuilder.tsx`, icons in `icons.tsx`) and the
      shared utilities in `src/styles.css` (`input`, `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-danger`).
    - **Phone:** `src/mobile/controls.tsx` (`BAR`, `ROW`, `TEXT`, `BUTTON`, `BUTTON_PRIMARY`,
-     `BUTTON_DANGER`, `FIELD`, `ADD_FIELD`, `ADD_BUTTON`, `CHOICE_BUTTON` (one choice of a few, in the content),
+     `BUTTON_DANGER`, `FIELD`, `ADD_FIELD`, `ADD_BUTTON`, `AddBar` (the foot that makes one of a few kinds: List/Group, Note/Folder), `CHOICE_BUTTON` (one choice of a few, in the content),
      `Toggle`), `src/mobile/settings/rows.tsx` (`Section`, `ValueRow`, `SwitchRow`,
      `NumberRow`, `ChoiceRow`, `ActionRow`, `Sheet`, `SelectField` for a choice inside a form), `src/mobile/DayHeader.tsx` (the day
      navigator), `src/mobile/JumpList.tsx` (a tree of places to jump to: groups with their rows
@@ -51,7 +51,7 @@ the other way round.
 
 - **Phone:** one control size: every button and one-line field in a screen's content is 34px
   (`BUTTON`, `BUTTON_PRIMARY`, `BUTTON_DANGER`, `FIELD`; in plugins the kit's buttons and, on
-  the phone, `.btn` / `.input`), never a bigger or smaller one; a list's rows (`ROW`) and the
+  the phone, `.btn` / `.input`), never a bigger or smaller one, and at least 88px wide (`ACTION_WIDTH`), so short words make equal buttons; an outline or the accent fill means "press", a tinted area without an outline means "the chosen one of a few"; a list's rows (`ROW`) and the
   bar's icons stay 44px, a settings row (`rows.tsx`, `.hk-row`) at least 48px, the Android
   settings height; one spacing: blocks stand 8px from the screen's edges and from each other (the Day's
   cards: `p-2`, `mb-2`), a card's content 12px inside it (`p-3`; in plugins `.page`, `.stack`

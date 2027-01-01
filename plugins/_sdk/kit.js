@@ -316,7 +316,7 @@
       h("button", { type: "button", class: "hk-add-field", text: placeholder, onclick: onClick }),
       h("button", { type: "button", class: "hk-add-button", text: action, onclick: onClick }));
 
-  /** = the foot of the Lists index (MobileLists): what the field makes as a switch over it
+  /** = controls.tsx AddBar, the foot of the Lists index and Notes: what the field makes as a switch over it
    *  (List / Group there), the real field and Add, p-2 gap-2 over a hairline. Enter or Add
    *  calls `onAdd(text, kind)` with the trimmed text ("" allowed: the editor that opens asks
    *  for the name) and empties the field. `kinds` [{ value, label }]; without it, no switch. */

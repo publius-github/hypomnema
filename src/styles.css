@@ -314,6 +314,11 @@ html.mobile .touch-controls button {
   min-width: 2.125rem;
 }
 
+/* = controls.tsx ACTION_WIDTH: the dialogs the phone shares with the desktop */
+html.mobile :is(.btn-primary, .btn-secondary, .btn-danger) {
+  min-width: 5.5rem;
+}
+
 html.mobile .phone-prose {
   /* the phone's body type (controls.tsx TEXT), the Day rows' 15px */
   --editor-font-size: 0.9375rem;

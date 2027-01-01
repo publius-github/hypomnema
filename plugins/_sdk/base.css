@@ -241,6 +241,10 @@ div.hk-row { cursor: default; }
 .hk-select:disabled { opacity: 0.7; cursor: default; }
 .hk-select-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hk-select-empty { color: var(--hy-content-muted, #888); }
+/* = controls.tsx ACTION_WIDTH: one width for the short words, a longer label grows; a small
+   .btn-sm (the water amounts, a row's tools) keeps its own */
+.hk-set, .hk-primary, .hk-secondary, .hk-add-button, .hk-danger-button,
+html[data-compact] .btn:not(.btn-icon, .btn-sm, .btn-ghost, .nav-arrow) { box-sizing: border-box; min-width: 5.5rem; }
 /* = controls.tsx BUTTON_PRIMARY: 34px */
 .hk-set, .hk-primary { font: inherit; font-size: 0.875rem; line-height: 1.25rem; border: 1px solid transparent; border-radius: 0.5rem; background: color-mix(in srgb, var(--hy-accent, #6aa) var(--hy-fill-mix, 100%), black); color: #fff; font-weight: var(--hy-w-medium); padding: 0.375rem 0.75rem; cursor: pointer; }
 .hk-set:disabled, .hk-primary:disabled { opacity: 0.5; cursor: default; }
@@ -248,7 +252,7 @@ div.hk-row { cursor: default; }
    BUTTON_PRIMARY at the start of the line, in a p-4 block */
 .hk-actions { display: flex; padding: 1rem; }
 /* = controls.tsx BUTTON: 34px */
-.hk-secondary { display: inline-flex; align-items: center; gap: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: none; padding: 0.375rem 0.75rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; color: inherit; cursor: pointer; }
+.hk-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--hy-line, #444); background: none; padding: 0.375rem 0.75rem; font: inherit; font-size: 0.875rem; line-height: 1.25rem; color: inherit; cursor: pointer; }
 
 /* Section's caption, beyond the app's: a figure at its right (aside), or the caption as a button */
 .hk-section-split, .hk-section-button { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
@@ -317,8 +321,8 @@ button.hk-add-field { color: var(--hy-content-muted, #888); cursor: pointer; ove
 html[data-compact] .seg { border: none; border-radius: 0; gap: 0.25rem; overflow: visible; }
 html[data-compact] .seg button { border-radius: 0.5rem; padding: 0.375rem 0.75rem; font-size: 0.875rem; line-height: 1.25rem; font-weight: var(--hy-w-medium); }
 html[data-compact] .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--hy-accent, #6aa) 15%, transparent); color: var(--hy-accent, #6aa); }
-/* = the Lists index's foot (kit.js addRow): the switch over the field and Add */
+/* = controls.tsx AddBar (kit.js addRow): the switch over the field and Add, its words as wide as Add */
 .hk-add-row { flex-direction: column; }
 .hk-add-row > .hk-segmented { align-self: flex-start; }
-.hk-add-row > .hk-segmented > button { flex: none; }
+.hk-add-row > .hk-segmented > button { flex: none; min-width: 5.5rem; }
 .hk-add-line { display: flex; gap: 0.5rem; }
