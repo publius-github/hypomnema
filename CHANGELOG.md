@@ -2,6 +2,14 @@
 
 Every version of Hypomnema, newest first. Versions before 1.0 are development builds; history before 0.56.0 lives in the git log.
 
+## 0.156.3 - 2027-01-01
+
+On the phone, buttons are one width across the app, plugins included, so Go to, Add, Save and Cancel line up; only a longer label makes a button wider. An outlined or filled button does something; a tinted area marks the chosen one of a few.
+
+- Notes creates things the way Lists does: pick Note or Folder, type the name, press Add. The field is always there, with no separate Create and Cancel.
+- A folder made inside another folder shows up at once.
+- The statuses in the task editor stand in equal columns.
+
 ## 0.156.2 - 2027-01-01
 
 Four fixes on the phone.
