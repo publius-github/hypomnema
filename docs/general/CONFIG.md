@@ -23,7 +23,7 @@ The app keeps its working files in a hidden `.hypomnema` folder inside the vault
     plugins-data/<id>/    # what a bundled plugin keeps (docs/general/PLUGINS.md), synced
 ```
 
-The `tasks/` mirror (enabled in Settings) holds one file per list plus `scheduled.md`: edit tasks in bulk in any text editor and the changes are imported back.
+The `tasks/` mirror (enabled in Settings) holds one file per list plus `scheduled.md`: edit tasks in bulk in any text editor and the changes are imported back. Lines are sorted by status (open, postponed, done but waiting, done, dropped), subtasks inside their task too, and a task with subtasks stands between blank lines; moving a line within its status changes the order in the app.
 
 ## Configuration
 
